@@ -1,6 +1,6 @@
 # MCD FinTrack — code Mermaid
 
-Version 1.0 — 18 octobre 2026. Ce fichier contient le code Mermaid (`erDiagram`) du modèle conceptuel de données, avec les attributs. Le document complet est `FinTrack_MCD_V1.0.docx`.
+Version 1.2 — 18 octobre 2026. Ce fichier contient le code Mermaid (`erDiagram`) du modèle conceptuel de données, avec les attributs. Le document complet est `FinTrack_MCD_V1.2.docx`.
 
 ## Conventions
 
@@ -13,9 +13,10 @@ Version 1.0 — 18 octobre 2026. Ce fichier contient le code Mermaid (`erDiagram
 
 ```mermaid
 erDiagram
-  DEVISE ||--o{ COMPTE : "exprime"
+  COMPTE ||--|{ COMPTE_DEVISE : "tient"
+  DEVISE ||--o{ COMPTE_DEVISE : "est tenue en"
   DEVISE ||--o{ TAUX_CHANGE : "base ou cible"
-  COMPTE ||--o{ MOUVEMENT_COMPTE : "affecte"
+  COMPTE_DEVISE ||--o{ MOUVEMENT_COMPTE : "affecte"
   OPERATION ||--|{ MOUVEMENT_COMPTE : "produit"
   OPERATION ||--o{ CONVERSION : "utilise"
   CONVERSION }o--o| TAUX_CHANGE : "s'appuie sur"
@@ -31,11 +32,12 @@ erDiagram
 
 ## Devises, taux de change et comptes
 
-Le taux de change est une suite de fixations jamais modifiées. Chaque conversion réalisée garde son propre taux.
+Un compte tient au moins une devise (COMPTE_DEVISE) : chaque devise a son propre solde initial et son propre solde. Le taux de change est une suite de fixations jamais modifiées ; chaque conversion réalisée garde son propre taux.
 
 ```mermaid
 erDiagram
-  DEVISE ||--o{ COMPTE : "exprime le solde de"
+  COMPTE ||--|{ COMPTE_DEVISE : "tient"
+  DEVISE ||--o{ COMPTE_DEVISE : "est tenue en"
   DEVISE ||--o{ TAUX_CHANGE : "est la devise de base de"
   DEVISE ||--o{ TAUX_CHANGE : "est la devise cotée de"
   CONVERSION }o--o| TAUX_CHANGE : "s'appuie sur"
@@ -59,11 +61,17 @@ erDiagram
     int id PK
     string nom
     string type_compte "espèces, banque, monnaie mobile, épargne"
-    string devise_code FK
-    decimal solde_initial "fixé à la création"
+    boolean est_epargne "compte d'épargne, y compris un compte désigné par un objectif"
     boolean actif
     datetime cree_le
     datetime desactive_le
+  }
+  COMPTE_DEVISE {
+    int id PK
+    int compte_id FK
+    string devise_code FK
+    decimal solde_initial "fixé à l'ajout de la devise au compte"
+    datetime cree_le
   }
   CONVERSION {
     int id PK
@@ -73,7 +81,7 @@ erDiagram
     string devise_cible FK
     decimal montant_cible
     decimal taux
-    string sens "USD vers CDF ou CDF vers USD"
+    string devise_base_taux FK "devise de base du taux ; le sens s'en déduit"
     string origine_taux "COURANT ou SAISI"
     int taux_change_id FK "optionnel"
   }
@@ -81,11 +89,11 @@ erDiagram
 
 ## Opérations, mouvements et spécialisations
 
-Toute opération produit au moins un mouvement sur un compte. Le solde d’un compte se déduit du solde initial et des mouvements des opérations actives : il n’est jamais saisi. Les types d’opération (revenu, dépense, transfert, remboursement) sont des spécialisations de l’opération.
+Toute opération produit au moins un mouvement sur une devise d’un compte. Le solde d’une devise d’un compte se déduit du solde initial et des mouvements des opérations actives : il n’est jamais saisi. Les types d’opération (revenu, dépense, transfert, remboursement) sont des spécialisations de l’opération.
 
 ```mermaid
 erDiagram
-  COMPTE ||--o{ MOUVEMENT_COMPTE : "est débité ou crédité par"
+  COMPTE_DEVISE ||--o{ MOUVEMENT_COMPTE : "est débité ou crédité par"
   OPERATION ||--|{ MOUVEMENT_COMPTE : "produit"
   OPERATION ||--o{ CONVERSION : "utilise"
   OPERATION ||--o| REVENU : "est un"
@@ -95,8 +103,8 @@ erDiagram
   DEPENSE ||--o{ REMBOURSEMENT_DEPENSE : "est remboursée par"
   CATEGORIE ||--o{ REVENU : "classe"
   CATEGORIE ||--o{ DEPENSE : "classe"
-  TRANSFERT }o--|| COMPTE : "débite"
-  TRANSFERT }o--|| COMPTE : "crédite"
+  TRANSFERT }o--|| COMPTE_DEVISE : "débite"
+  TRANSFERT }o--|| COMPTE_DEVISE : "crédite"
   OPERATION {
     int id PK
     string type_operation "REVENU, DEPENSE, TRANSFERT, REMBOURSEMENT_DEPENSE, ENGAGEMENT_INITIAL, REMBOURSEMENT_ENGAGEMENT, INCONNU"
@@ -109,25 +117,22 @@ erDiagram
     datetime cree_le
     datetime annule_le
     string motif_annulation
+    string motif_modification "transmis au journal"
   }
   MOUVEMENT_COMPTE {
     int id PK
     int operation_id FK
-    int compte_id FK
+    int compte_devise_id FK "devise du compte touchée"
     decimal montant "signé : positif = entrée"
-    string devise_code FK
     date date_valeur
     int allocation_id FK "optionnel"
   }
-  COMPTE {
+  COMPTE_DEVISE {
     int id PK
-    string nom
-    string type_compte "espèces, banque, monnaie mobile, épargne"
+    int compte_id FK
     string devise_code FK
-    decimal solde_initial "fixé à la création"
-    boolean actif
+    decimal solde_initial "fixé à l'ajout de la devise au compte"
     datetime cree_le
-    datetime desactive_le
   }
   CONVERSION {
     int id PK
@@ -137,7 +142,7 @@ erDiagram
     string devise_cible FK
     decimal montant_cible
     decimal taux
-    string sens "USD vers CDF ou CDF vers USD"
+    string devise_base_taux FK "devise de base du taux ; le sens s'en déduit"
     string origine_taux "COURANT ou SAISI"
     int taux_change_id FK "optionnel"
   }
@@ -162,8 +167,8 @@ erDiagram
   }
   TRANSFERT {
     int operation_id PK, FK
-    int compte_source_id FK
-    int compte_destination_id FK
+    int source_compte_devise_id FK
+    int destination_compte_devise_id FK
   }
   REMBOURSEMENT_DEPENSE {
     int operation_id PK, FK
@@ -180,7 +185,7 @@ erDiagram
   DEPENSE ||--|{ PAIEMENT : "est réglée par"
   PAIEMENT ||--|{ ALLOCATION : "est financé par"
   SOURCE_FINANCEMENT ||--o{ ALLOCATION : "alimente"
-  COMPTE ||--o{ SOURCE_FINANCEMENT : "fournit les fonds de"
+  COMPTE_DEVISE ||--o{ SOURCE_FINANCEMENT : "fournit les fonds de"
   OPERATION |o--o{ SOURCE_FINANCEMENT : "est l'origine de"
   ALLOCATION |o--o| CONVERSION : "peut être convertie par"
   ALLOCATION |o--o{ MOUVEMENT_COMPTE : "provoque"
@@ -194,8 +199,7 @@ erDiagram
     int id PK
     int depense_id FK
     date date_paiement
-    decimal montant
-    string devise_code FK
+    decimal montant "en devise de la dépense"
   }
   ALLOCATION {
     int id PK
@@ -208,22 +212,18 @@ erDiagram
   }
   SOURCE_FINANCEMENT {
     int id PK
-    int compte_id FK
+    int compte_devise_id FK "devise du compte qui fournit les fonds"
     int operation_origine_id FK "revenu, prêt, don : optionnel"
     string nature_source "REVENU, EPARGNE, DETTE, DON, AUTRE"
-    decimal montant_total "optionnel"
-    string devise_code FK
+    decimal montant_total "optionnel, dans la devise de la ligne de compte"
     string description
   }
-  COMPTE {
+  COMPTE_DEVISE {
     int id PK
-    string nom
-    string type_compte "espèces, banque, monnaie mobile, épargne"
+    int compte_id FK
     string devise_code FK
-    decimal solde_initial "fixé à la création"
-    boolean actif
+    decimal solde_initial "fixé à l'ajout de la devise au compte"
     datetime cree_le
-    datetime desactive_le
   }
   OPERATION {
     int id PK
@@ -237,6 +237,7 @@ erDiagram
     datetime cree_le
     datetime annule_le
     string motif_annulation
+    string motif_modification "transmis au journal"
   }
   CONVERSION {
     int id PK
@@ -246,16 +247,15 @@ erDiagram
     string devise_cible FK
     decimal montant_cible
     decimal taux
-    string sens "USD vers CDF ou CDF vers USD"
+    string devise_base_taux FK "devise de base du taux ; le sens s'en déduit"
     string origine_taux "COURANT ou SAISI"
     int taux_change_id FK "optionnel"
   }
   MOUVEMENT_COMPTE {
     int id PK
     int operation_id FK
-    int compte_id FK
+    int compte_devise_id FK "devise du compte touchée"
     decimal montant "signé : positif = entrée"
-    string devise_code FK
     date date_valeur
     int allocation_id FK "optionnel"
   }
@@ -283,6 +283,7 @@ erDiagram
     datetime cree_le
     datetime annule_le
     string motif_annulation
+    string motif_modification "transmis au journal"
   }
   LIEN_OPERATION {
     int id PK
@@ -313,8 +314,7 @@ erDiagram
     int id PK
     string nom
     string type_compte "espèces, banque, monnaie mobile, épargne"
-    string devise_code FK
-    decimal solde_initial "fixé à la création"
+    boolean est_epargne "compte d'épargne, y compris un compte désigné par un objectif"
     boolean actif
     datetime cree_le
     datetime desactive_le
@@ -336,8 +336,8 @@ erDiagram
   }
   TRANSFERT {
     int operation_id PK, FK
-    int compte_source_id FK
-    int compte_destination_id FK
+    int source_compte_devise_id FK
+    int destination_compte_devise_id FK
   }
 ```
 
@@ -388,6 +388,7 @@ erDiagram
     datetime cree_le
     datetime annule_le
     string motif_annulation
+    string motif_modification "transmis au journal"
   }
   CONVERSION {
     int id PK
@@ -397,7 +398,7 @@ erDiagram
     string devise_cible FK
     decimal montant_cible
     decimal taux
-    string sens "USD vers CDF ou CDF vers USD"
+    string devise_base_taux FK "devise de base du taux ; le sens s'en déduit"
     string origine_taux "COURANT ou SAISI"
     int taux_change_id FK "optionnel"
   }
@@ -472,7 +473,7 @@ Une prévision ne produit aucun mouvement : seule la dépense réelle qui la ré
 
 ```mermaid
 erDiagram
-  RECURRENCE ||--o{ PREVISION : "génère"
+  RECURRENCE ||--o{ PREVISION : "sert de modèle à"
   CATEGORIE ||--o{ PREVISION : "classe"
   PREVISION ||--o{ FRAIS_PREVU : "comprend"
   PREVISION |o--o{ DEPENSE : "est réalisée par"
@@ -531,7 +532,7 @@ erDiagram
   OPERATION |o--o{ EVENEMENT_HISTORIQUE : "est tracée par"
   COMPTE |o--o{ ACTION_REFUSEE : "est visé par"
   SAUVEGARDE ||--o{ RESTAURATION : "est restaurée par"
-  SAUVEGARDE |o--o{ RESTAURATION : "protège (sécurité)"
+  SAUVEGARDE ||--o{ RESTAURATION : "protège (sécurité)"
   OPERATION {
     int id PK
     string type_operation "REVENU, DEPENSE, TRANSFERT, REMBOURSEMENT_DEPENSE, ENGAGEMENT_INITIAL, REMBOURSEMENT_ENGAGEMENT, INCONNU"
@@ -544,6 +545,7 @@ erDiagram
     datetime cree_le
     datetime annule_le
     string motif_annulation
+    string motif_modification "transmis au journal"
   }
   EVENEMENT_HISTORIQUE {
     int id PK
@@ -560,8 +562,7 @@ erDiagram
     int id PK
     string nom
     string type_compte "espèces, banque, monnaie mobile, épargne"
-    string devise_code FK
-    decimal solde_initial "fixé à la création"
+    boolean est_epargne "compte d'épargne, y compris un compte désigné par un objectif"
     boolean actif
     datetime cree_le
     datetime desactive_le
@@ -569,7 +570,7 @@ erDiagram
   ACTION_REFUSEE {
     int id PK
     datetime date_heure
-    string type_operation
+    string type_operation "DEPENSE, TRANSFERT, REMBOURSEMENT_ENGAGEMENT"
     int compte_id FK
     decimal montant
     string devise_code FK
@@ -600,7 +601,7 @@ Application locale à un seul utilisateur : aucune entité financière n’est r
 erDiagram
   UTILISATEUR ||--o{ SESSION : "ouvre"
   UTILISATEUR |o--o{ TENTATIVE_CONNEXION : "subit"
-  UTILISATEUR ||--o{ PARAMETRE : "règle"
+  PARAMETRE
   UTILISATEUR {
     int id PK
     string nom_utilisateur UK
@@ -625,7 +626,6 @@ erDiagram
   }
   PARAMETRE {
     string cle PK
-    int utilisateur_id FK
     string valeur
     string description
     datetime modifie_le

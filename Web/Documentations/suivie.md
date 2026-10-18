@@ -38,12 +38,12 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | Élément | Dossier | Version de référence | État |
 |---|---|---|---|
 | Cahier des charges | 01_Cahier_des_charges | V2.2 (consolidée) | 🔎 |
-| Exigences fonctionnelles et non fonctionnelles | 02_Specifications/1_Exigences_fonctionnelles | V2.3 (consolidée, 148 exigences fonctionnelles) | 🔎 |
-| Règles métier | 02_Specifications/2_Regles_metier | V1.2 consolidée (V1.1 + décisions complémentaires §12, dont §12.5 à §12.8) | ✅ |
-| Cas d'utilisation + diagrammes Mermaid | 02_Specifications/3_Cas_utilisation | V1.1 (64 cas, 12 modules) | 🔎 |
-| Critères d'acceptation | 02_Specifications/4_Criteres_acceptation | V1.0 (89 scénarios, 148 EF couvertes) | 🔎 |
-| MCD | 03_Conception/1_MCD | V1.0 (37 entités, 52 associations, 20 contraintes) | 🔎 |
-| MLD | 03_Conception/2_MLD | — | ⏳ |
+| Exigences fonctionnelles et non fonctionnelles | 02_Specifications/1_Exigences_fonctionnelles | V2.4 (consolidée, 150 exigences fonctionnelles) | 🔎 |
+| Règles métier | 02_Specifications/2_Regles_metier | V1.3 consolidée (V1.1 + décisions complémentaires §12, dont §12.5 à §12.10) | ✅ |
+| Cas d'utilisation + diagrammes Mermaid | 02_Specifications/3_Cas_utilisation | V1.2 (66 cas, 12 modules) | 🔎 |
+| Critères d'acceptation | 02_Specifications/4_Criteres_acceptation | V1.1 (91 scénarios, 150 EF couvertes) | 🔎 |
+| MCD | 03_Conception/1_MCD | V1.2 (38 entités, 52 associations, 20 contraintes) | 🔎 |
+| MLD | 03_Conception/2_MLD | V1.1 (SQLite : 38 tables, 58 triggers, 6 vues ; 22 tests réussis) | 🔎 |
 | Dictionnaire des données | 03_Conception/3_Dictionnaire des données | — | ⏳ |
 | Architecture détaillée | 03_Conception/4_Architectures | — | ⏳ |
 | Spécification des API | 04_API | — | ⏳ |
@@ -77,6 +77,8 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | 18 octobre 2026 | Critères d'acceptation V1.0 ; règles métier V1.2 §12.5 ; exigences EF-TR-035 ; cas d'utilisation V1.1 | 88 scénarios Étant donné / Quand / Alors, 8 critères transversaux ; décision P-04 appliquée |
 | 18 octobre 2026 | Règles métier V1.2 §12.6 à §12.8, exigences EF-TR-039, critères V1.0 | Refus faute de fonds historisé, dépense non planifiée, sauvegarde de sécurité avant restauration |
 | 18 octobre 2026 | MCD V1.0 + mcd.md + diagrammes | Modèle conceptuel : opérations non destructives, mouvements de compte, spécialisations, sources de financement, journal d'historique |
+| 18 octobre 2026 | MLD V1.0 + schema.sql + tests_schema.py ; MCD V1.1 | Schéma SQLite exécutable et testé ; montants en entiers (unité mineure), taux ×10 000, règle d'arrondi ; six écarts MCD→MLD reportés dans le MCD V1.1 |
+| 18 octobre 2026 | Décisions V-01 à V-07 : exigences V2.4 (EF-CO-006, EF-SV-007), règles métier V1.3 §12.9 et §12.10, cas d'utilisation V1.2, critères V1.1 (CO-06, SV-05), MCD V1.2 (COMPTE_DEVISE), MLD V1.1 | Compte multi-devises (USD et CDF dans un même compte), récurrences à la demande, export et réinscription des sauvegardes, PARAMETRE en clé et valeur |
 
 ## Points ouverts
 
@@ -85,6 +87,7 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 - Trancher les points ouverts de la section 8 du document des cas d'utilisation : P-02 (motif du taux), P-03, P-06, P-11 (résolus : P-04, P-08, P-09, P-10).
 - Confirmer la lecture de « dépense non planifiée » retenue en V1.2 §12.7.
 - Décider si le fichier SQLite doit lui-même être chiffré (au-delà de l'authentification).
-- Valider le modèle d'historisation proposé dans le MCD (D-01 : opérations non destructives + journal écrit seulement) et les points V-01 à V-07 de la section 9 du MCD.
-- Fixer les seuils par défaut (petites dépenses, doublons, alertes) et les règles d'arrondi des conversions.
+- Valider le modèle d'historisation proposé dans le MCD (D-01 : opérations non destructives + journal écrit seulement) et le point V-02 (montants entiers, taux ×10 000) ; V-01, V-03, V-04, V-06, V-07 validés, V-05 décidé par défaut.
+- Fixer les seuils par défaut (petites dépenses, doublons, alertes) ; valeurs provisoires dans schema.sql.
+- Valider la règle d'arrondi des conversions (demi supérieur) et les points M-01 à M-10 de la section 11 du MLD.
 - Décider si l'authentification est utile pour un usage local.

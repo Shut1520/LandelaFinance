@@ -44,8 +44,8 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | Critères d'acceptation | 02_Specifications/4_Criteres_acceptation | V1.1 (92 scénarios, 150 EF couvertes) | 🔎 |
 | MCD | 03_Conception/1_MCD | V1.2 (38 entités, 52 associations, 20 contraintes) | 🔎 |
 | MLD | 03_Conception/2_MLD | V1.1 (SQLite : 38 tables, 58 triggers, 6 vues ; 22 tests réussis) | 🔎 |
-| Dictionnaire des données | 03_Conception/3_Dictionnaire des données | — | ⏳ |
-| Architecture détaillée | 03_Conception/4_Architectures | — | ⏳ |
+| Dictionnaire des données | 03_Conception/3_Dictionnaire des données | V1.0 (38 tables, 238 colonnes, + CSV) | 🔎 |
+| Architecture détaillée | 03_Conception/4_Architectures | V1.0 (19 décisions AR-01 à AR-19, 5 schémas) | 🔎 |
 | Spécification des API | 04_API | — | ⏳ |
 | Wireframes | 05_UI_UX/1_WireFrame | — | ⏳ |
 | Maquettes Figma | 05_UI_UX/2_Figma | — | ⏳ |
@@ -80,11 +80,14 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | 18 octobre 2026 | MLD V1.0 + schema.sql + tests_schema.py ; MCD V1.1 | Schéma SQLite exécutable et testé ; montants en entiers (unité mineure), taux ×10 000, règle d'arrondi ; six écarts MCD→MLD reportés dans le MCD V1.1 |
 | 18 octobre 2026 | Décisions V-01 à V-07 : exigences V2.4 (EF-CO-006, EF-SV-007), règles métier V1.3 §12.9 et §12.10, cas d'utilisation V1.2, critères V1.1 (CO-06, SV-05), MCD V1.2 (COMPTE_DEVISE), MLD V1.1 | Compte multi-devises (USD et CDF dans un même compte), récurrences à la demande, export et réinscription des sauvegardes, PARAMETRE en clé et valeur |
 | 18 octobre 2026 | Décisions P-02, P-03, P-06, P-11 et M-01 à M-10 : cahier des charges V2.3, règles métier V1.3 (§12.1, §12.11 à §12.13), exigences V2.4, cas d'utilisation V1.2, critères V1.1 (FX-07), MLD V1.1 | Motif obligatoire à la modification du taux (contrainte en base), taux des indicateurs, dette sans entrée d'argent, principal d'une dette hors dépenses, annulation avec confirmation |
+| 18 octobre 2026 | Dictionnaire des données V1.0 + dictionnaire_donnees.csv | 238 colonnes décrites (type, obligation, clé, valeurs, stocké ou affiché), conventions de représentation, valeurs calculées, tables protégées, données initiales |
+| 18 octobre 2026 | Architecture détaillée V1.0 | Monolithe modulaire local, couches routes/services/repositories, argent en entiers et texte aux frontières, sessions par cookie, Argon2id, flux dépense/annulation/restauration, codes d'erreur, sécurité, tests, exécutable et PostgreSQL |
 
 ## Points ouverts
 
 - Relire les lots attribués aux exigences (colonne « Lot » du cahier des charges V2.3).
 - Fixer les seuils par défaut (petites dépenses, doublons, alertes) ; valeurs provisoires dans schema.sql.
+- Valider les points AR-A à AR-G de la section 14 de l'architecture (cookie de session, synchronous=FULL, anti-doublon en mémoire, bibliothèques du frontend, recalcul des alertes, exécutable, restauration).
 - Chiffrement du fichier SQLite : non chiffré dans le MVP, chiffrement du disque recommandé ; SQLCipher à étudier avec l'architecture ou à la migration vers PostgreSQL.
 
 ## Décisions validées (18 octobre 2026)

@@ -23,7 +23,8 @@ CREATE TABLE taux_change (
   ancien_taux_x10000 INTEGER CHECK (ancien_taux_x10000 IS NULL OR ancien_taux_x10000 > 0),
   fixe_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   motif TEXT,
-  CHECK (devise_base <> devise_cible)
+  CHECK (devise_base <> devise_cible),
+  CHECK (ancien_taux_x10000 IS NULL OR length(trim(COALESCE(motif, ''))) > 0)
 );
 
 CREATE TABLE compte (

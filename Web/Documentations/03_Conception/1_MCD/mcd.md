@@ -55,7 +55,7 @@ erDiagram
     decimal taux "unités de la cible pour 1 de la base"
     decimal ancien_taux "vide à l'initialisation"
     datetime fixe_le
-    string motif "facultatif"
+    string motif "obligatoire sauf à l'initialisation"
   }
   COMPTE {
     int id PK

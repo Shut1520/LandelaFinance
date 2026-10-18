@@ -84,7 +84,7 @@ def _():
     o = op(c, 'TRANSFERT', 10000, 'USD')
     assert raises(c, "INSERT INTO conversion (operation_id, devise_source, montant_source_mineur, devise_cible, montant_cible_mineur, devise_base_taux, taux_x10000, origine_taux) VALUES (?,'USD',10000,'CDF',200000,'USD',20000000,'SAISI')", (o,), contains='CI-05')
 
-@test('CA-FX-02 / CA-FX-03 : fixations historisées, continuité, écriture seule')
+@test('CA-FX-02 / CA-FX-03 / CA-FX-07 : motif obligatoire à la modification, fixations historisées, continuité, écriture seule')
 def _():
     c = new_db(); mk(c)
     init_taux(c)
@@ -94,6 +94,8 @@ def _():
     assert rows == [(20000000, None), (28000000, 20000000)], rows
     assert c.execute('SELECT taux_x10000 FROM v_taux_courant').fetchone()[0] == 28000000
     assert c.execute("SELECT COUNT(*) FROM evenement_historique WHERE type_evenement='FIXATION_TAUX'").fetchone()[0] == 2
+    assert raises(c, "INSERT INTO taux_change (devise_base, devise_cible, taux_x10000, ancien_taux_x10000, motif) VALUES ('USD','CDF',29000000,28000000,NULL)")
+    assert raises(c, "INSERT INTO taux_change (devise_base, devise_cible, taux_x10000, ancien_taux_x10000, motif) VALUES ('USD','CDF',29000000,28000000,'  ')")
     assert raises(c, 'UPDATE taux_change SET taux_x10000 = 1', contains='CI-17')
     assert raises(c, 'DELETE FROM taux_change', contains='CI-17')
 

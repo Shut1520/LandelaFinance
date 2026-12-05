@@ -38,6 +38,7 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-10 | API / Architecture | Codes d’erreur de l’API absents de l’architecture | Moyenne | Corrigé |
 | INC-11 | Documents | Références périmées, fichier openapi mal nommé, nom de page Figma | Basse | Corrigé |
 | INC-12 | Maquettes / Charte | Fond blanc de l’écran Connexion sur téléphone | Basse | Ouvert |
+| INC-13 | Documents | Références de version encore périmées après les mises à jour du 05/12 | Basse | Ouvert |
 
 ## Détail
 
@@ -159,9 +160,23 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Proposition :** appliquer le fond papier.
 - **Statut :** Ouvert (maquettes non modifiées pour l’instant)
 
+### INC-13 — Références de version encore périmées
+
+- **Sources :** contrôle du 05/12/2026 après le commit `889c776`. Seules les lignes « Documents de référence » des documents ont été contrôlées ; les lignes d’historique des versions, qui citent les versions de leur époque, ne sont pas en cause.
+- **Constat :**
+  - Spécification de l’API V1.1, § 2 « Documentation vivante » : le texte parle encore du « fichier openapi.json livré avec ce document », alors que le fichier livré est `openapi.yaml` (le chemin `/openapi.json` exposé par FastAPI est correct) ;
+  - Spécification de l’API V1.1, page de garde : cite le dictionnaire des données V1.0 au lieu de la V1.1 ;
+  - Architecture V1.1, page de garde : cite le MLD V1.1 et le dictionnaire des données V1.0 au lieu des V1.2 et V1.1 ;
+  - Exigences V2.4, Cas d’utilisation V1.2 et Critères d’acceptation V1.1 : citent le cahier des charges V2.3 au lieu de la V2.4 ;
+  - MCD V1.2 : cite les cas d’utilisation V1.1 et les critères d’acceptation V1.0 au lieu des V1.2 et V1.1.
+- **Impact :** aucun sur le contenu fonctionnel. Le lecteur risque de lire une version périmée et de croire que le fichier du contrat est `openapi.json`.
+- **Proposition :** corriger les pages de garde concernées à leur prochaine révision et remplacer « openapi.json livré » par « openapi.yaml livré » dans la spécification de l’API.
+- **Statut :** Ouvert
+
 ## Historique du registre
 
 | Date | Modification |
 |---|---|
 | 05/12/2026 | Création : INC-01 à INC-08 |
 | 05/12/2026 | Décisions sur INC-01 à INC-08 ; INC-01 corrigé ; ajout et correction de INC-09 à INC-11 ; ajout de INC-12 |
+| 05/12/2026 | Revérification du contrat d’API V1.1 : codes d’erreur cohérents ; ajout de INC-13 |

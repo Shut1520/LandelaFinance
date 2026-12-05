@@ -1,6 +1,8 @@
 """AUT-01 à AUT-06 et scénarios CA-AU-01 à CA-AU-06."""
 from __future__ import annotations
 
+import re
+
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -44,7 +46,7 @@ def test_premier_lancement_sans_acces(client: TestClient) -> None:
 def test_CA_AU_01_creer_acces(client: TestClient, app) -> None:
     corps = creer_acces(client)
     assert corps["connecte"] is True and corps["nom_utilisateur"] == NOM and corps["expire_apres_minutes"] == 15
-    assert len(corps["code_recuperation"]) == 23  # 4 groupes de 5 + 3 tirets
+    assert re.fullmatch(r"[A-HJKMNP-Z2-9]{4}(-[A-HJKMNP-Z2-9]{4}){3}", corps["code_recuperation"])  # 4 groupes de 4
     cookie = client.cookies.get(NOM_COOKIE)
     assert cookie
     with app.state.db.lecture() as s:
@@ -176,5 +178,5 @@ def test_recuperation_ferme_les_sessions_ouvertes(client: TestClient) -> None:
 
 def test_recuperation_avec_mauvais_code(client: TestClient) -> None:
     creer_acces(client)
-    r = client.post("/api/v1/auth/recuperation", json={"code_recuperation": "AAAAA-BBBBB-CCCCC-DDDDD", "nouveau_mot_de_passe": "recupere-solide"})
+    r = client.post("/api/v1/auth/recuperation", json={"code_recuperation": "AAAA-BBBB-CCCC-DDDD", "nouveau_mot_de_passe": "recupere-solide"})
     assert r.status_code == 401 and r.json()["code"] == "IDENTIFIANTS_INVALIDES"

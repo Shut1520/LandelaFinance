@@ -244,6 +244,15 @@ Les quatre points à confirmer ont été tranchés par le propriétaire du proje
 - **Paramètres :** PAR-01 et PAR-02 (classés « alertes » dans le contrat) sont avancés au lot 1, avec l'écran Paramètres.
 - **Environnement :** Python 3.12 pour le backend.
 
+Choix de réalisation confirmés pendant le lot 1 (5 décembre 2026) :
+
+- **Délai après échecs de connexion :** 3 essais libres, puis une attente de 5 s qui double à chaque échec, plafonnée à 900 s (15 minutes).
+- **Code de récupération :** 4 groupes de 4 caractères (format de la maquette), sans caractères ambigus (0/O, 1/I/L).
+- **Bornes des paramètres :** tolérance de doublon de 0 à 30 jours, seuil d'alerte budgétaire de 1 à 100 %, inactivité de 1 à 1 440 minutes. Libellés des périodes : « Mois en cours », « Mois précédent », « Semaine en cours », « Année en cours ».
+- **Fréquence de la sauvegarde automatique :** réglable par l'utilisateur dans l'écran Paramètres (paramètre `sauvegarde_auto_frequence`).
+- **Écarts assumés avec la maquette, pour l'accessibilité (WCAG 2.2) :** trait des champs en Graphite doux au lieu de Trait pâle (contraste d'au moins 3:1), champs obligatoires signalés aux lecteurs d'écran sans astérisque visible.
+- **Technique :** entrées Catégories et Paramètres ajoutées à la navigation ; SQLAlchemy 2.1 ; `@vitest/coverage-v8` pour la couverture ; vitest en mode `vmThreads`.
+
 Reste ouvert :
 
 - **Écrans :** estimation de 26 écrans restants pour le MVP (3 au lot 1, 10 au lot 2, 9 au lot 3, 4 au lot 4), 28 avec le lot 5.

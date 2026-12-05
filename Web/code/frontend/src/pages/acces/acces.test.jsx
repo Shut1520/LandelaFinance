@@ -30,7 +30,7 @@ describe('Premier lancement (AUT-01)', () => {
   it('crée l’accès, montre le code une fois et n’entre qu’après « J’ai noté ce code »', async () => {
     const api = simulerApi({
       'GET /auth/session': () => [200, { connecte: false, acces_existant: false }],
-      'POST /auth/acces': () => [201, { ...SESSION_OUVERTE, code_recuperation: 'K7QDA-92LMB-X4RTC-B8WED' }],
+      'POST /auth/acces': () => [201, { ...SESSION_OUVERTE, code_recuperation: 'K7QD-92LM-X4RT-B8WE' }],
     })
     const utilisateur = userEvent.setup()
     rendre()
@@ -39,7 +39,7 @@ describe('Premier lancement (AUT-01)', () => {
     await utilisateur.type(screen.getByLabelText('Confirmer le mot de passe'), 'motdepasse-solide')
     await utilisateur.click(screen.getByRole('button', { name: 'Créer l’accès' }))
 
-    expect(await screen.findByText('K7QDA-92LMB-X4RTC-B8WED')).toBeInTheDocument()
+    expect(await screen.findByText('K7QD-92LM-X4RT-B8WE')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Votre code de récupération' })).toHaveFocus()
     const envoi = api.mock.calls.find(([, o]) => o?.method === 'POST')
     expect(JSON.parse(envoi[1].body)).toEqual({ nom_utilisateur: 'emmanuel', mot_de_passe: 'motdepasse-solide' })
@@ -48,7 +48,7 @@ describe('Premier lancement (AUT-01)', () => {
     await utilisateur.click(screen.getByLabelText('J’ai noté ce code'))
     await utilisateur.click(continuer)
     expect(await screen.findByText('Application ouverte')).toBeInTheDocument()
-    expect(screen.queryByText('K7QDA-92LMB-X4RTC-B8WED')).not.toBeInTheDocument()
+    expect(screen.queryByText('K7QD-92LM-X4RT-B8WE')).not.toBeInTheDocument()
   })
 
   it('refuse un mot de passe trop court ou une confirmation différente sans appeler le serveur', async () => {
@@ -142,20 +142,20 @@ describe('Récupération (AUT-06)', () => {
   it('change le mot de passe, montre le nouveau code puis revient à la connexion', async () => {
     const api = simulerApi({
       'GET /auth/session': () => [200, SESSION_FERMEE],
-      'POST /auth/recuperation': () => [200, { nouveau_code_recuperation: 'NOUVE-AUCOD-EXXXX-YYYYY' }],
+      'POST /auth/recuperation': () => [200, { nouveau_code_recuperation: 'NVCD-QX4R-TB8W-E7QD' }],
     })
     const utilisateur = userEvent.setup()
     rendre()
     await utilisateur.click(await screen.findByRole('button', { name: /Mot de passe oublié/ }))
-    await utilisateur.type(screen.getByLabelText('Code de récupération'), 'k7qda 92lmb x4rtc b8wed')
+    await utilisateur.type(screen.getByLabelText('Code de récupération'), 'k7qd 92lm x4rt b8we')
     await utilisateur.type(screen.getByLabelText('Nouveau mot de passe'), 'nouveau-secret-1')
     await utilisateur.type(screen.getByLabelText('Confirmer le mot de passe'), 'nouveau-secret-1')
     await utilisateur.click(screen.getByRole('button', { name: 'Changer le mot de passe' }))
 
-    expect(await screen.findByText('NOUVE-AUCOD-EXXXX-YYYYY')).toBeInTheDocument()
+    expect(await screen.findByText('NVCD-QX4R-TB8W-E7QD')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Votre code de récupération' })).toHaveFocus()
     const envoi = api.mock.calls.find(([, o]) => o?.method === 'POST')
-    expect(JSON.parse(envoi[1].body)).toEqual({ code_recuperation: 'k7qda 92lmb x4rtc b8wed', nouveau_mot_de_passe: 'nouveau-secret-1' })
+    expect(JSON.parse(envoi[1].body)).toEqual({ code_recuperation: 'k7qd 92lm x4rt b8we', nouveau_mot_de_passe: 'nouveau-secret-1' })
     await utilisateur.click(screen.getByLabelText('J’ai noté ce code'))
     await utilisateur.click(screen.getByRole('button', { name: 'Retour à la connexion' }))
     expect(within(screen.getByRole('main')).getByRole('button', { name: 'Se connecter' })).toBeInTheDocument()
@@ -165,12 +165,12 @@ describe('Récupération (AUT-06)', () => {
     let serveurJoignable = true
     simulerApi({
       'GET /auth/session': () => (serveurJoignable ? [200, SESSION_FERMEE] : [500, { code: 'INTERNE', message: 'x', details: {} }]),
-      'POST /auth/recuperation': () => [200, { nouveau_code_recuperation: 'NOUVE-AUCOD-EXXXX-YYYYY' }],
+      'POST /auth/recuperation': () => [200, { nouveau_code_recuperation: 'NVCD-QX4R-TB8W-E7QD' }],
     })
     const utilisateur = userEvent.setup()
     const { client } = rendre()
     await utilisateur.click(await screen.findByRole('button', { name: /Mot de passe oublié/ }))
-    await utilisateur.type(screen.getByLabelText('Code de récupération'), 'K7QDA-92LMB-X4RTC-B8WED')
+    await utilisateur.type(screen.getByLabelText('Code de récupération'), 'K7QD-92LM-X4RT-B8WE')
     await utilisateur.type(screen.getByLabelText('Nouveau mot de passe'), 'nouveau-secret-1')
     await utilisateur.type(screen.getByLabelText('Confirmer le mot de passe'), 'nouveau-secret-1')
     await utilisateur.click(screen.getByRole('button', { name: 'Changer le mot de passe' }))
@@ -179,7 +179,7 @@ describe('Récupération (AUT-06)', () => {
     await client.refetchQueries({ queryKey: ['session'] })
     await vi.waitFor(() => expect(client.getQueryState(['session']).status).toBe('error'))
     await expect(screen.findByRole('alert', {}, { timeout: 300 })).rejects.toThrow()
-    expect(screen.getByText('NOUVE-AUCOD-EXXXX-YYYYY')).toBeInTheDocument()
+    expect(screen.getByText('NVCD-QX4R-TB8W-E7QD')).toBeInTheDocument()
     expect(screen.getByLabelText('J’ai noté ce code')).toBeChecked()
     expect(client.getMutationCache().getAll()).toHaveLength(0)
   })

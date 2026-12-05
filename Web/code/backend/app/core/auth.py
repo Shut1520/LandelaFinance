@@ -19,9 +19,10 @@ ECHECS_TOLERES = 3
 DELAI_INITIAL_S = 5
 DELAI_MAX_S = 900
 
-# Code de récupération : 20 caractères sans ambiguïté de lecture (pas de 0/O, 1/I/L), en 4 groupes.
+# Code de récupération : 16 caractères sans ambiguïté de lecture (pas de 0/O, 1/I/L), en 4 groupes de 4
+# (format de la maquette Premier lancement, confirmé par l'utilisateur) : 31^16, soit environ 79 bits.
 _ALPHABET_CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
-_GROUPES_CODE, _TAILLE_GROUPE = 4, 5
+_GROUPES_CODE, _TAILLE_GROUPE = 4, 4
 
 _hacheur = PasswordHasher()  # Argon2id, paramètres recommandés par argon2-cffi
 # Hachage factice : vérifié quand l'utilisateur n'existe pas, pour un temps de réponse identique.

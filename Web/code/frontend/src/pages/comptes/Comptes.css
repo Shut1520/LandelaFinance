@@ -1,0 +1,46 @@
+.entete-page { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.entete-page .bouton { text-decoration: none; }
+
+.patrimoine { margin: 28px 0 20px; }
+.patrimoine h2 { font-family: var(--police-texte); font-weight: 400; font-size: var(--taille-legende); }
+.patrimoine__total { margin: 4px 0; }
+.patrimoine__devises { list-style: none; padding: 0; margin: 4px 0; display: flex; gap: 32px; flex-wrap: wrap; }
+
+.onglets { display: flex; gap: 24px; margin: 8px 0 20px; }
+.onglet { font: inherit; font-size: 14px; background: none; border: none; padding: 2px 0; color: var(--graphite-doux); cursor: pointer; border-bottom: 3px solid transparent; }
+.onglet--actif { color: var(--graphite); font-weight: 500; border-bottom-color: var(--surligneur); }
+
+.table-comptes { width: 100%; border-collapse: collapse; background: var(--feuille); margin-bottom: 16px; }
+.table-comptes thead th { text-align: left; font-weight: 400; font-size: var(--taille-legende); color: var(--graphite-doux); padding: 8px 0; border-bottom: 1px solid var(--trait-pale); }
+.table-comptes tbody th, .table-comptes td { text-align: left; padding: 14px 8px 14px 0; border-bottom: 1px solid var(--trait-pale); vertical-align: middle; }
+.table-comptes tbody th { font-weight: 400; }
+.compte__nom { display: block; font-family: var(--police-titre); font-weight: 600; font-size: 16px; }
+.compte__type { display: block; }
+.compte--inactif .compte__nom { color: var(--graphite-doux); }
+.compte__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.compte__actions a, .compte__actions .bouton--lien { font-size: 13px; }
+
+.formulaire-carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 24px; max-width: 520px; margin-top: 24px; }
+.formulaire-carte h2 { font-size: 18px; margin: 8px 0 16px; }
+.ligne-devise { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+.formulaire-actions { display: flex; justify-content: flex-end; align-items: center; gap: 20px; margin-top: 16px; }
+.case { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+
+.table-mouvements { width: 100%; border-collapse: collapse; background: var(--feuille); margin-bottom: 16px; }
+.table-mouvements th { text-align: left; font-weight: 400; font-size: var(--taille-legende); color: var(--graphite-doux); padding: 8px 8px 8px 0; border-bottom: 1px solid var(--trait-pale); }
+.table-mouvements td { padding: 12px 8px 12px 0; border-bottom: 1px solid var(--trait-pale); }
+.table-mouvements .montant-cellule { text-align: right; }
+.mouvement--annule .montant__valeur { text-decoration: line-through; color: var(--stylo-rouge); }
+
+@media (max-width: 720px) {
+  .entete-page { flex-direction: column-reverse; align-items: flex-start; }
+  .table-comptes thead { display: none; }
+  .table-comptes, .table-comptes tbody { display: block; }
+  .table-comptes tr { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 16px; padding: 14px 8px; border-bottom: 1px solid var(--trait-pale); }
+  .table-comptes tbody th { grid-column: 1 / -1; border: none; padding: 0; }
+  .table-comptes td { border: none; padding: 0; }
+  .compte__actions { grid-column: 1 / -1; }
+  .ligne-devise { grid-template-columns: 1fr; }
+  .formulaire-actions { justify-content: space-between; }
+}
+.liste-simple { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 6px; }

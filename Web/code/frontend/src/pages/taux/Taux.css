@@ -1,0 +1,20 @@
+.taux__actuel { margin: 24px 0; padding-bottom: 24px; border-bottom: 1px solid var(--trait-pale); }
+.taux__actuel h2 { font-family: var(--police-texte); font-weight: 400; font-size: var(--taille-legende); }
+.taux__valeur { font-family: var(--police-titre); font-size: var(--taille-chiffre-cle); margin: 4px 0; }
+.taux__outils { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding-bottom: 24px; border-bottom: 1px solid var(--trait-pale); }
+.taux__outils h2 { margin-bottom: 16px; }
+.taux__outils .champ input, .taux__outils .champ select { width: 100%; }
+.conversion__champs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.conversion__resultat { margin: 8px 0 0; }
+.conversion__resultat .montant__valeur { font-size: 26px; }
+.taux__historique { margin-top: 24px; }
+.taux__historique .filtres { margin-top: 12px; }
+.historique-taux { list-style: none; padding: 0; margin: 0 0 16px; background: var(--feuille); }
+.historique-taux li { display: grid; grid-template-columns: 120px 200px 1fr; gap: 12px; align-items: baseline; padding: 12px 8px; border-bottom: 1px solid var(--trait-pale); }
+.historique-taux__valeur { font-family: var(--police-titre); }
+
+@media (max-width: 720px) {
+  .taux__outils { grid-template-columns: 1fr; gap: 24px; }
+  .historique-taux li { grid-template-columns: 1fr auto; }
+  .historique-taux li .legende:last-child { grid-column: 1 / -1; }
+}

@@ -253,6 +253,14 @@ Choix de réalisation confirmés pendant le lot 1 (5 décembre 2026) :
 - **Écarts assumés avec la maquette, pour l'accessibilité (WCAG 2.2) :** trait des champs en Graphite doux au lieu de Trait pâle (contraste d'au moins 3:1), champs obligatoires signalés aux lecteurs d'écran sans astérisque visible.
 - **Technique :** entrées Catégories et Paramètres ajoutées à la navigation ; SQLAlchemy 2.1 ; `@vitest/coverage-v8` pour la couverture ; vitest en mode `vmThreads`.
 
+Choix de réalisation du module Comptes et devises, à confirmer (5 décembre 2026) :
+
+- **CPT-10 (`/comptes/{id}/sources`) reporté au module Saisie :** il repose sur les revenus et les allocations, qui n'existent pas encore. Le paquet L1-CO-BE reste donc « partiel ».
+- **Écran « Modifier un compte » (non maquetté) :** une seule page regroupe le nom et le type (CPT-04), la qualité de compte d'épargne (CPT-08) et l'ajout d'une devise (CPT-05). Un compte désactivé n'y propose que la réactivation.
+- **Désactivation :** boîte de confirmation avec un motif facultatif (CPT-06) ; la réactivation se fait sans confirmation, car elle n'efface rien.
+- **Taux de change :** le remplacement d'un taux montre l'ancien et le nouveau taux avant confirmation (UC-007) ; la fixation du premier taux se fait sans motif ni confirmation. L'historique s'ouvre sur l'année en cours, et la simulation se recalcule à chaque saisie.
+- **Écarts avec le contrat d'API :** voir `incoherences.md`, INC-14 à INC-17.
+
 Reste ouvert :
 
 - **Écrans :** estimation de 26 écrans restants pour le MVP (3 au lot 1, 10 au lot 2, 9 au lot 3, 4 au lot 4), 28 avec le lot 5.

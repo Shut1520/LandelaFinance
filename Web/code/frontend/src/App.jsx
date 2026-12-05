@@ -4,9 +4,14 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import LimiteErreur from './components/LimiteErreur.jsx'
 import MiseEnPage from './layouts/MiseEnPage.jsx'
 import GardeSession from './pages/acces/GardeSession.jsx'
+import PageComptes from './pages/comptes/PageComptes.jsx'
+import PageModifierCompte from './pages/comptes/PageModifierCompte.jsx'
+import PageMouvements from './pages/comptes/PageMouvements.jsx'
+import PageNouveauCompte from './pages/comptes/PageNouveauCompte.jsx'
 import PageEnConstruction from './pages/PageEnConstruction.jsx'
 import PagePlus from './pages/PagePlus.jsx'
 import PageParametres from './pages/parametres/PageParametres.jsx'
+import PageTaux from './pages/taux/PageTaux.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -16,8 +21,11 @@ export function Routage() {
         <Route index element={<PageEnConstruction titre="Tableau de bord" />} />
         <Route path="transactions" element={<PageEnConstruction titre="Transactions" />} />
         <Route path="operations/nouvelle" element={<PageEnConstruction titre="Nouvelle opération" />} />
-        <Route path="comptes" element={<PageEnConstruction titre="Comptes" />} />
-        <Route path="taux-de-change" element={<PageEnConstruction titre="Taux de change" />} />
+        <Route path="comptes" element={<PageComptes />} />
+        <Route path="comptes/nouveau" element={<PageNouveauCompte />} />
+        <Route path="comptes/:id/modifier" element={<PageModifierCompte />} />
+        <Route path="comptes/:id/mouvements" element={<PageMouvements />} />
+        <Route path="taux-de-change" element={<PageTaux />} />
         <Route path="categories" element={<PageEnConstruction titre="Catégories" />} />
         <Route path="parametres" element={<PageParametres />} />
         <Route path="plus" element={<PagePlus />} />

@@ -33,3 +33,6 @@ class DeviseRepository:
 
     def lire(self, code: str) -> Devise | None:
         return self.s.get(Devise, code)
+
+    def toutes(self) -> dict[str, Devise]:
+        return {d.code: d for d in self.s.scalars(select(Devise).order_by(Devise.code))}

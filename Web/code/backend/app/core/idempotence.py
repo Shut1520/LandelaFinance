@@ -48,7 +48,13 @@ class MagasinIdempotence:
                 if deja.empreinte != empreinte:
                     raise validation("Cette clé d'idempotence a déjà servi pour une autre requête.", "Idempotency-Key")
                 return deja.statut, deja.corps
-            statut, corps = action()  # une erreur n'est pas mémorisée : la relance reste possible
+            try:
+                statut, corps = action()  # une erreur n'est pas mémorisée : la relance reste possible
+            except BaseException:
+                with self._verrou:
+                    if (portee, cle) not in self._entrees and self._verrous.get((portee, cle)) is verrou_cle:
+                        del self._verrous[(portee, cle)]
+                raise
             self._memoriser(portee, cle, statut, corps, empreinte)
             return statut, corps
 

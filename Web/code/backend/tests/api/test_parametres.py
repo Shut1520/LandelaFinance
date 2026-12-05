@@ -5,11 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 
-@pytest.fixture
-def connecte(client: TestClient) -> TestClient:
-    r = client.post("/api/v1/auth/acces", json={"nom_utilisateur": "emma", "mot_de_passe": "motdepasse-solide"})
-    assert r.status_code == 201
-    return client
 
 
 def test_lister(connecte: TestClient) -> None:

@@ -173,6 +173,36 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Proposition :** corriger les pages de garde concernées à leur prochaine révision et remplacer « openapi.json livré » par « openapi.yaml livré » dans la spécification de l’API.
 - **Statut :** Ouvert
 
+### INC-14 — Solde initial : « mouvement d’ouverture » ou valeur stockée ?
+
+- **Sources :** contrat d’API (CPT-02, CPT-09), maquette Mouvements d’un compte, `schema.sql` (`compte_devise.solde_initial_mineur`)
+- **Constat :** le contrat et la maquette parlent d’un « mouvement d’ouverture » visible dans le relevé, mais le schéma ne crée aucun mouvement : le solde initial est une valeur de `compte_devise`, figée par le trigger CI-02, et `mouvement_compte` exige une opération.
+- **Décision de réalisation (lot 1) :** le relevé CPT-09 ajoute, pour chaque devise du compte, une ligne `nature = OUVERTURE` construite à partir de `compte_devise` (date d’ajout de la devise, solde initial). Aucune opération fictive n’est créée ; le solde reste calculé par `v_solde_compte`.
+- **Statut :** Résolu dans le code ; à reporter dans la spécification de l’API
+
+### INC-15 — Origine du taux : `PONCTUEL` (API) ou `SAISI` (base)
+
+- **Sources :** `openapi.yaml` (schéma `Conversion`, `origine_taux`), `schema.sql` (table `conversion`, contrainte `origine_taux IN ('COURANT', 'SAISI')`)
+- **Constat :** la même notion porte deux noms.
+- **Décision de réalisation (lot 1) :** l’API expose `PONCTUEL` ; la base garde `SAISI`. La correspondance se fait à la frontière, dans le service qui enregistre la conversion (module Saisie).
+- **Proposition :** aligner le vocabulaire à la prochaine révision du MLD ou du contrat.
+- **Statut :** Ouvert (contourné dans le code)
+
+### INC-16 — CPT-09 : format des lignes du relevé non défini
+
+- **Sources :** `openapi.yaml`, CPT-09 (`elements` sans schéma détaillé)
+- **Constat :** le contrat ne décrit pas les champs d’une ligne du relevé.
+- **Décision de réalisation (lot 1) :** chaque ligne contient `nature` (`MOUVEMENT` ou `OUVERTURE`), `id`, `operation_id`, `type_operation`, `date`, `description`, `montant` (`Montant`) et `statut` (`ACTIVE` ou `ANNULEE`). Les mouvements des opérations annulées restent visibles et ne comptent pas dans le solde. Tri : date décroissante.
+- **Statut :** Résolu dans le code ; à reporter dans le contrat
+
+### INC-17 — `DEVISE_NON_TENUE` listé sur CPT-05 mais pas sur CPT-09
+
+- **Sources :** spécification de l’API V1.1 (table des codes : « Le compte ne tient pas la devise demandée » ; CPT-05) et `openapi.yaml` (CPT-05 : `DEVISE_NON_TENUE, VALIDATION` ; CPT-09 : `VALIDATION`)
+- **Constat :** sur CPT-05 (ajout d’une devise), la définition du code ne s’applique pas : la devise ajoutée n’est par nature pas encore tenue. À l’inverse, CPT-09 filtré sur une devise que le compte ne tient pas correspond exactement à la définition, mais le code n’y est pas listé.
+- **Décision de réalisation (lot 1) :** le contrat l’emporte. CPT-05 répond `VALIDATION` (champ `devise`) pour une devise inconnue, inactive ou déjà tenue ; CPT-09 répond `VALIDATION` (champ `devise`) pour une devise non tenue.
+- **Proposition :** retirer `DEVISE_NON_TENUE` de CPT-05 et l’ajouter à CPT-09.
+- **Statut :** Ouvert
+
 ## Historique du registre
 
 | Date | Modification |
@@ -180,3 +210,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 05/12/2026 | Création : INC-01 à INC-08 |
 | 05/12/2026 | Décisions sur INC-01 à INC-08 ; INC-01 corrigé ; ajout et correction de INC-09 à INC-11 ; ajout de INC-12 |
 | 05/12/2026 | Revérification du contrat d’API V1.1 : codes d’erreur cohérents ; ajout de INC-13 |
+| 05/12/2026 | Module Comptes et devises : ajout de INC-14 à INC-17 |

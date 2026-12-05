@@ -77,3 +77,13 @@ def test_requetes_simultanees_serialisees() -> None:
 def test_cle_invalide(cle: str) -> None:
     with pytest.raises(ErreurMetier):
         MagasinIdempotence().executer("p", cle, "e", lambda: (201, {}))
+
+
+def test_echec_ne_laisse_aucun_verrou() -> None:
+    m = MagasinIdempotence(Horloge())
+    def echoue():
+        raise ErreurMetier("VALIDATION", "non")
+    for i in range(50):
+        with pytest.raises(ErreurMetier):
+            m.executer("p", f"k{i}", "e", echoue)
+    assert m._verrous == {}  # sans nettoyage, une boucle de requêtes invalides ferait grossir le dictionnaire

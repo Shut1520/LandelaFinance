@@ -9,6 +9,7 @@ export const MESSAGES_ERREUR = {
   INTERNE: 'Une erreur inattendue est survenue. Réessayez.',
   RESEAU: 'Le serveur FinTrack ne répond pas. Vérifiez qu’il est lancé.',
   IDENTIFIANTS_INVALIDES: 'Identifiants incorrects.',
+  TAUX_NON_INITIALISE: 'Aucun taux USD/CDF n’est encore fixé.',
 }
 
 /** Message d'une erreur de connexion ; le délai imposé indique l'attente (AUT-02). */
@@ -44,4 +45,36 @@ export const FREQUENCES_SAUVEGARDE = {
   QUOTIDIENNE: 'Chaque jour',
   HEBDOMADAIRE: 'Chaque semaine',
   MENSUELLE: 'Chaque mois',
+}
+
+// Comptes (dictionnaire des données : type_compte, type_operation).
+export const TYPES_COMPTE = {
+  ESPECES: 'Espèces',
+  BANQUE: 'Banque',
+  MONNAIE_MOBILE: 'Monnaie mobile',
+  EPARGNE: 'Épargne',
+  AUTRE: 'Autre',
+}
+
+export const PERIODES_CONSULTATION = { ...PERIODES, PERSONNALISEE: 'Période choisie' }
+
+export const TYPES_OPERATION = {
+  REVENU: 'Revenu',
+  DEPENSE: 'Dépense',
+  TRANSFERT: 'Transfert',
+  REMBOURSEMENT_DEPENSE: 'Remboursement de dépense',
+  ENGAGEMENT_INITIAL: 'Dette ou créance',
+  REMBOURSEMENT_ENGAGEMENT: 'Remboursement de dette ou créance',
+  INCONNU: 'À qualifier',
+}
+
+/** "2026-10-12" ou "2026-10-12T08:00:00Z" → "12/10/2026" (sans conversion de fuseau). */
+export function formaterDate(texte) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(texte))
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(texte)
+}
+
+/** Message lisible d'une ErreurApi : texte propre au code s'il existe, sinon celui du serveur. */
+export function messageErreur(erreur) {
+  return MESSAGES_ERREUR[erreur?.code] ?? erreur?.message ?? MESSAGES_ERREUR.INTERNE
 }

@@ -1,0 +1,182 @@
+# FinTrack — Registre des incohérences
+
+Ce registre liste les écarts relevés entre les documents de spécification, la conception (MLD, `schema.sql`) et les maquettes Figma du lot 1. Chaque écart doit être tranché puis corrigé à la source avant le développement de l'écran ou du module concerné.
+
+- **Date de l'analyse :** 05/12/2026
+- **Sources comparées :**
+  - Cahier des charges V2.3
+  - MLD V1.1 et `03_Conception/2_MLD/schema.sql`
+  - Fichier Figma « FinTrack — Wireframes lot 1 », page « Maquettes lot 1 » (fondations `14:3`, écrans `14:432` à `22:177`)
+
+## Légende
+
+| Gravité | Sens |
+|---|---|
+| **Haute** | Contradiction sur une donnée ou une règle : le code ne peut pas suivre les deux sources à la fois. |
+| **Moyenne** | Écart avec la charte visuelle ou un comportement visible par l'utilisateur. |
+| **Basse** | Défaut de mise en page sans effet sur le fonctionnement. |
+
+| Statut | Sens |
+|---|---|
+| Ouvert | Relevé, pas encore tranché. |
+| Décidé | La source qui fait foi est choisie ; la correction reste à faire. |
+| Corrigé | Toutes les sources sont alignées. |
+
+## Synthèse
+
+| N° | Domaine | Écart | Gravité | Statut |
+|---|---|---|---|---|
+| INC-01 | Données | Catégories par défaut : 11 dans le cahier des charges, 8 + 4 dans le MLD | Haute | Corrigé |
+| INC-02 | Maquettes / Données | Catégories des maquettes absentes du MLD | Moyenne | Décidé |
+| INC-03 | Maquettes / Charte | Montants des revenus colorés en bleu dans l'Historique | Moyenne | Décidé |
+| INC-04 | Maquettes / Format | Pas d'espace des milliers dans l'Historique | Moyenne | Décidé |
+| INC-05 | Maquettes / Navigation | Entrée active encadrée au lieu d'être surlignée | Basse | Décidé |
+| INC-06 | Maquettes / Navigation | « Se déconnecter » mal placé dans l'écran Détail | Basse | Décidé |
+| INC-07 | Maquettes / Connexion | Lien de récupération tronqué | Moyenne | Décidé |
+| INC-08 | Maquettes / Couverture | Trois écrans du lot 1 non dessinés | Moyenne | Décidé |
+| INC-09 | API / Architecture | Le code SECURITE_ECHEC a deux sens | Haute | Corrigé |
+| INC-10 | API / Architecture | Codes d’erreur de l’API absents de l’architecture | Moyenne | Corrigé |
+| INC-11 | Documents | Références périmées, fichier openapi mal nommé, nom de page Figma | Basse | Corrigé |
+| INC-12 | Maquettes / Charte | Fond blanc de l’écran Connexion sur téléphone | Basse | Ouvert |
+| INC-13 | Documents | Références de version encore périmées après les mises à jour du 05/12 | Basse | Ouvert |
+
+## Détail
+
+### INC-01 — Catégories par défaut : le cahier des charges et le MLD divergent
+
+- **Sources :**
+  - Cahier des charges V2.3, § 6.5 « Catégories et qualification »
+  - `schema.sql`, lignes 730 à 733 (`INSERT INTO categorie`)
+- **Constat :** le cahier des charges propose une seule liste de **11 catégories**, sans distinguer revenus et dépenses : Alimentation ; Transport ; Communication/Internet ; Logement/charges ; Études ; Technologie ; Vêtements ; Loisirs ; Dons/aide familiale ; Santé ; Autres. Le MLD en crée **12**, réparties par sens :
+  - DÉPENSE (8) : Alimentation, Transport, Logement, Santé, Éducation, Communication, Loisirs, Autres dépenses ;
+  - REVENU (4) : Salaire, Activité indépendante, Cadeau ou don, Autres revenus.
+- **Écarts précis :**
+  - Technologie, Vêtements et Dons/aide familiale n'existent pas dans le MLD.
+  - « Études » devient « Éducation » ; « Communication/Internet » devient « Communication » ; « Logement/charges » devient « Logement ».
+  - Les 4 catégories de revenu n'apparaissent pas dans le cahier des charges.
+- **Impact :** cette liste est chargée en base au premier lancement et apparaît dans la saisie, les filtres et le tableau de bord.
+- **Proposition :** garder la structure du MLD, qui sépare les catégories par sens comme l'exige la colonne `sens`. Décider s'il faut ajouter Technologie, Vêtements et Dons/aide familiale, puis aligner le § 6.5 du cahier des charges sur la liste retenue.
+- **Décision (05/12/2026) :** structure du MLD conservée ; ajout de Technologie, Vêtements et Dons et aide familiale aux catégories de dépense ; noms du MLD retenus (Éducation, Communication, Logement). Liste finale : 11 catégories de dépense et 4 de revenu, soit 15.
+- **Correction :** cahier des charges V2.4 (§ 6.5), `schema.sql`, `tests_schema.py` (15 catégories, 22 tests réussis), MLD V1.2, dictionnaire des données V1.1.
+- **Statut :** Corrigé
+
+### INC-02 — Les maquettes utilisent des catégories qui n'existent pas dans le MLD
+
+- **Sources :** maquettes Tableau de bord, Historique et Détail ; `schema.sql`
+- **Constat :**
+  - La catégorie de revenu « Prime » utilisée dans les maquettes ne fait pas partie des catégories par défaut.
+  - Une dépense « Internet » est rangée sous « Logement », alors que le MLD prévoit « Communication » pour ce type de dépense.
+- **Impact :** les maquettes donnent un exemple qui ne correspond pas aux données réelles du premier lancement. Le développeur ou le testeur peut s'y tromper.
+- **Proposition :** une fois INC-01 tranché, remplacer les exemples des maquettes par des catégories de la liste retenue (par exemple Internet → Communication).
+- **Décision (05/12/2026) :** « Prime » devient « Salaire » ou « Autres revenus » ; « Internet » passe sous « Communication ». Maquettes non modifiées pour l’instant : correction reportée.
+- **Statut :** Décidé
+
+### INC-03 — Montants des revenus colorés en bleu dans l'Historique
+
+- **Sources :** maquette Historique `21:2` ; fondations visuelles `14:3`
+- **Constat :** les montants des revenus (`+1500,00`, `+200,00`) sont en encre bleue `#1F3F9E`. Les fondations posent pourtant deux règles :
+  - les entrées et sorties d'argent ne sont pas colorées : on les distingue par le signe et la position ;
+  - le bleu est réservé aux actions et aux liens.
+- **Impact :** l'utilisateur risque de prendre ces montants pour des liens ; la charte n'est plus appliquée de la même façon partout.
+- **Proposition :** afficher tous les montants en Graphite `#22262E`, avec leur signe.
+- **Décision (05/12/2026) :** proposition retenue. Maquettes non modifiées pour l’instant : correction reportée.
+- **Statut :** Décidé
+
+### INC-04 — Pas d'espace des milliers dans l'Historique
+
+- **Sources :** maquette Historique `21:2` ; autres maquettes (Tableau de bord, Comptes)
+- **Constat :** l'Historique affiche `+1500,00`, alors que les autres écrans écrivent `1 500,00`, avec une espace comme séparateur des milliers.
+- **Impact :** le format des montants varie d'un écran à l'autre. Le formatage côté interface doit suivre une seule règle.
+- **Proposition :** appliquer partout le format français `1 500,00` (espace insécable avant les milliers, virgule décimale) et corriger la maquette.
+- **Décision (05/12/2026) :** proposition retenue. Maquettes non modifiées pour l’instant : correction reportée.
+- **Statut :** Décidé
+
+### INC-05 — Entrée active de la navigation encadrée au lieu d'être surlignée
+
+- **Sources :** maquettes Historique `21:2` et Détail `22:2` ; fondations `14:3`
+- **Constat :** sur ces deux écrans, l'entrée active « Transactions » est encadrée. Sur les autres écrans, et selon les fondations, la page active est marquée au surligneur jaune `#F7DC5A`.
+- **Proposition :** marquer l'entrée active au surligneur, comme sur les autres écrans.
+- **Décision (05/12/2026) :** proposition retenue. Maquettes non modifiées pour l’instant : correction reportée.
+- **Statut :** Décidé
+
+### INC-06 — « Se déconnecter » mal placé dans l'écran Détail
+
+- **Sources :** maquette Détail d'une opération `22:2`
+- **Constat :** « Se déconnecter » est placé juste sous les entrées de navigation, alors qu'il est en bas de la barre latérale sur les autres écrans.
+- **Proposition :** le replacer en bas de la barre latérale.
+- **Décision (05/12/2026) :** proposition retenue. Maquettes non modifiées pour l’instant : correction reportée.
+- **Statut :** Décidé
+
+### INC-07 — Lien de récupération tronqué sur l'écran Connexion
+
+- **Sources :** maquette Connexion `17:40`, versions ordinateur et téléphone
+- **Constat :** le texte « Mot de passe oublié ? Utiliser le code de récupération » est coupé et n'est pas lisible en entier.
+- **Impact :** ce lien est le seul accès à la récupération par code. S'il est illisible, l'utilisateur qui a perdu son mot de passe ne trouve pas comment récupérer son accès.
+- **Proposition :** laisser le texte passer à la ligne, ou le raccourcir en « Utiliser le code de récupération ».
+- **Décision (05/12/2026) :** proposition retenue (priorité des corrections de maquettes, car c’est le seul accès à la récupération). Maquettes non modifiées pour l’instant : correction reportée.
+- **Statut :** Décidé
+
+### INC-08 — Trois écrans du lot 1 non dessinés
+
+- **Sources :** périmètre du lot 1 (cahier des charges § lots, planification) ; page « Maquettes lot 1 »
+- **Constat :** le lot 1 couvre ces fonctions, mais aucune maquette n'existe pour :
+  1. la modification d'une opération, avec la réaffectation des sources de financement (le bouton « Réaffecter les sources » de l'écran Détail ne mène à aucun écran) ;
+  2. la gestion des catégories (création, modification, désactivation) ;
+  3. les paramètres (devise de référence, période par défaut, etc.).
+- **Proposition :** dessiner ces trois écrans avant de développer les modules correspondants.
+- **Décision (05/12/2026) :** les trois écrans seront dessinés au moment du développement des modules correspondants (modification d’une opération, puis catégories, puis paramètres).
+- **Statut :** Décidé
+
+### INC-09 — Le code SECURITE_ECHEC a deux sens (API et architecture)
+
+- **Sources :** spécification de l’API V1.0 § 5 et `openapi.yaml` ; architecture V1.0 § 8.1
+- **Constat :** l’API utilisait SECURITE_ECHEC (403) pour un refus d’en-tête Origin ou de session. L’architecture l’utilise (500) pour l’échec de la sauvegarde de sécurité avant une restauration. Le frontend, qui réagit au code, ne pouvait pas distinguer les deux cas. L’échec de la sauvegarde de sécurité n’était pas déclaré sur la restauration (SAV-05).
+- **Décision :** SECURITE_ECHEC garde le sens de l’architecture (500). Le refus d’origine devient REQUETE_REFUSEE (403).
+- **Correction :** spécification de l’API V1.1 (58 réponses 403 de `openapi.yaml` renommées, réponse 500 ajoutée sur SAV-05), architecture V1.1.
+- **Statut :** Corrigé
+
+### INC-10 — L’architecture ne reprend pas les codes d’erreur de l’API
+
+- **Sources :** spécification de l’API V1.0 § 5 (point API-B) ; architecture V1.0 § 8.1
+- **Constat :** six codes de l’API n’existaient pas dans l’architecture : DELAI_IMPOSE, NON_TROUVE, ETAT_INVALIDE, ACCES_EXISTANT, CONFIRMATION_REQUISE, REQUETE_REFUSEE. MOTIF_REQUIS ne couvrait que le taux de change (l’API l’applique aussi à la modification et à l’annulation) et EXCEDENT_REMBOURSEMENT ignorait les dépenses.
+- **Correction :** architecture V1.1 § 8.1 alignée ; point API-B marqué réglé dans la spécification de l’API V1.1.
+- **Statut :** Corrigé
+
+### INC-11 — Références périmées et fichier mal nommé
+
+- **Sources :** cahier des charges V2.3 (tableau des documents de référence) ; spécification de l’API V1.0 (page de garde) ; `schema.sql` (en-tête) ; `05_UI_UX/1_WireFrame/lien_figma.md`
+- **Constat :**
+  - le cahier des charges citait « Exigences V2.3 » et « Cas d’utilisation V1.1 » au lieu des V2.4 et V1.2 ;
+  - l’API annonçait un fichier `openapi.json` alors que le fichier est `openapi.yaml` ;
+  - l’en-tête de `schema.sql` citait le MLD V1.0 ;
+  - `lien_figma.md` des wireframes parlait d’une page « Wireframes lot 1 » alors que la page se nomme « Page 1 ».
+- **Correction :** cahier des charges V2.4, spécification de l’API V1.1, `schema.sql` (MLD V1.2) et `lien_figma.md` corrigés.
+- **Statut :** Corrigé
+
+### INC-12 — Écran Connexion : fond blanc sur la version téléphone
+
+- **Sources :** maquette Connexion `17:40`
+- **Constat :** la version téléphone a un fond blanc, alors que les autres écrans utilisent le fond papier `#F1F3F6`.
+- **Proposition :** appliquer le fond papier.
+- **Statut :** Ouvert (maquettes non modifiées pour l’instant)
+
+### INC-13 — Références de version encore périmées
+
+- **Sources :** contrôle du 05/12/2026 après le commit `889c776`. Seules les lignes « Documents de référence » des documents ont été contrôlées ; les lignes d’historique des versions, qui citent les versions de leur époque, ne sont pas en cause.
+- **Constat :**
+  - Spécification de l’API V1.1, § 2 « Documentation vivante » : le texte parle encore du « fichier openapi.json livré avec ce document », alors que le fichier livré est `openapi.yaml` (le chemin `/openapi.json` exposé par FastAPI est correct) ;
+  - Spécification de l’API V1.1, page de garde : cite le dictionnaire des données V1.0 au lieu de la V1.1 ;
+  - Architecture V1.1, page de garde : cite le MLD V1.1 et le dictionnaire des données V1.0 au lieu des V1.2 et V1.1 ;
+  - Exigences V2.4, Cas d’utilisation V1.2 et Critères d’acceptation V1.1 : citent le cahier des charges V2.3 au lieu de la V2.4 ;
+  - MCD V1.2 : cite les cas d’utilisation V1.1 et les critères d’acceptation V1.0 au lieu des V1.2 et V1.1.
+- **Impact :** aucun sur le contenu fonctionnel. Le lecteur risque de lire une version périmée et de croire que le fichier du contrat est `openapi.json`.
+- **Proposition :** corriger les pages de garde concernées à leur prochaine révision et remplacer « openapi.json livré » par « openapi.yaml livré » dans la spécification de l’API.
+- **Statut :** Ouvert
+
+## Historique du registre
+
+| Date | Modification |
+|---|---|
+| 05/12/2026 | Création : INC-01 à INC-08 |
+| 05/12/2026 | Décisions sur INC-01 à INC-08 ; INC-01 corrigé ; ajout et correction de INC-09 à INC-11 ; ajout de INC-12 |
+| 05/12/2026 | Revérification du contrat d’API V1.1 : codes d’erreur cohérents ; ajout de INC-13 |

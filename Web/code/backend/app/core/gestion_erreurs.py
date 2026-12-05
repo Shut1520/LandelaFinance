@@ -1,5 +1,11 @@
-"""Traduction de toutes les erreurs au format { code, message, details } (AR-12)."""
+"""Traduction de toutes les erreurs au format { code, message, details } (AR-12).
+
+Le journal technique reçoit le type et la pile d'une erreur inattendue, jamais son
+message : il peut contenir des valeurs (montants, noms) interdites par AR-16.
+"""
 from __future__ import annotations
+
+import traceback
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,10 +17,22 @@ from app.core.logging import journal
 
 MESSAGE_VALIDATION = "Certaines données sont invalides."
 MESSAGE_INTERNE = "Une erreur inattendue est survenue. Réessayez ; si elle persiste, consultez le journal technique."
+_CODES_HTTP_STARLETTE = {
+    401: ("NON_AUTHENTIFIE", "Votre session est terminée. Reconnectez-vous."),
+    403: ("REQUETE_REFUSEE", "Requête refusée."),
+    404: ("NON_TROUVE", "La ressource demandée n'existe pas."),
+    405: ("NON_TROUVE", "Cette action n'existe pas pour cette ressource."),
+}
 
 
 def reponse_erreur(code: str, message: str, statut: int, details: dict | None = None) -> JSONResponse:
     return JSONResponse(status_code=statut, content={"code": code, "message": message, "details": details or {}})
+
+
+def reponse_interne(request: Request, exc: BaseException) -> JSONResponse:
+    pile = "".join(traceback.format_tb(exc.__traceback__))
+    journal().error("Erreur inattendue sur %s %s : %s\n%s", request.method, request.url.path, type(exc).__name__, pile)
+    return reponse_erreur("INTERNE", MESSAGE_INTERNE, 500)
 
 
 def _champ(loc: tuple) -> str:
@@ -34,12 +52,11 @@ def installer_gestion_erreurs(app: FastAPI) -> None:
         return reponse_erreur("VALIDATION", MESSAGE_VALIDATION, 422, {"champs": champs})
 
     @app.exception_handler(StarletteHTTPException)
-    async def _http(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        if exc.status_code in (404, 405):
-            return reponse_erreur("NON_TROUVE", "La ressource demandée n'existe pas.", 404)
-        return reponse_erreur("INTERNE", MESSAGE_INTERNE, 500)
-
-    @app.exception_handler(Exception)
-    async def _inattendue(request: Request, exc: Exception) -> JSONResponse:
-        journal().exception("Erreur inattendue sur %s %s : %s", request.method, request.url.path, type(exc).__name__)
-        return reponse_erreur("INTERNE", MESSAGE_INTERNE, 500)
+    async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        if exc.status_code >= 500:
+            return reponse_interne(request, exc)
+        code, message = _CODES_HTTP_STARLETTE.get(exc.status_code, ("VALIDATION", MESSAGE_VALIDATION))
+        reponse = reponse_erreur(code, message, exc.status_code)
+        for nom, valeur in (exc.headers or {}).items():  # conserve Allow sur un 405
+            reponse.headers[nom] = valeur
+        return reponse

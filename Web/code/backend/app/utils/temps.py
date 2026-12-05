@@ -9,6 +9,8 @@ def maintenant_utc() -> datetime:
 
 
 def iso_utc(moment: datetime) -> str:
+    if moment.tzinfo is None:
+        raise ValueError("Date sans fuseau horaire : ambiguë.")
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 

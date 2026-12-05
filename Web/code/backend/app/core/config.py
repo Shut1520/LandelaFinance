@@ -12,15 +12,20 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = BACKEND_DIR / "database" / "schema.sql"
 MIGRATIONS_DIR = BACKEND_DIR / "database" / "migrations"
+FRONTEND_DIST_DEFAUT = BACKEND_DIR.parent / "frontend" / "dist"
 
 HOTE = "127.0.0.1"  # AR-03 : écoute locale uniquement
 PORT_DEFAUT = 8000
 PORT_FRONTEND_DEV = 5173
 
 
-def _origines_autorisees(port: int) -> tuple[str, ...]:
-    ports = (port, PORT_FRONTEND_DEV)
-    return tuple(f"http://{hote}:{p}" for p in ports for hote in ("127.0.0.1", "localhost"))
+HOTES_LOCAUX = ("127.0.0.1", "localhost")
+
+
+def _origines_autorisees(port: int, dev: bool = False) -> tuple[str, ...]:
+    """Origine de l'application ; celle du serveur Vite seulement en développement (FINTRACK_DEV=1)."""
+    ports = (port, PORT_FRONTEND_DEV) if dev else (port,)
+    return tuple(f"http://{hote}:{p}" for p in ports for hote in HOTES_LOCAUX)
 
 
 @dataclass(frozen=True)
@@ -29,6 +34,7 @@ class Config:
     port: int = PORT_DEFAUT
     origines_autorisees: tuple[str, ...] = field(default_factory=tuple)
     cookie_secure: bool = False  # HTTP local : le cookie ne peut pas exiger HTTPS
+    frontend_dir: Path | None = None  # frontend construit servi par FastAPI (AR-02)
 
     @property
     def db_path(self) -> Path:
@@ -46,4 +52,6 @@ class Config:
 def charger_config() -> Config:
     data_dir = Path(os.environ.get("FINTRACK_DATA_DIR", BACKEND_DIR / "data")).resolve()
     port = int(os.environ.get("FINTRACK_PORT", PORT_DEFAUT))
-    return Config(data_dir=data_dir, port=port, origines_autorisees=_origines_autorisees(port))
+    dev = os.environ.get("FINTRACK_DEV") == "1"
+    frontend_dir = Path(os.environ.get("FINTRACK_FRONTEND_DIR", FRONTEND_DIST_DEFAUT)).resolve()
+    return Config(data_dir=data_dir, port=port, origines_autorisees=_origines_autorisees(port, dev), frontend_dir=frontend_dir)

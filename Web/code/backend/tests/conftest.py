@@ -17,7 +17,7 @@ ORIGINE_APP = "http://127.0.0.1:8000"
 
 @pytest.fixture
 def config(tmp_path: Path) -> Config:
-    return Config(data_dir=tmp_path / "data", port=8000, origines_autorisees=_origines_autorisees(8000))
+    return Config(data_dir=tmp_path / "data", port=8000, origines_autorisees=_origines_autorisees(8000, dev=True))
 
 
 @pytest.fixture

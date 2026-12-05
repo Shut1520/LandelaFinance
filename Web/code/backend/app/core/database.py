@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import URL, Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import MIGRATIONS_DIR, SCHEMA_PATH
@@ -25,7 +25,8 @@ _MIGRATION_RE = re.compile(r"^(\d{3})_.+\.sql$")
 
 
 def _creer_moteur(db_path: Path) -> Engine:
-    moteur = create_engine(f"sqlite:///{db_path}", future=True)
+    # hide_parameters : les valeurs (montants, noms) n'apparaissent jamais dans les messages d'erreur (AR-16).
+    moteur = create_engine(URL.create("sqlite", database=str(db_path)), hide_parameters=True)
 
     @event.listens_for(moteur, "connect")
     def _a_la_connexion(dbapi_conn, _record) -> None:  # noqa: ANN001
@@ -41,6 +42,8 @@ def _creer_moteur(db_path: Path) -> Engine:
     @event.listens_for(moteur, "begin")
     def _au_debut(conn) -> None:  # noqa: ANN001
         mode = conn.get_execution_options().get(_OPTION_DEBUT, "DEFERRED")
+        # Une lecture ne peut pas écrire par mégarde (pas de promotion de verrou en cours de route).
+        conn.exec_driver_sql(f"PRAGMA query_only = {1 if mode == 'DEFERRED' else 0}")
         conn.exec_driver_sql(f"BEGIN {mode}")
 
     return moteur
@@ -64,7 +67,9 @@ class Database:
     def _executer_script(self, sql: str, version: int) -> None:
         with self.moteur.connect() as conn:
             brut = conn.connection.driver_connection
-            brut.executescript(f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version = {version};\nCOMMIT;")
+            brut.executescript(
+                f"PRAGMA query_only = 0;\nBEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version = {version};\nCOMMIT;"
+            )
 
     def initialiser(self) -> int:
         """Crée la base depuis schema.sql si elle est vide, puis applique les migrations."""
@@ -94,12 +99,10 @@ class Database:
 
     @contextmanager
     def lecture(self) -> Iterator[Session]:
-        """Transaction de lecture : rien n'est validé."""
+        """Transaction de lecture : rien n'est validé. La fermeture annule la transaction
+        sans expirer les objets lus, qui restent utilisables après la sortie."""
         with self._sessions_lecture() as session:
-            try:
-                yield session
-            finally:
-                session.rollback()
+            yield session
 
     def fermer(self) -> None:
         self.moteur.dispose()

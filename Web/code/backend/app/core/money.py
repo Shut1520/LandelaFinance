@@ -12,7 +12,10 @@ from app.core.errors import validation
 
 TAUX_ECHELLE = 10_000  # taux stocké en entier x10 000
 TAUX_DECIMALES = 4
-_MONTANT_RE = re.compile(r"^(\d+)(?:\.(\d+))?$")
+_MONTANT_RE = re.compile(r"^([0-9]+)(?:\.([0-9]+))?$", re.ASCII)
+LONGUEUR_MAX_TEXTE = 24
+# Plus grand montant accepté, en unité mineure : très en dessous de la limite des entiers SQLite (2^63 - 1).
+MONTANT_MAX = 10**15
 
 
 class DevisesDifferentes(ValueError):
@@ -47,13 +50,17 @@ class Money:
 def _decimal_vers_entier(texte: str, decimales: int, champ: str) -> int:
     if not isinstance(texte, str):
         raise validation("Le montant doit être un texte décimal, par exemple \"12.50\".", champ)
-    m = _MONTANT_RE.match(texte.strip())
+    texte = texte.strip()
+    m = _MONTANT_RE.match(texte) if len(texte) <= LONGUEUR_MAX_TEXTE else None
     if m is None:
         raise validation("Format de montant invalide : chiffres et point décimal seulement.", champ)
     entiere, fraction = m.group(1), m.group(2) or ""
     if len(fraction) > decimales:
         raise validation(f"Trop de décimales : {decimales} au plus.", champ, decimales_max=decimales)
-    return int(entiere + fraction.ljust(decimales, "0"))
+    valeur = int(entiere + fraction.ljust(decimales, "0"))
+    if valeur > MONTANT_MAX:
+        raise validation("Montant trop élevé.", champ)
+    return valeur
 
 
 def lire_montant(texte: str, decimales: int, champ: str = "montant", positif: bool = True) -> int:
@@ -112,4 +119,7 @@ def convertir(
     else:
         numerateur = montant_mineur * TAUX_ECHELLE * 10**decimales_cible
         denominateur = 10**decimales_source * taux_x10000
-    return _division_arrondie(numerateur, denominateur)
+    resultat = _division_arrondie(numerateur, denominateur)
+    if resultat > MONTANT_MAX:
+        raise validation("Montant converti trop élevé.", "montant")
+    return resultat

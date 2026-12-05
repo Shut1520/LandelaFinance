@@ -12,10 +12,12 @@ from fastapi import FastAPI
 from app.api.v1.router import api_router
 from app.core.config import Config, charger_config
 from app.core.database import Database
+from app.core.frontend import installer_frontend
 from app.core.gestion_erreurs import installer_gestion_erreurs
 from app.core.idempotence import MagasinIdempotence
 from app.core.logging import configurer_journaux
 from app.core.securite import installer_securite
+from app.utils.temps import maintenant_utc
 
 VERSION_API = "1.1.0"
 
@@ -38,9 +40,11 @@ def create_app(config: Config | None = None) -> FastAPI:
     app = FastAPI(title="FinTrack API", version=VERSION_API, lifespan=cycle_de_vie)
     app.state.config = config
     app.state.idempotence = MagasinIdempotence()
+    app.state.horloge = maintenant_utc  # remplaçable dans les tests (inactivité, délais)
     installer_gestion_erreurs(app)
     installer_securite(app, config.origines_autorisees)
     app.include_router(api_router)
+    installer_frontend(app, config.frontend_dir)  # en dernier : ne masque aucune route de l'API
     return app
 
 

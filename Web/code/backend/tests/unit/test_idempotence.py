@@ -1,3 +1,9 @@
+import threading
+import time
+
+import pytest
+
+from app.core.errors import ErreurMetier
 from app.core.idempotence import DUREE_RETENTION_S, MagasinIdempotence
 
 
@@ -9,20 +15,65 @@ class Horloge:
         return self.t
 
 
-def test_meme_cle_renvoie_le_resultat_memorise() -> None:
-    h = Horloge()
-    m = MagasinIdempotence(h)
-    m.memoriser("POST /api/v1/depenses", "cle-1", 201, {"id": 7})
-    r = m.lire("POST /api/v1/depenses", "cle-1")
-    assert r is not None and r.statut == 201 and r.corps == {"id": 7}
-    assert m.lire("POST /api/v1/revenus", "cle-1") is None
+def test_meme_cle_n_execute_qu_une_fois() -> None:
+    m = MagasinIdempotence(Horloge())
+    appels = []
+    action = lambda: (appels.append(1), (201, {"id": 7}))[1]  # noqa: E731
+    assert m.executer("POST /depenses", "k", "e1", action) == (201, {"id": 7})
+    assert m.executer("POST /depenses", "k", "e1", action) == (201, {"id": 7})
+    assert len(appels) == 1
+    assert m.executer("POST /revenus", "k", "e1", action) == (201, {"id": 7})
+    assert len(appels) == 2  # autre point d'entrée : autre portée
+
+
+def test_meme_cle_autre_corps_refusee() -> None:
+    m = MagasinIdempotence(Horloge())
+    m.executer("p", "k", "e1", lambda: (201, {}))
+    with pytest.raises(ErreurMetier) as e:
+        m.executer("p", "k", "e2", lambda: (201, {}))
+    assert e.value.code == "VALIDATION"
+
+
+def test_erreur_non_memorisee() -> None:
+    m = MagasinIdempotence(Horloge())
+    def echoue():
+        raise ErreurMetier("FONDS_INSUFFISANTS", "non")
+    with pytest.raises(ErreurMetier):
+        m.executer("p", "k", "e", echoue)
+    assert m.executer("p", "k", "e", lambda: (201, {"ok": True})) == (201, {"ok": True})
 
 
 def test_cle_expiree_apres_dix_minutes() -> None:
     h = Horloge()
     m = MagasinIdempotence(h)
-    m.memoriser("p", "c", 201, {})
+    appels = []
+    action = lambda: (appels.append(1), (201, {}))[1]  # noqa: E731
+    m.executer("p", "c", "e", action)
     h.t += DUREE_RETENTION_S - 1
-    assert m.lire("p", "c") is not None
+    m.executer("p", "c", "e", action)
     h.t += 2
-    assert m.lire("p", "c") is None
+    m.executer("p", "c", "e", action)
+    assert len(appels) == 2
+
+
+def test_requetes_simultanees_serialisees() -> None:
+    m = MagasinIdempotence()
+    appels = []
+    def lente():
+        appels.append(1)
+        time.sleep(0.2)
+        return 201, {"id": len(appels)}
+    resultats = []
+    fils = [threading.Thread(target=lambda: resultats.append(m.executer("p", "k", "e", lente))) for _ in range(5)]
+    for f in fils:
+        f.start()
+    for f in fils:
+        f.join()
+    assert len(appels) == 1
+    assert resultats == [(201, {"id": 1})] * 5
+
+
+@pytest.mark.parametrize("cle", ["", "x" * 201])
+def test_cle_invalide(cle: str) -> None:
+    with pytest.raises(ErreurMetier):
+        MagasinIdempotence().executer("p", cle, "e", lambda: (201, {}))

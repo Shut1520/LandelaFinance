@@ -63,12 +63,33 @@ def test_taux_aller_retour() -> None:
     (1, 0, 2, False, 28_005_000),         # 1 CDF -> arrondi
     (12345, 0, 2, False, 27_505_000),
     (999, 2, 0, True, 27_505_000),
-    (5, 0, 2, False, 10_000_000),         # 0,0005 USD -> demi supérieur -> 0
-    (15, 0, 2, False, 10_000_000),        # 0,0015 -> 0
-    (50, 0, 2, False, 10_000_000),        # 0,005 -> 0,01 (demi supérieur)
+    (5, 0, 2, False, 10_000_000),
+    (15, 0, 2, False, 10_000_000),
+    (50, 0, 2, False, 10_000_000),
 ])
 def test_convertir_suit_la_reference(montant, dec_src, dec_cible, src_est_base, taux) -> None:
     assert convertir(montant, dec_src, dec_cible, src_est_base, taux) == reference(montant, dec_src, dec_cible, src_est_base, taux)
+
+
+@pytest.mark.parametrize("montant_cdf, attendu_cents", [
+    (4, 0),   # 4 CDF à 1 000 CDF/USD = 0,4 cent -> 0
+    (5, 1),   # 0,5 cent exactement -> demi supérieur -> 1
+    (6, 1),
+    (14, 1),  # 1,4 cent -> 1
+    (15, 2),  # 1,5 cent -> 2
+])
+def test_convertir_valeurs_attendues(montant_cdf: int, attendu_cents: int) -> None:
+    assert convertir(montant_cdf, 0, 2, False, 10_000_000) == attendu_cents
+
+
+def test_exemple_du_mld_100_usd_en_cdf() -> None:
+    assert convertir(10000, 2, 0, True, 20_000_000) == 200_000  # 100,00 USD à 2 000 = 200 000 CDF
+
+
+@pytest.mark.parametrize("texte", ["9" * 5000, "99999999999999999999", "١٢.٥٠"])
+def test_montant_trop_grand_ou_non_ascii_refuse(texte: str) -> None:
+    with pytest.raises(ErreurMetier):
+        lire_montant(texte, 2)
 
 
 def test_convertir_balayage_reference() -> None:
@@ -87,3 +108,11 @@ def test_money_immuable_et_meme_devise() -> None:
         _ = a + Money(1000, "CDF")
     with pytest.raises(AttributeError):
         a.montant_mineur = 5  # type: ignore[misc]
+
+
+def test_iso_utc_refuse_une_date_naive() -> None:
+    from datetime import datetime
+
+    from app.utils.temps import iso_utc
+    with pytest.raises(ValueError):
+        iso_utc(datetime(2026, 1, 1))

@@ -85,3 +85,17 @@ def test_triggers_actifs(db: Database) -> None:
         with db.ecriture() as s:
             s.execute(text("INSERT INTO compte (nom, type_compte) VALUES ('Cash', 'ESPECES')"))
             s.execute(text("DELETE FROM compte"))
+
+
+def test_lecture_ne_peut_pas_ecrire(db: Database) -> None:
+    with pytest.raises(Exception, match="readonly|query_only|attempt to write"):
+        with db.lecture() as s:
+            s.execute(text("INSERT INTO tiers (nom) VALUES ('Marie')"))
+
+
+def test_ecriture_apres_lecture_sur_la_meme_connexion(db: Database) -> None:
+    for _ in range(3):  # la connexion revient au pool : le mode lecture ne doit pas persister
+        with db.lecture() as s:
+            s.execute(text("SELECT 1"))
+        with db.ecriture() as s:
+            s.execute(text("INSERT INTO tiers (nom) VALUES ('Marie')"))

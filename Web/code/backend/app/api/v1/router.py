@@ -1,8 +1,21 @@
-"""Assemblage des routes /api/v1. Chaque ressource a son fichier."""
+"""Assemblage des routes /api/v1. Chaque ressource a son fichier.
+
+Les routes protégées passent par exiger_session (EF-AU-002) ; seules certaines
+routes de /auth sont publiques (contrat d'API : « public »).
+"""
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.api.deps import exiger_session
+from app.api.v1 import auth, parametres
 
 PREFIXE = "/api/v1"
 
 api_router = APIRouter(prefix=PREFIXE)
+api_router.include_router(auth.router)
+
+routes_protegees = APIRouter(dependencies=[Depends(exiger_session)])
+routes_protegees.include_router(parametres.router)
+
+api_router.include_router(routes_protegees)

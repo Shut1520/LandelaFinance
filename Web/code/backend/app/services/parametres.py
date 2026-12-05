@@ -1,0 +1,68 @@
+"""Paramètres de l'application (PAR-01, PAR-02) : lecture et modification validée par clé."""
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from app.core.database import Database
+from app.core.errors import non_trouve, validation
+from app.models.referentiel import Parametre
+from app.repositories.parametres import DeviseRepository, ParametreRepository
+
+PERIODES = ("MOIS_COURANT", "MOIS_PRECEDENT", "SEMAINE", "ANNEE")
+# Valeurs non fixées par les documents : choix prudents, à confirmer.
+FREQUENCES_SAUVEGARDE = ("QUOTIDIENNE", "HEBDOMADAIRE", "MENSUELLE")
+BORNES_ENTIERES = {
+    "tolerance_doublon_jours": (0, 30),
+    "seuil_alerte_budget_pct": (1, 100),  # même borne que budget.seuil_alerte_pct
+    "inactivite_minutes": (1, 1440),
+}
+
+
+def _entier_borne(cle: str) -> Callable[[str, object], str]:
+    mini, maxi = BORNES_ENTIERES[cle]
+
+    def valider(valeur: str, _s: object) -> str:
+        if not valeur.isdigit() or not mini <= int(valeur) <= maxi:
+            raise validation(f"Valeur attendue : un entier entre {mini} et {maxi}.", "valeur", minimum=mini, maximum=maxi)
+        return str(int(valeur))
+    return valider
+
+
+def _parmi(valeurs: tuple[str, ...]) -> Callable[[str, object], str]:
+    def valider(valeur: str, _s: object) -> str:
+        if valeur not in valeurs:
+            raise validation("Valeur non admise pour ce paramètre.", "valeur", valeurs_admises=list(valeurs))
+        return valeur
+    return valider
+
+
+def _devise_active(valeur: str, s) -> str:  # noqa: ANN001
+    codes = [d.code for d in DeviseRepository(s).actives()]
+    if valeur not in codes:
+        raise validation("Devise inconnue ou inactive.", "valeur", valeurs_admises=codes)
+    return valeur
+
+
+VALIDATEURS: dict[str, Callable] = {
+    "devise_reference": _devise_active,
+    "periode_defaut": _parmi(PERIODES),
+    "sauvegarde_auto_frequence": _parmi(FREQUENCES_SAUVEGARDE),
+    **{cle: _entier_borne(cle) for cle in BORNES_ENTIERES},
+}
+
+
+class ServiceParametres:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def lister(self) -> list[Parametre]:
+        with self.db.lecture() as s:
+            return ParametreRepository(s).lister()
+
+    def modifier(self, cle: str, valeur: str) -> Parametre:
+        with self.db.ecriture() as s:
+            repo = ParametreRepository(s)
+            p = repo.lire(cle)
+            if p is None or cle not in VALIDATEURS:
+                raise non_trouve("parametre", cle)
+            return repo.modifier(p, VALIDATEURS[cle](valeur.strip(), s))

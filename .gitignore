@@ -32,6 +32,8 @@ dist/
 *.db-wal
 *.db-shm
 sauvegardes/
+# Dossier de données du backend en développement (AR-18) : base, sauvegardes, journaux
+Web/code/backend/data/
 
 # --- Système et éditeurs ---
 Thumbs.db

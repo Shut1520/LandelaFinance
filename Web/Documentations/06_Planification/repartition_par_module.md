@@ -41,7 +41,7 @@ Nombre de cas d’utilisation par module et par lot. Le tableau de bord (UC-029)
 | S-04 | Socle frontend : routage, mise en page ordinateur et téléphone, composants du style « cahier de comptes », client API, affichage des montants à la française | M |
 | S-05 | Banc de tests : tests de schéma existants, tests unitaires, tests d’API, tests d’acceptation, exécution automatique | M |
 | S-06 | Planificateur interne (budgets, alertes, prévisions, sauvegarde automatique) : à mettre en place au premier lot qui en a besoin (lot 2) | M |
-| S-07 | Authentification enfichable : API ouverte sur 127.0.0.1 aux lots 1 à 3, branchement de la session au lot 4 (à confirmer) | M |
+| S-07 | Authentification par session, branchée dès le lot 1 (décision du §10) | M |
 
 ## 4. Lot 1 : Noyau
 
@@ -226,17 +226,24 @@ Nombre de cas d’utilisation par module et par lot. Le tableau de bord (UC-029)
 ## 9. Ordre de réalisation proposé
 
 1. Socle (S-01 à S-05).
-2. Lot 1 : Comptes et devises, puis Catégories, puis Saisie des opérations, puis Historique et corrections, puis Tableau de bord. Les écrans manquants du lot 1 se dessinent en parallèle.
+2. Lot 1 : authentification et paramètres (S-07, AUT-01 à AUT-06, PAR-01, PAR-02 ; décision du §10), puis Comptes et devises, puis Catégories, puis Saisie des opérations, puis Historique et corrections, puis Tableau de bord. Les écrans manquants du lot 1 se dessinent en parallèle.
 3. Lot 2 : planificateur (S-06), puis Épargne et Dettes, puis Budgets, puis Alertes, puis Analyse des dépenses.
 4. Lot 3 : Saisie avancée (paiements partiels, remboursements, « À qualifier », doublons), puis Prévisions, puis Analyses et rapports.
-5. Lot 4 : Sauvegarde et restauration, export CSV, puis authentification (S-07).
+5. Lot 4 : Sauvegarde et restauration, export CSV (l'authentification est avancée au lot 1, §10).
 6. Lot 5 : après le MVP.
 
 Principe : chaque module suit le même cycle, UI, backend, frontend, tests. Un module est terminé quand ses scénarios d’acceptation passent, pas quand son écran s’affiche.
 
-## 10. Points à confirmer
+## 10. Décisions prises (5 décembre 2026)
 
-- **Authentification :** API sans connexion aux lots 1 à 3 (accès local uniquement), session branchée au lot 4 (S-07). Les exigences EF-AU la rendent obligatoire, donc à valider avant de coder.
-- **Schéma :** schema.sql chargé en entier dès le lot 1, les tables des lots suivants restent vides jusqu’à leur module. L’alternative est une migration par lot.
+Les quatre points à confirmer ont été tranchés par le propriétaire du projet avant le démarrage du code :
+
+- **Authentification :** la session est branchée dès le lot 1 (connexion, création de l'accès et récupération, AUT-01 à AUT-06). Les exigences EF-AU la rendent obligatoire et les écrans Connexion et Premier lancement sont déjà maquettés. S-07 n'est plus reporté au lot 4.
+- **Schéma :** schema.sql est chargé en entier dès le lot 1 ; les tables des lots suivants restent vides jusqu'à leur module. Les évolutions passent par des scripts numérotés (AR-07).
 - **Tableau de bord :** version de base au lot 1, enrichie aux lots 2 et 3.
+- **Paramètres :** PAR-01 et PAR-02 (classés « alertes » dans le contrat) sont avancés au lot 1, avec l'écran Paramètres.
+- **Environnement :** Python 3.12 pour le backend.
+
+Reste ouvert :
+
 - **Écrans :** estimation de 26 écrans restants pour le MVP (3 au lot 1, 10 au lot 2, 9 au lot 3, 4 au lot 4), 28 avec le lot 5.

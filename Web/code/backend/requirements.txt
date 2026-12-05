@@ -1,0 +1,8 @@
+# Dépendances d'exécution du backend FinTrack (Python 3.12)
+fastapi==0.165.2
+starlette==1.10.0
+uvicorn==0.55.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+SQLAlchemy==2.1.10
+argon2-cffi==25.1.0

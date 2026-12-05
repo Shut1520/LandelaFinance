@@ -1,0 +1,47 @@
+"""Point d'entrée de l'application FinTrack (AR-01, AR-02).
+
+En développement : uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+"""
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.v1.router import api_router
+from app.core.config import Config, charger_config
+from app.core.database import Database
+from app.core.gestion_erreurs import installer_gestion_erreurs
+from app.core.idempotence import MagasinIdempotence
+from app.core.logging import configurer_journaux
+from app.core.securite import installer_securite
+
+VERSION_API = "1.1.0"
+
+
+def create_app(config: Config | None = None) -> FastAPI:
+    config = config or charger_config()
+
+    @asynccontextmanager
+    async def cycle_de_vie(app: FastAPI) -> AsyncIterator[None]:
+        config.data_dir.mkdir(parents=True, exist_ok=True)
+        configurer_journaux(config.logs_dir)
+        db = Database(config.db_path)
+        db.initialiser()
+        app.state.db = db
+        try:
+            yield
+        finally:
+            db.fermer()
+
+    app = FastAPI(title="FinTrack API", version=VERSION_API, lifespan=cycle_de_vie)
+    app.state.config = config
+    app.state.idempotence = MagasinIdempotence()
+    installer_gestion_erreurs(app)
+    installer_securite(app, config.origines_autorisees)
+    app.include_router(api_router)
+    return app
+
+
+app = create_app()

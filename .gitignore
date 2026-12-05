@@ -1,0 +1,44 @@
+# --- Obsidian (configuration locale de l'éditeur) ---
+.obsidian/
+
+# --- Claude Code : réglages locaux (les règles .claude/rules/ restent suivies) ---
+.claude/settings.local.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node / frontend (React + Vite) ---
+node_modules/
+dist/
+*.local
+
+# --- Données et secrets ---
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+sauvegardes/
+
+# --- Système et éditeurs ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# --- Documents Word ouverts (fichiers temporaires) ---
+~$*

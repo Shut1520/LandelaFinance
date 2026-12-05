@@ -1,0 +1,5 @@
+.montant { font-family: var(--police-titre); color: var(--graphite); white-space: nowrap; }
+.montant__valeur { font-size: var(--taille-montant); }
+.montant__devise { font-family: var(--police-texte); font-size: var(--taille-legende); color: var(--graphite-doux); margin-left: 4px; }
+.montant--grande .montant__valeur { font-size: var(--taille-chiffre-cle); }
+.montant--grande .montant__devise { font-size: 18px; }

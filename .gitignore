@@ -19,6 +19,7 @@ htmlcov/
 # --- Node / frontend (React + Vite) ---
 node_modules/
 dist/
+coverage/
 *.local
 
 # --- Données et secrets ---

@@ -1,0 +1,41 @@
+@import '@fontsource/literata/400.css';
+@import '@fontsource/literata/600.css';
+@import '@fontsource/literata/400-italic.css';
+@import '@fontsource/schibsted-grotesk/400.css';
+@import '@fontsource/schibsted-grotesk/500.css';
+@import '@fontsource/schibsted-grotesk/600.css';
+@import './variables.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--graphite);
+  font-family: var(--police-texte);
+  font-size: var(--taille-texte);
+  line-height: 1.5;
+}
+
+h1, h2, h3 { font-family: var(--police-titre); font-weight: 600; margin: 0; }
+h1 { font-size: var(--taille-titre-page); }
+h2 { font-size: 20px; }
+
+a { color: var(--encre-bleue); }
+
+:focus-visible { outline: 2px solid var(--encre-bleue); outline-offset: 2px; }
+
+.legende { font-size: var(--taille-legende); color: var(--graphite-doux); }
+
+.visuellement-cache {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Message d'erreur général d'un formulaire : trait rouge dans la marge (maquette Connexion). */
+.message-erreur { color: var(--stylo-rouge); }
+.bandeau-erreur {
+  color: var(--stylo-rouge); font-size: 13px; margin: 0 0 16px;
+  border-left: 3px solid var(--stylo-rouge); padding: 2px 0 2px 8px;
+}
+.message-succes { color: var(--graphite); font-size: 13px; margin: 8px 0 0; }

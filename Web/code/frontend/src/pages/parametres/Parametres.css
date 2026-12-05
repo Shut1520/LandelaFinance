@@ -1,0 +1,11 @@
+.parametres > section { margin-top: 32px; max-width: 560px; }
+.parametres h2 { margin-bottom: 16px; }
+.parametre { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; border-bottom: 1px solid var(--trait-pale); padding: 12px 0; }
+.parametre .champ { margin-bottom: 0; }
+.parametre__action { display: flex; flex-direction: column; align-items: flex-end; min-height: 64px; justify-content: flex-end; }
+.parametre__action .message-succes { min-height: 1.2em; margin: 4px 0 0; }
+
+@media (max-width: 720px) {
+  .parametre { grid-template-columns: 1fr; gap: 8px; }
+  .parametre__action { align-items: flex-start; min-height: 0; }
+}

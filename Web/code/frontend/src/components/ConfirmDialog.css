@@ -1,0 +1,4 @@
+.confirmation { border: 1px solid var(--trait-pale); background: var(--feuille); max-width: 520px; padding: 24px; }
+.confirmation::backdrop { background: rgb(34 38 46 / 40%); }
+.confirmation__contenu { margin: 16px 0; }
+.confirmation__actions { display: flex; justify-content: flex-end; gap: 12px; }

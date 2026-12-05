@@ -1,0 +1,9 @@
+.bouton {
+  font: inherit; font-weight: 500; cursor: pointer; border-radius: 2px;
+  padding: 10px 16px; border: 1px solid transparent;
+}
+.bouton:disabled { opacity: 0.5; cursor: not-allowed; }
+.bouton--primaire { background: var(--encre-bleue); color: #fff; }
+.bouton--secondaire { background: var(--feuille); color: var(--graphite); border-color: var(--trait-pale); }
+.bouton--danger { background: transparent; color: var(--stylo-rouge); border-color: var(--stylo-rouge); }
+.bouton--lien { background: none; border: none; padding: 0; color: var(--encre-bleue); text-decoration: underline; }

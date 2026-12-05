@@ -1,0 +1,20 @@
+// Entrées de navigation (maquettes, nœud 14:432). Catégories et Paramètres
+// s'ajoutent au lot 1 (écrans à dessiner, INC-08).
+export const NAVIGATION_LOT1 = [
+  { chemin: '/', libelle: 'Tableau de bord', fin: true },
+  { chemin: '/transactions', libelle: 'Transactions' },
+  { chemin: '/comptes', libelle: 'Comptes' },
+  { chemin: '/taux-de-change', libelle: 'Taux de change' },
+  { chemin: '/categories', libelle: 'Catégories' },
+  { chemin: '/parametres', libelle: 'Paramètres' },
+]
+
+export const PROCHAINEMENT = ['Budgets', 'Épargne', 'Dettes', 'Prévisions', 'Analyses', 'Sauvegardes']
+
+export const BARRE_MOBILE = [
+  { chemin: '/', libelle: 'Accueil', fin: true },
+  { chemin: '/transactions', libelle: 'Opérations' },
+  { chemin: '/operations/nouvelle', libelle: '+ Saisir', accent: true },
+  { chemin: '/comptes', libelle: 'Comptes' },
+  { chemin: '/plus', libelle: 'Plus' },
+]

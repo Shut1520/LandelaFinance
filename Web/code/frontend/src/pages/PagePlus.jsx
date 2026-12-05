@@ -1,0 +1,19 @@
+import { Link } from 'react-router-dom'
+import BoutonDeconnexion from '../components/BoutonDeconnexion.jsx'
+import { useTitrePage } from '../hooks/useTitrePage.js'
+
+/** Menu « Plus » du téléphone : les entrées qui ne tiennent pas dans la barre du bas. */
+export default function PagePlus() {
+  useTitrePage('Plus')
+  return (
+    <section>
+      <h1>Plus</h1>
+      <ul>
+        <li><Link to="/taux-de-change">Taux de change</Link></li>
+        <li><Link to="/categories">Catégories</Link></li>
+        <li><Link to="/parametres">Paramètres</Link></li>
+      </ul>
+      <BoutonDeconnexion className="bouton bouton--secondaire" />
+    </section>
+  )
+}

@@ -1,0 +1,63 @@
+import { StrictMode } from 'react'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Routage } from '../App.jsx'
+import { CLE_SESSION } from '../services/auth.js'
+import { rendreAvecFournisseurs, SESSION_OUVERTE, simulerApi } from '../test/outils.jsx'
+import MiseEnPage from './MiseEnPage.jsx'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Mise en page', () => {
+  it('surligne la page active et affiche les modules à venir', () => {
+    rendreAvecFournisseurs(<Routage />, { route: '/comptes' })
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
+    expect(nav.querySelector('.nav__lien--actif')).toHaveTextContent('Comptes')
+    expect(screen.getByRole('list', { name: 'Prochainement' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Comptes' })).toBeInTheDocument()
+    expect(document.title).toBe('Comptes · FinTrack')
+  })
+
+  it('renvoie une adresse inconnue vers le tableau de bord', () => {
+    rendreAvecFournisseurs(<Routage />, { route: '/inconnue' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeInTheDocument()
+  })
+
+  it('propose un lien d’évitement vers le contenu', () => {
+    rendreAvecFournisseurs(<Routage />)
+    expect(screen.getByRole('link', { name: 'Aller au contenu' })).toHaveAttribute('href', '#contenu')
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'contenu')
+  })
+
+  it('après une navigation, met le focus sur le titre de la nouvelle page', async () => {
+    rendreAvecFournisseurs(<StrictMode><Routage /></StrictMode>, { route: '/comptes' })
+    expect(document.activeElement).toBe(document.body)
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
+    await userEvent.click(within(nav).getByRole('link', { name: 'Catégories' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Catégories' })).toHaveFocus()
+  })
+
+  it('déconnecte et oublie la session (AUT-03)', async () => {
+    const api = simulerApi({ 'POST /auth/deconnexion': () => [204, null] })
+    const { client } = rendreAvecFournisseurs(<Routage />)
+    client.setQueryData(CLE_SESSION, SESSION_OUVERTE)
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
+    await vi.waitFor(() => expect(client.getQueryData(CLE_SESSION)).toEqual({ connecte: false, acces_existant: true }))
+    expect(api).toHaveBeenCalledOnce()
+  })
+
+  it('garde la navigation quand une page plante', () => {
+    const silence = vi.spyOn(console, 'error').mockImplementation(() => {})
+    function PageEnPanne() {
+      throw new Error('panne')
+    }
+    rendreAvecFournisseurs(
+      <Routes><Route element={<MiseEnPage />}><Route index element={<PageEnPanne />} /></Route></Routes>,
+    )
+    expect(screen.getByRole('heading', { name: 'Cette page n’a pas pu s’afficher' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
+    silence.mockRestore()
+  })
+})

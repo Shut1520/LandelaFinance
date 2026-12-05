@@ -1,0 +1,23 @@
+import { useTitrePage } from '../../hooks/useTitrePage.js'
+import './Acces.css'
+
+/** Mise en page commune des écrans d'accès ; sans titre, la carte montre la marque. */
+export default function CarteAcces({ titre, titreOnglet, intro, children }) {
+  useTitrePage(titreOnglet ?? titre)
+  return (
+    <main className="acces">
+      <section className="acces__carte" aria-labelledby="acces-titre">
+        {titre ? (
+          <h1 id="acces-titre" className="acces__titre">{titre}</h1>
+        ) : (
+          <>
+            <h1 id="acces-titre" className="acces__logo">FinTrack</h1>
+            <p className="acces__devise">Aucun franc sans trace.</p>
+          </>
+        )}
+        {intro && <p className="acces__intro">{intro}</p>}
+        {children}
+      </section>
+    </main>
+  )
+}

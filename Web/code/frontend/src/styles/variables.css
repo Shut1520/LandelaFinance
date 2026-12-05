@@ -1,0 +1,31 @@
+/* Fondations visuelles « cahier de comptes » (Figma, nœud 14:3). */
+:root {
+  --papier: #f1f3f6;          /* fond de l'application */
+  --feuille: #fafbfc;         /* zones de saisie, listes */
+  --encre-bleue: #1f3f9e;     /* actions et liens, jamais un montant */
+  --graphite: #22262e;        /* texte et montants */
+  --graphite-doux: #5b6170;   /* légendes */
+  --trait-pale: #c9d2e3;      /* lignes du cahier */
+  --stylo-rouge: #c0392b;     /* annulé, refusé, corrigé ; marge */
+  --surligneur: #f7dc5a;      /* page ou onglet actif */
+
+  --police-titre: 'Literata', Georgia, serif;
+  --police-texte: 'Schibsted Grotesk', system-ui, sans-serif;
+
+  --taille-titre-page: 32px;
+  --taille-chiffre-cle: 44px;
+  --taille-montant: 16px;
+  --taille-texte: 15px;
+  --taille-legende: 12px;
+
+  --largeur-navigation: 216px;
+  --hauteur-barre-mobile: 56px;
+  --espace: 8px;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --taille-titre-page: 20px;
+    --taille-chiffre-cle: 30px;
+  }
+}

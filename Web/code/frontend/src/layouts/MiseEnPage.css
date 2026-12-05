@@ -1,0 +1,41 @@
+.mise-en-page { min-height: 100vh; display: grid; grid-template-columns: var(--largeur-navigation) 1fr; }
+
+.nav {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+  padding: 28px 16px; border-right: 1px solid var(--trait-pale); background: var(--papier);
+}
+.nav__marque { display: flex; flex-direction: column; margin: 0 6px 24px; }
+.nav__logo { font-family: var(--police-titre); font-weight: 600; font-size: 24px; color: var(--encre-bleue); }
+.nav__devise { font-family: var(--police-titre); font-style: italic; font-size: var(--taille-legende); color: var(--graphite-doux); }
+.nav__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.nav__lien { display: inline-block; padding: 4px 9px; color: var(--graphite); text-decoration: none; }
+.nav__lien:hover { text-decoration: underline; }
+.nav__lien--actif { background: var(--surligneur); font-weight: 500; }
+.nav__groupe { margin: 24px 6px 6px; font-size: var(--taille-legende); color: var(--graphite-doux); }
+.nav__liste--inactive li { padding: 2px 9px; color: var(--graphite-doux); font-size: 14px; }
+.nav__pied { margin-top: auto; }
+.nav__deconnexion { align-self: flex-start; font: inherit; background: none; border: none; color: var(--graphite); cursor: pointer; padding: 4px 9px; }
+
+.contenu { padding: 40px; max-width: 960px; width: 100%; }
+.contenu:focus, .contenu h1:focus { outline: none; }
+
+/* Lien d'évitement : invisible jusqu'à ce qu'il reçoive le focus clavier. */
+.lien-evitement { position: absolute; left: 8px; top: -48px; z-index: 10; padding: 8px 12px; background: var(--feuille); border: 1px solid var(--encre-bleue); }
+.lien-evitement:focus { top: 8px; }
+
+.entete-mobile, .barre-mobile { display: none; }
+
+@media (max-width: 720px) {
+  .mise-en-page { grid-template-columns: 1fr; }
+  .nav { display: none; }
+  .entete-mobile { display: flex; justify-content: flex-end; padding: 12px 16px; border-bottom: 1px solid var(--trait-pale); }
+  .entete-mobile .nav__logo { font-size: 15px; }
+  .contenu { padding: 16px 16px calc(var(--hauteur-barre-mobile) + 16px); }
+  .barre-mobile {
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0; height: var(--hauteur-barre-mobile);
+    justify-content: space-around; align-items: center; background: var(--feuille); border-top: 1px solid var(--trait-pale);
+  }
+  .barre-mobile__lien { color: var(--graphite-doux); text-decoration: none; font-size: 13px; padding: 4px 0; border-bottom: 3px solid transparent; }
+  .barre-mobile__lien--actif { color: var(--graphite); font-weight: 600; border-bottom-color: var(--surligneur); }
+  .barre-mobile__lien--accent { color: var(--encre-bleue); font-weight: 600; }
+}

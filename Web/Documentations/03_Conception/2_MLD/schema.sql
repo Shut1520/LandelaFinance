@@ -1,5 +1,5 @@
 -- =====================================================================
--- FinTrack — schéma SQLite (MLD V1.0)
+-- FinTrack — schéma SQLite (MLD V1.2)
 -- Conventions : montants en entiers (unité mineure de la devise),
 -- taux en entiers ×10 000, dates en texte ISO 8601, booléens 0/1.
 -- Aucune suppression physique des données financières (voir triggers).
@@ -729,7 +729,8 @@ INSERT INTO devise (code, nom, symbole, decimales) VALUES ('USD', 'Dollar améri
 
 INSERT INTO categorie (nom, sens, personnalisee) VALUES
  ('Alimentation', 'DEPENSE', 0), ('Transport', 'DEPENSE', 0), ('Logement', 'DEPENSE', 0), ('Santé', 'DEPENSE', 0),
- ('Éducation', 'DEPENSE', 0), ('Communication', 'DEPENSE', 0), ('Loisirs', 'DEPENSE', 0), ('Autres dépenses', 'DEPENSE', 0),
+ ('Éducation', 'DEPENSE', 0), ('Communication', 'DEPENSE', 0), ('Loisirs', 'DEPENSE', 0), ('Technologie', 'DEPENSE', 0), ('Vêtements', 'DEPENSE', 0),
+ ('Dons et aide familiale', 'DEPENSE', 0), ('Autres dépenses', 'DEPENSE', 0),
  ('Salaire', 'REVENU', 0), ('Activité indépendante', 'REVENU', 0), ('Cadeau ou don', 'REVENU', 0), ('Autres revenus', 'REVENU', 0);
 
 INSERT INTO parametre (cle, valeur, description) VALUES

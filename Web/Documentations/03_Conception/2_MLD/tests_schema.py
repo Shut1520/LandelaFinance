@@ -291,7 +291,7 @@ def _():
 def _():
     c = new_db()
     assert c.execute('SELECT code, decimales FROM devise ORDER BY code').fetchall() == [('CDF', 0), ('USD', 2)]
-    assert c.execute('SELECT COUNT(*) FROM categorie').fetchone()[0] == 12
+    assert c.execute('SELECT COUNT(*) FROM categorie').fetchone()[0] == 15
     assert c.execute("SELECT valeur FROM parametre WHERE cle='tolerance_doublon_jours'").fetchone()[0] == '1'
 
 @test('V-07 : compte multi-devises (USD + CDF), devise non tenue refusée, conversion interne')

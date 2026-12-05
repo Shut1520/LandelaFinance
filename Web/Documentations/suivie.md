@@ -26,6 +26,7 @@ FinTrack/
     │   └── 05_UI_UX/
     │       ├── 1_WireFrame/
     │       └── 2_Figma/
+    │   └── 06_Planification/
     └── code/
         ├── frontend/
         └── backend/              (tests dans backend/tests)
@@ -37,18 +38,19 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 
 | Élément | Dossier | Version de référence | État |
 |---|---|---|---|
-| Cahier des charges | 01_Cahier_des_charges | V2.3 (consolidée) | 🔎 |
+| Cahier des charges | 01_Cahier_des_charges | V2.4 (consolidée ; catégories par défaut alignées) | 🔎 |
 | Exigences fonctionnelles et non fonctionnelles | 02_Specifications/1_Exigences_fonctionnelles | V2.4 (consolidée, 150 exigences fonctionnelles) | 🔎 |
 | Règles métier | 02_Specifications/2_Regles_metier | V1.3 consolidée (V1.1 + décisions complémentaires §12, dont §12.5 à §12.13) | ✅ |
 | Cas d'utilisation + diagrammes Mermaid | 02_Specifications/3_Cas_utilisation | V1.2 (66 cas, 12 modules) | 🔎 |
 | Critères d'acceptation | 02_Specifications/4_Criteres_acceptation | V1.1 (92 scénarios, 150 EF couvertes) | 🔎 |
 | MCD | 03_Conception/1_MCD | V1.2 (38 entités, 52 associations, 20 contraintes) | 🔎 |
-| MLD | 03_Conception/2_MLD | V1.1 (SQLite : 38 tables, 58 triggers, 6 vues ; 22 tests réussis) | 🔎 |
-| Dictionnaire des données | 03_Conception/3_Dictionnaire des données | V1.0 (38 tables, 238 colonnes, + CSV) | 🔎 |
-| Architecture détaillée | 03_Conception/4_Architectures | V1.0 (19 décisions AR-01 à AR-19, 5 schémas) | 🔎 |
-| Spécification des API | 04_API/specification des APIs | V1.0 (107 points d'entrée, 66 cas et 150 EF couverts, + openapi.yaml) | 🔎 |
-| Wireframes | 05_UI_UX/1_WireFrame | — | ⏳ |
-| Maquettes Figma | 05_UI_UX/2_Figma | — | ⏳ |
+| MLD | 03_Conception/2_MLD | V1.2 (SQLite : 38 tables, 58 triggers, 6 vues ; 15 catégories par défaut ; 22 tests réussis) | 🔎 |
+| Dictionnaire des données | 03_Conception/3_Dictionnaire des données | V1.1 (38 tables, 238 colonnes, + CSV) | 🔎 |
+| Architecture détaillée | 03_Conception/4_Architectures | V1.1 (19 décisions AR-01 à AR-19, 5 schémas, codes d'erreur alignés sur l'API) | 🔎 |
+| Spécification des API | 04_API/specification des APIs | V1.1 (107 points d'entrée, 66 cas et 150 EF couverts, + openapi.yaml) | 🔎 |
+| Wireframes (dessinés dans Figma, responsive) | 05_UI_UX/1_WireFrame | Lot 1 partiel : 12 écrans en version ordinateur et téléphone ; lien dans lien_figma.md | 🔎 |
+| Maquettes Figma (direction « cahier de comptes », ordinateur + téléphone) | 05_UI_UX/2_Figma | Lot 1 : fondations visuelles + 12 écrans (connexion, premier lancement, tableau de bord, comptes, nouveau compte, taux de change, dépense, revenu, transfert, historique, détail, confirmation d'annulation) ; lien dans lien_figma.md | 🔎 |
+| Planification (répartition par module et par lot) | 06_Planification | V1.0 (12 modules, 5 lots, 71 paquets de travail) | 🔎 |
 | Frontend (React + Vite) | code/frontend | — | ⏳ |
 | Backend (FastAPI + SQLite) | code/backend | — | ⏳ |
 | Version exécutable | exe | — | ⏳ (hors première version) |
@@ -83,6 +85,10 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | 18 octobre 2026 | Dictionnaire des données V1.0 + dictionnaire_donnees.csv | 238 colonnes décrites (type, obligation, clé, valeurs, stocké ou affiché), conventions de représentation, valeurs calculées, tables protégées, données initiales |
 | 18 octobre 2026 | Architecture détaillée V1.0 | Monolithe modulaire local, couches routes/services/repositories, argent en entiers et texte aux frontières, sessions par cookie, Argon2id, flux dépense/annulation/restauration, codes d'erreur, sécurité, tests, exécutable et PostgreSQL |
 | 19 octobre 2026 | Spécification de l'API V1.0 + openapi.yaml | 107 points d'entrée sous /api/v1, montants en texte, aucun DELETE, 4 codes d'erreur ajoutés, matrice de couverture des 66 cas d'utilisation |
+| 19 octobre 2026 | Wireframes lot 1 (Figma) | Connexion, création d'accès, tableau de bord, comptes, taux de change, saisie dépense/revenu/transfert, historique, détail et confirmation d'annulation ; chaque écran relié aux cas d'utilisation et aux points d'entrée de l'API |
+| 19 octobre 2026 | Maquettes Figma lot 1 (page « Maquettes lot 1 ») | Direction visuelle « cahier de comptes » (papier, bleu d'encre, trait rouge, surligneur jaune ; Literata + Schibsted Grotesk) appliquée aux 12 écrans du lot 1, en version ordinateur (1280) et téléphone (390) ; trait rouge décalé pour ne plus toucher le texte |
+| 19 octobre 2026 | Planification V1.0 (06_Planification) | Répartition des 66 cas d'utilisation par module et par lot (25, 17, 13, 9, 2), socle commun, ordre de réalisation, 71 paquets de travail en CSV |
+| 5 décembre 2026 | Registre des incohérences (incoherences.md) ; cahier des charges V2.4, MLD V1.2, dictionnaire V1.1, architecture V1.1, spécification de l'API V1.1 | INC-01 : 15 catégories par défaut (11 de dépense, 4 de revenu) ; INC-09 : SECURITE_ECHEC garde le sens de l'architecture (500), le refus d'origine devient REQUETE_REFUSEE (403) ; INC-10 : codes d'erreur de l'architecture alignés sur l'API ; INC-11 : références et noms de fichiers corrigés. Maquettes non modifiées : INC-02 à INC-08 et INC-12 restent à corriger |
 
 ## Points ouverts
 
@@ -90,7 +96,11 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 - Fixer les seuils par défaut (petites dépenses, doublons, alertes) ; valeurs provisoires dans schema.sql.
 - Valider les points AR-A à AR-G de la section 14 de l'architecture (cookie de session, synchronous=FULL, anti-doublon en mémoire, bibliothèques du frontend, recalcul des alertes, exécutable, restauration).
 - Chiffrement du fichier SQLite : non chiffré dans le MVP, chiffrement du disque recommandé ; SQLCipher à étudier avec l'architecture ou à la migration vers PostgreSQL.
-- Valider les points API-A à API-E de la section 10 de la spécification de l'API (chemins en français, 4 codes d'erreur ajoutés à aligner dans l'architecture, import de sauvegarde, exports en flux, opération « À qualifier »).
+- Valider les points API-A, API-C, API-D et API-E de la section 10 de la spécification de l'API (chemins en français, import de sauvegarde, exports en flux, opération « À qualifier ») ; API-B est réglé.
+- Registre des incohérences : corriger dans Figma INC-02 à INC-07 et INC-12, dessiner les écrans de INC-08 au moment des modules concernés.
+- Maquettes lot 1 : à valider par l'utilisateur ; restent à dessiner (wireframe puis maquette) la modification d'une opération avec réaffectation des sources, la gestion des catégories et les paramètres (devise de référence, période par défaut, inactivité, tolérance de doublon).
+- Écrans des lots 2 à 5 : à concevoir après validation du lot 1 (estimation : 10 au lot 2, 9 au lot 3, 4 au lot 4, 2 au lot 5).
+- Planification : valider les points de la section « Points à confirmer » de repartition_par_module.md (authentification enfichable jusqu'au lot 4, schéma chargé en entier, tableau de bord progressif).
 
 ## Décisions validées (18 octobre 2026)
 
@@ -98,3 +108,4 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 - Authentification exigée (EF-AU) ; le taux USD/CDF est fixé par l'utilisateur, historisé, et son changement exige un motif.
 - Compte multi-devises ; annulation irréversible avec confirmation ; arrondi demi supérieur ; contraintes différées à la migration vers PostgreSQL.
 - L'API renvoie les montants déjà formatés en texte (par exemple `{ "montant": "12.50", "devise": "USD" }`) ; les entiers stockés ne sortent jamais de l'API. À reprendre dans la spécification de l'API et le dictionnaire des données (valeur stockée ou affichée pour chaque colonne).
+- Interface : responsive (ordinateur et téléphone), conçue directement dans Figma.

@@ -22,5 +22,8 @@ Ces règles s'appliquent à chaque session de travail sur FinTrack, avant toute 
 
 ## 4. Git
 
-7. **Faire des commits, jamais de push.** L'assistant commite son travail ; le push est fait uniquement par l'utilisateur.
+7. **Commiter seulement dans deux cas, et ne jamais pousser.**
+   - L'assistant commite si les modifications sont stables : le travail est terminé et vérifié (tests réussis, contenu contrôlé), sans rien d'inachevé ou de cassé.
+   - Sinon, il demande à l'utilisateur la permission de commiter et attend son accord avant de le faire.
+   - Le push est fait uniquement par l'utilisateur.
 8. **L'utilisateur est le seul auteur des commits.** Les commits utilisent l'identité git configurée de l'utilisateur. Aucun nom de l'assistant n'y figure : pas de `Co-Authored-By`, pas de mention « Generated with Claude » ou équivalent, dans le message comme dans les métadonnées.

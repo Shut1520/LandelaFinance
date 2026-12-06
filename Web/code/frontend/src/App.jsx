@@ -12,6 +12,7 @@ import PageEnConstruction from './pages/PageEnConstruction.jsx'
 import PagePlus from './pages/PagePlus.jsx'
 import PageParametres from './pages/parametres/PageParametres.jsx'
 import PageTaux from './pages/taux/PageTaux.jsx'
+import PageCategories from './pages/categories/PageCategories.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -26,7 +27,7 @@ export function Routage() {
         <Route path="comptes/:id/modifier" element={<PageModifierCompte />} />
         <Route path="comptes/:id/mouvements" element={<PageMouvements />} />
         <Route path="taux-de-change" element={<PageTaux />} />
-        <Route path="categories" element={<PageEnConstruction titre="Catégories" />} />
+        <Route path="categories" element={<PageCategories />} />
         <Route path="parametres" element={<PageParametres />} />
         <Route path="plus" element={<PagePlus />} />
         <Route path="*" element={<Navigate to="/" replace />} />

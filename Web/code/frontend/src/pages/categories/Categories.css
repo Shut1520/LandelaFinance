@@ -1,0 +1,43 @@
+.categorie-formulaire { max-width: 620px; }
+.categorie-etats { margin-top: 28px; }
+
+.table-categories {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--feuille);
+  margin-bottom: 16px;
+}
+
+.table-categories th,
+.table-categories td {
+  text-align: left;
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--trait-pale);
+}
+
+.table-categories thead th {
+  font-size: var(--taille-legende);
+  color: var(--graphite-doux);
+  font-weight: 400;
+}
+
+.table-categories tbody th { font-weight: 400; }
+.categorie--inactive th { color: var(--graphite-doux); }
+.categorie__actions { display: flex; gap: 12px; justify-content: flex-end; }
+.categorie__actions .bouton--lien { font-size: 13px; }
+
+@media (max-width: 720px) {
+  .categorie-formulaire { max-width: none; }
+  .table-categories thead { display: none; }
+  .table-categories, .table-categories tbody { display: block; }
+  .table-categories tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--trait-pale);
+  }
+  .table-categories tbody th { grid-column: 1 / -1; border: none; }
+  .table-categories td { border: none; padding: 2px 0; }
+  .categorie__actions { grid-column: 1 / -1; justify-content: flex-start; }
+}

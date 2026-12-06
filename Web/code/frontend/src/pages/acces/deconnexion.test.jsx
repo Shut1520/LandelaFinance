@@ -9,7 +9,19 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('Déconnexion (AUT-03) dans l’application complète', () => {
   it('revient à l’écran de connexion', async () => {
-    simulerApi({ 'GET /auth/session': () => [200, SESSION_OUVERTE], 'POST /auth/deconnexion': () => [204, null] })
+    simulerApi({
+      'GET /auth/session': () => [200, SESSION_OUVERTE],
+      'POST /auth/deconnexion': () => [204, null],
+      'GET /tableau-de-bord': () => [200, {
+        periode: { periode: 'MOIS_COURANT', debut: '2026-12-01', fin: '2026-12-31' },
+        patrimoine: { par_devise: [] }, revenus: { montant: '0', devise: 'USD' },
+        depenses_nettes: { montant: '0', devise: 'USD' }, solde_periode: { montant: '0', devise: 'USD' },
+        epargne: { montant: '0', devise: 'USD' }, dettes_restantes: { montant: '0', devise: 'USD' },
+        creances_restantes: { montant: '0', devise: 'USD' }, a_qualifier: 0, alertes_actives: [], budgets: [],
+      }],
+      'GET /tableau-de-bord/repartition': () => [200, { periode: {}, lignes: [], total: { montant: '0', devise: 'USD' } }],
+      'GET /tableau-de-bord/evolution': () => [200, { periode: {}, lignes: [], total: { montant: '0', devise: 'USD' } }],
+    })
     const { client } = rendreAvecFournisseurs(<GardeSession><Routage /></GardeSession>)
     client.setQueryData(['comptes'], [{ id: 1, nom: 'Caisse' }])
     await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }))

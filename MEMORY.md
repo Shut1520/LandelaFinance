@@ -69,6 +69,8 @@ Modules livrés :
 - Saisie des opérations (UC-013 à UC-016) : routes revenus, dépenses, simulation des fonds et transferts, page responsive unifiée.
 - Validation complète précédente : backend réussie, frontend 12 fichiers et 97 tests réussis, lint et build réussis.
 - Historique et corrections (UC-022 à UC-028) : liste/recherche, détail, modification motivée, annulation irréversible, réaffectation, événements et actions refusées.
-- Validation complète : frontend 13 fichiers et 99 tests réussis, suites backend complètes, lint et build réussis.
+- Validation précédente : frontend 13 fichiers et 99 tests réussis, suites backend complètes, lint et build réussis.
+- Tableau de bord (UC-029 à UC-030) : synthèse, patrimoine, revenus, dépenses nettes, répartition par catégorie et évolution.
+- Validation complète : frontend 14 fichiers et 101 tests réussis, suite backend complète, lint et build réussis.
 
-Prochain module après recette complète : Tableau de bord (UC-029 à UC-030).
+Le noyau du lot 1 est terminé. Prochaine étape hors MVP : Lot 2 — Épargne.

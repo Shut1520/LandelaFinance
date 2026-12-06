@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.api.deps import exiger_session
-from app.api.v1 import auth, categories, comptes, parametres, saisie, taux
+from app.api.v1 import auth, categories, comptes, historique, parametres, saisie, taux
 
 PREFIXE = "/api/v1"
 
@@ -22,5 +22,6 @@ routes_protegees.include_router(taux.router)
 routes_protegees.include_router(categories.router)
 routes_protegees.include_router(categories.depense_router)
 routes_protegees.include_router(saisie.router)
+routes_protegees.include_router(historique.router)
 
 api_router.include_router(routes_protegees)

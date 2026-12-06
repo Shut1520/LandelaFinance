@@ -14,6 +14,8 @@ import PageParametres from './pages/parametres/PageParametres.jsx'
 import PageTaux from './pages/taux/PageTaux.jsx'
 import PageCategories from './pages/categories/PageCategories.jsx'
 import PageNouvelleOperation from './pages/operations/PageNouvelleOperation.jsx'
+import PageTransactions from './pages/historique/PageTransactions.jsx'
+import PageDetailOperation from './pages/historique/PageDetailOperation.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -21,7 +23,8 @@ export function Routage() {
     <Routes>
       <Route element={<MiseEnPage />}>
         <Route index element={<PageEnConstruction titre="Tableau de bord" />} />
-        <Route path="transactions" element={<PageEnConstruction titre="Transactions" />} />
+        <Route path="transactions" element={<PageTransactions />} />
+        <Route path="transactions/:id" element={<PageDetailOperation />} />
         <Route path="operations/nouvelle" element={<PageNouvelleOperation />} />
         <Route path="comptes" element={<PageComptes />} />
         <Route path="comptes/nouveau" element={<PageNouveauCompte />} />

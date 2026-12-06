@@ -172,6 +172,11 @@ class ServiceSaisie:
             date = entree.date_operation or iso_utc(self.horloge())
             solde = SaisieRepository(s).solde(entree.compte_id, entree.devise)
             if solde < montant_op:
+                s.execute(text(
+                    "INSERT INTO action_refusee (type_operation, compte_id, montant_mineur, devise_code, motif_refus) "
+                    "VALUES ('DEPENSE', :compte, :montant, :devise, 'FONDS_INSUFFISANTS')"
+                ), {"compte": entree.compte_id, "montant": montant_op, "devise": entree.devise})
+                s.commit()
                 raise ErreurMetier("FONDS_INSUFFISANTS", "Fonds insuffisants pour cette dépense.",
                                    {"compte_id": entree.compte_id, "devise": entree.devise,
                                     "disponible": ecrire_montant(solde, devise_op.decimales),

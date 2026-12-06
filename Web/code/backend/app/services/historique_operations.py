@@ -1,0 +1,345 @@
+"""Historique et corrections HIS-01 à HIS-08."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date, datetime
+import json
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core import periodes
+from app.core.database import Database
+from app.core.errors import ErreurMetier, non_trouve, validation
+from app.core.money import ecrire_montant, lire_montant
+from app.core.pagination import decoder_curseur, encoder_curseur, page, verifier_limite
+from app.repositories.parametres import DeviseRepository, ParametreRepository
+from app.repositories.historique import HistoriqueRepository
+from app.repositories.historique_operations import HistoriqueOperationsRepository
+from app.schemas.historique import (
+    ActionRefuseeSortie, AnnulationEntree, Dependances, EvenementSortie,
+    ListeActionsRefusees, ListeEvenements, ListeOperations,
+    ModificationEntree, OperationDetail, OperationSortie, ReaffectationEntree,
+)
+from app.utils.temps import iso_utc
+
+
+class ServiceHistoriqueOperations:
+    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+        self.db = db
+        self.horloge = horloge
+
+    def _sortie_operation(self, s: Session, ligne: dict) -> OperationSortie:
+        devise = DeviseRepository(s).toutes()[ligne["devise_code"]]
+        categorie = HistoriqueOperationsRepository(s).categorie(ligne["id"])
+        nature = None
+        compte_id = None
+        mouvement = s.execute(text(
+            "SELECT compte_id FROM mouvement_compte WHERE operation_id=:id ORDER BY id LIMIT 1"
+        ), {"id": ligne["id"]}).first()
+        if mouvement:
+            compte_id = int(mouvement[0])
+        r = s.execute(text(
+            "SELECT nature FROM revenu WHERE operation_id=:id"
+        ), {"id": ligne["id"]}).first()
+        if r:
+            nature = r[0]
+        if nature is None:
+            d = s.execute(text(
+                "SELECT nature FROM depense WHERE operation_id=:id"
+            ), {"id": ligne["id"]}).first()
+            if d:
+                nature = d[0]
+        return OperationSortie(
+            id=ligne["id"], type_operation=ligne["type_operation"], date_operation=ligne["date_operation"],
+            description=ligne["description"],
+            montant={"montant": ecrire_montant(ligne["montant_mineur"], devise.decimales),
+                     "devise": ligne["devise_code"]},
+            statut=ligne["statut"], categorie=categorie, compte_id=compte_id, nature=nature,
+            cree_le=ligne["cree_le"], annule_le=ligne["annule_le"],
+            motif_annulation=ligne["motif_annulation"],
+        )
+
+    def detail(self, operation_id: int) -> OperationDetail:
+        with self.db.lecture() as s:
+            return self._detail_session(s, operation_id)
+
+    def _detail_session(self, s: Session, operation_id: int) -> OperationDetail:
+        depot = HistoriqueOperationsRepository(s)
+        ligne = depot.lire(operation_id)
+        if ligne is None:
+            raise non_trouve("Opération", operation_id)
+        devise_map = DeviseRepository(s).toutes()
+        mouvements = []
+        for m in depot.mouvements(operation_id):
+            decimales = devise_map[m["devise_code"]].decimales
+            mouvements.append({
+                "compte_id": m["compte_id"],
+                "montant": {"montant": ecrire_montant(m["montant_mineur"], decimales),
+                            "devise": m["devise_code"]},
+                "date_valeur": m["date_valeur"],
+            })
+        paiements = [dict(r) for r in s.execute(text(
+            "SELECT id, depense_id, date_paiement, montant_mineur "
+            "FROM paiement WHERE depense_id=:id"
+        ), {"id": operation_id}).mappings()]
+        allocations = [dict(r) for r in s.execute(text(
+            "SELECT a.id,a.paiement_id,a.source_id,a.montant_depense_mineur,"
+            "a.montant_compte_mineur,a.devise_compte "
+            "FROM allocation a JOIN paiement p ON p.id=a.paiement_id "
+            "WHERE p.depense_id=:id"
+        ), {"id": operation_id}).mappings()]
+        return OperationDetail(
+            operation=self._sortie_operation(s, ligne),
+            mouvements=mouvements,
+            paiements=[{"id": p["id"], "depense_id": p["depense_id"],
+                        "date_paiement": p["date_paiement"],
+                        "montant": {"montant": ecrire_montant(p["montant_mineur"], devise_map[ligne["devise_code"]].decimales),
+                                    "devise": ligne["devise_code"]}}
+                       for p in paiements],
+            allocations=allocations,
+        )
+
+    def lister(self, *, periode: str | None, debut: date | None, fin: date | None,
+               compte_id: int | None, categorie_id: int | None, type_operation: str | None,
+               statut: str | None, nature: str | None, montant_min: str | None,
+               montant_max: str | None, devise: str | None, texte: str | None,
+               tri: str | None, limite: int | None, curseur: str | None) -> ListeOperations:
+        limite = verifier_limite(limite)
+        tri = tri or "DATE_DESC"
+        if tri not in ("DATE_DESC", "DATE_ASC", "MONTANT_DESC", "MONTANT_ASC"):
+            raise validation("Tri inconnu.", "tri")
+        with self.db.lecture() as s:
+            defauts = ParametreRepository(s).lire("periode_defaut")
+            choisie = periodes.periode_choisie(periode, defauts.valeur if defauts else "MOIS_COURANT", debut, fin)
+            premier, dernier = periodes.bornes(choisie, self.horloge().date(), debut, fin)
+            min_mineur = None
+            max_mineur = None
+            if devise:
+                d = DeviseRepository(s).toutes().get(devise)
+                if d is None or not d.active:
+                    raise validation("Devise inconnue ou inactive.", "devise")
+                if montant_min:
+                    min_mineur = lire_montant(montant_min, d.decimales, "montant_min")
+                if montant_max:
+                    max_mineur = lire_montant(montant_max, d.decimales, "montant_max")
+            elif montant_min or montant_max:
+                raise validation("La devise est requise pour filtrer les montants.", "devise")
+
+            cleared = decoder_curseur(curseur, (int,))
+            apres_id = None if cleared is None else cleared[0]
+            filtre = {
+                "debut": premier.isoformat(), "fin": dernier.isoformat(),
+                "compte_id": compte_id, "categorie_id": categorie_id,
+                "type_operation": type_operation, "statut": statut,
+                "nature": nature, "montant_min": min_mineur,
+                "montant_max": max_mineur, "devise": devise,
+                "texte": texte, "tri": tri,
+                "apres_id": apres_id, "apres_date": None,
+            }
+            lignes = HistoriqueOperationsRepository(s).lister(filtre, limite + 1)
+            gardees, suivant = page(lignes, limite, lambda r: [r["id"]])
+            return ListeOperations(
+                elements=[self._sortie_operation(s, r) for r in gardees],
+                curseur_suivant=suivant,
+            )
+
+    def dependances(self, operation_id: int) -> Dependances:
+        with self.db.lecture() as s:
+            ligne = HistoriqueOperationsRepository(s).lire(operation_id)
+            if ligne is None:
+                raise non_trouve("Opération", operation_id)
+            if ligne["statut"] == "ANNULEE":
+                raise ErreurMetier("OPERATION_ANNULEE", "Cette opération est déjà annulée.")
+            effets = ["Le mouvement de compte sera supprimé de tous les soldes."]
+            if ligne["type_operation"] == "DEPENSE":
+                effets.append("La dépense et ses paiements resteront visibles comme annulés.")
+            return Dependances(operation_id=operation_id, annulable=True, effets=effets)
+
+    def modifier(self, operation_id: int, entree: ModificationEntree) -> OperationDetail:
+        motif = entree.motif_modification.strip()
+        if not motif:
+            raise ErreurMetier("MOTIF_REQUIS", "Indiquez le motif de modification.", {"champ": "motif_modification"})
+        with self.db.ecriture() as s:
+            depot = HistoriqueOperationsRepository(s)
+            ligne = depot.lire(operation_id)
+            if ligne is None:
+                raise non_trouve("Opération", operation_id)
+            if ligne["statut"] == "ANNULEE":
+                raise ErreurMetier("OPERATION_ANNULEE", "Une opération annulée ne peut plus être modifiée.")
+
+            ancienne = dict(ligne)
+            if entree.date_operation:
+                s.execute(text("UPDATE operation SET date_operation=:date, motif_modification=:motif "
+                               "WHERE id=:id"), {"date": entree.date_operation, "motif": motif, "id": operation_id})
+            if entree.description is not None:
+                s.execute(text("UPDATE operation SET description=:description, motif_modification=:motif "
+                               "WHERE id=:id"), {"description": entree.description, "motif": motif, "id": operation_id})
+            if entree.note is not None:
+                s.execute(text("UPDATE operation SET note=:note, motif_modification=:motif "
+                               "WHERE id=:id"), {"note": entree.note, "motif": motif, "id": operation_id})
+            if entree.montant:
+                devise = DeviseRepository(s).toutes()[ligne["devise_code"]]
+                montant = lire_montant(entree.montant, devise.decimales)
+                s.execute(text("UPDATE mouvement_compte SET montant_mineur=:montant "
+                               "WHERE operation_id=:id"),
+                          {"montant": montant if ligne["type_operation"] in ("REVENU",) else -montant, "id": operation_id})
+                s.execute(text("UPDATE operation SET montant_mineur=:montant, motif_modification=:motif "
+                               "WHERE id=:id"), {"montant": montant, "motif": motif, "id": operation_id})
+            if entree.categorie_id is not None:
+                if ligne["type_operation"] == "REVENU":
+                    s.execute(text("UPDATE revenu SET categorie_id=:categorie WHERE operation_id=:id"),
+                              {"categorie": entree.categorie_id, "id": operation_id})
+                elif ligne["type_operation"] == "DEPENSE":
+                    s.execute(text("UPDATE depense SET categorie_id=:categorie WHERE operation_id=:id"),
+                              {"categorie": entree.categorie_id, "id": operation_id})
+            if entree.nature:
+                if ligne["type_operation"] == "REVENU":
+                    s.execute(text("UPDATE revenu SET nature=:nature WHERE operation_id=:id"),
+                              {"nature": entree.nature, "id": operation_id})
+                elif ligne["type_operation"] == "DEPENSE":
+                    s.execute(text("UPDATE depense SET nature=:nature WHERE operation_id=:id"),
+                              {"nature": entree.nature, "id": operation_id})
+            if entree.tiers_id is not None and ligne["type_operation"] == "REVENU":
+                s.execute(text("UPDATE revenu SET tiers_id=:tiers WHERE operation_id=:id"),
+                          {"tiers": entree.tiers_id, "id": operation_id})
+            nouvelle = depot.lire(operation_id)
+            HistoriqueRepository(s).journaliser("MODIFICATION", "operation", operation_id,
+                                                ancienne=ancienne, nouvelle=nouvelle, motif=motif)
+            return self._detail_session(s, operation_id)
+
+    def annuler(self, operation_id: int, entree: AnnulationEntree) -> OperationDetail:
+        if not entree.confirmation:
+            raise ErreurMetier("CONFIRMATION_REQUISE", "Confirmez explicitement l’annulation irréversible.")
+        motif = entree.motif.strip()
+        if not motif:
+            raise ErreurMetier("MOTIF_REQUIS", "Indiquez le motif d’annulation.", {"champ": "motif"})
+        with self.db.ecriture() as s:
+            ligne = HistoriqueOperationsRepository(s).lire(operation_id)
+            if ligne is None:
+                raise non_trouve("Opération", operation_id)
+            if ligne["statut"] == "ANNULEE":
+                raise ErreurMetier("OPERATION_ANNULEE", "Cette opération est déjà annulée.")
+            s.execute(text(
+                "UPDATE operation SET statut='ANNULEE', annule_le=:date, motif_annulation=:motif "
+                "WHERE id=:id"
+            ), {"date": iso_utc(self.horloge()), "motif": motif, "id": operation_id})
+            return self._detail_session(s, operation_id)
+
+    def reaffecter(self, operation_id: int, entree: ReaffectationEntree) -> OperationDetail:
+        motif = entree.motif.strip()
+        if not motif:
+            raise ErreurMetier("MOTIF_REQUIS", "Indiquez le motif de réaffectation.", {"champ": "motif"})
+        with self.db.ecriture() as s:
+            ligne = HistoriqueOperationsRepository(s).lire(operation_id)
+            if ligne is None:
+                raise non_trouve("Opération", operation_id)
+            if ligne["type_operation"] != "DEPENSE":
+                raise validation("La réaffectation concerne uniquement une dépense.", "operation_id")
+            if ligne["statut"] == "ANNULEE":
+                raise ErreurMetier("OPERATION_ANNULEE", "Une dépense annulée ne peut pas être réaffectée.")
+
+            paiements = [r[0] for r in s.execute(text(
+                "SELECT id FROM paiement WHERE depense_id=:id"
+            ), {"id": operation_id}).all()]
+            if not paiements:
+                raise ErreurMetier("ETAT_INVALIDE", "Cette dépense n'a aucun paiement à réaffecter.")
+            devise = DeviseRepository(s).toutes()[ligne["devise_code"]]
+            total = sum(lire_montant(a.montant, devise.decimales, "allocations.montant") for a in entree.allocations)
+            if total != ligne["montant_mineur"]:
+                raise validation("La somme des allocations doit égaler le montant de la dépense.", "allocations")
+
+            allocations_existantes = [r[0] for r in s.execute(text(
+                "SELECT a.id FROM allocation a JOIN paiement p ON p.id=a.paiement_id "
+                "WHERE p.depense_id=:id ORDER BY a.id"
+            ), {"id": operation_id}).all()]
+            if len(allocations_existantes) != len(entree.allocations):
+                raise validation("Le nombre d'allocations doit correspondre à la répartition actuelle.", "allocations")
+            for allocation, allocation_id in zip(entree.allocations, allocations_existantes):
+                paiement = s.execute(text(
+                    "SELECT id FROM paiement WHERE id=:id AND depense_id=:depense"
+                ), {"id": allocation.paiement_id, "depense": operation_id}).first()
+                if paiement is None:
+                    raise validation("Le paiement ne appartient pas à cette dépense.", "allocations")
+                source = s.execute(text(
+                    "SELECT devise_code FROM source_financement WHERE id=:id"
+                ), {"id": allocation.source_id}).first()
+                if source is None:
+                    raise non_trouve("Source de financement", allocation.source_id)
+                montant = lire_montant(allocation.montant, devise.decimales, "allocations.montant")
+                s.execute(text(
+                    "UPDATE allocation SET paiement_id=:paiement, source_id=:source, "
+                    "montant_depense_mineur=:depense, montant_compte_mineur=:compte, "
+                    "devise_compte=:devise WHERE id=:allocation_id"
+                ), {"allocation_id": allocation_id, "paiement": allocation.paiement_id, "source": allocation.source_id,
+                    "depense": montant, "compte": montant, "devise": source[0]})
+            HistoriqueRepository(s).journaliser("REAFFECTATION", "depense", operation_id, motif=motif,
+                                                nouvelle={"allocations": len(entree.allocations)})
+            return self._detail_session(s, operation_id)
+
+    def evenements(self, *, periode: str | None, debut: date | None, fin: date | None,
+                    type_evenement: str | None, entite_type: str | None,
+                    operation_id: int | None, limite: int | None, curseur: str | None) -> ListeEvenements:
+        limite = verifier_limite(limite)
+        apres = decoder_curseur(curseur, (int,))
+        apres_id = None if apres is None else apres[0]
+        with self.db.lecture() as s:
+            defauts = ParametreRepository(s).lire("periode_defaut")
+            choisie = periodes.periode_choisie(periode, defauts.valeur if defauts else "MOIS_COURANT", debut, fin)
+            premier, dernier = periodes.bornes(choisie, self.horloge().date(), debut, fin)
+            conditions = ["substr(date_heure,1,10)>=:debut", "substr(date_heure,1,10)<=:fin"]
+            params = {"debut": premier.isoformat(), "fin": dernier.isoformat(), "limite": limite + 1}
+            if type_evenement:
+                conditions.append("type_evenement=:type_evenement"); params["type_evenement"] = type_evenement
+            if entite_type:
+                conditions.append("entite_type=:entite_type"); params["entite_type"] = entite_type
+            if operation_id:
+                conditions.append("operation_id=:operation_id"); params["operation_id"] = operation_id
+            if apres_id:
+                conditions.append("id<:apres"); params["apres"] = apres_id
+            lignes = [dict(r) for r in s.execute(text(
+                "SELECT * FROM evenement_historique WHERE " + " AND ".join(conditions) +
+                " ORDER BY id DESC LIMIT :limite"
+            ), params).mappings()]
+            gardees, suivant = page(lignes, limite, lambda r: [r["id"]])
+            sorties = []
+            for r in gardees:
+                def objet(v):
+                    return None if v is None else json.loads(v)
+                sorties.append(EvenementSortie(
+                    id=r["id"], date_heure=r["date_heure"], type_evenement=r["type_evenement"],
+                    entite_type=r["entite_type"], entite_id=r["entite_id"], operation_id=r["operation_id"],
+                    ancienne_valeur=objet(r["ancienne_valeur"]), nouvelle_valeur=objet(r["nouvelle_valeur"]),
+                    motif=r["motif"],
+                ))
+            return ListeEvenements(elements=sorties, curseur_suivant=suivant)
+
+    def actions_refusees(self, *, periode: str | None, debut: date | None, fin: date | None,
+                         limite: int | None, curseur: str | None) -> ListeActionsRefusees:
+        limite = verifier_limite(limite)
+        apres = decoder_curseur(curseur, (int,))
+        with self.db.lecture() as s:
+            defauts = ParametreRepository(s).lire("periode_defaut")
+            choisie = periodes.periode_choisie(periode, defauts.valeur if defauts else "MOIS_COURANT", debut, fin)
+            premier, dernier = periodes.bornes(choisie, self.horloge().date(), debut, fin)
+            params = {"debut": premier.isoformat(), "fin": dernier.isoformat(), "limite": limite + 1}
+            conditions = ["substr(date_heure,1,10)>=:debut", "substr(date_heure,1,10)<=:fin"]
+            if apres:
+                conditions.append("id<:apres"); params["apres"] = apres[0]
+            lignes = [dict(r) for r in s.execute(text(
+                "SELECT * FROM action_refusee WHERE " + " AND ".join(conditions) +
+                " ORDER BY id DESC LIMIT :limite"
+            ), params).mappings()]
+            gardees, suivant = page(lignes, limite, lambda r: [r["id"]])
+            devises = DeviseRepository(s).toutes()
+            sorties = []
+            for r in gardees:
+                decimales = devises[r["devise_code"]].decimales
+                sorties.append(ActionRefuseeSortie(
+                    id=r["id"], date_heure=r["date_heure"], type_operation=r["type_operation"],
+                    compte_id=r["compte_id"],
+                    montant={"montant": ecrire_montant(r["montant_mineur"], decimales),
+                             "devise": r["devise_code"]},
+                    motif_refus=r["motif_refus"],
+                ))
+            return ListeActionsRefusees(elements=sorties, curseur_suivant=suivant)

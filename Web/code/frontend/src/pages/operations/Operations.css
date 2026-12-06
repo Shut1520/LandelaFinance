@@ -1,0 +1,7 @@
+.operations .onglets { margin-bottom: 20px; }
+.operations .formulaire-carte { max-width: 620px; }
+.operations .formulaire-carte .champ { margin-bottom: 14px; }
+
+@media (max-width: 720px) {
+  .operations .formulaire-carte { max-width: none; }
+}

@@ -51,8 +51,8 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | Wireframes (dessinés dans Figma, responsive) | 05_UI_UX/1_WireFrame | Lot 1 partiel : 12 écrans en version ordinateur et téléphone ; lien dans lien_figma.md | 🔎 |
 | Maquettes Figma (direction « cahier de comptes », ordinateur + téléphone) | 05_UI_UX/2_Figma | Lot 1 : fondations visuelles + 12 écrans (connexion, premier lancement, tableau de bord, comptes, nouveau compte, taux de change, dépense, revenu, transfert, historique, détail, confirmation d'annulation) ; lien dans lien_figma.md | 🔎 |
 | Planification (répartition par module et par lot) | 06_Planification | V1.0 (12 modules, 5 lots, 71 paquets de travail) | 🔎 |
-| Frontend (React + Vite) | code/frontend | — | ⏳ |
-| Backend (FastAPI + SQLite) | code/backend | — | ⏳ |
+| Frontend (React + Vite) | code/frontend | Socles, accès, paramètres, comptes, catégories, saisie | 🔎 |
+| Backend (FastAPI + SQLite) | code/backend | Socles, accès, paramètres, comptes, catégories, saisie | 🔎 |
 | Version exécutable | exe | — | ⏳ (hors première version) |
 
 ## Découpage en lots

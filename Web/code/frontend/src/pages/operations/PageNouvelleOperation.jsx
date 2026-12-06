@@ -1,0 +1,201 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import Bouton from '../../components/Bouton.jsx'
+import Champ from '../../components/Champ.jsx'
+import EtatRequete from '../../components/EtatRequete.jsx'
+import { useTitrePage } from '../../hooks/useTitrePage.js'
+import { listerComptes, lireDevises } from '../../services/comptes.js'
+import { listerCategories } from '../../services/categories.js'
+import { creerDepense, creerRevenu, creerTransfert, simulerDepense } from '../../services/saisie.js'
+import { messageErreur } from '../../utils/libelles.js'
+import './Operations.css'
+
+const ONGLET_INITIAL = 'Dépense'
+
+export default function PageNouvelleOperation() {
+  useTitrePage('Nouvelle opération')
+  const [onglet, setOnglet] = useState(ONGLET_INITIAL)
+  const comptes = useQuery({ queryKey: ['comptes', 'liste', 'actifs'], queryFn: () => listerComptes({ etat: 'actifs', limite: 200 }) })
+  const devises = useQuery({ queryKey: ['devises'], queryFn: lireDevises })
+
+  return (
+    <section className="operations">
+      <h1>Nouvelle opération</h1>
+      <nav className="onglets" aria-label="Type d’opération">
+        {['Dépense', 'Revenu', 'Transfert'].map((texte) => (
+          <button key={texte} type="button" className={`onglet${texte === onglet ? ' onglet--actif' : ''}`} aria-pressed={texte === onglet} onClick={() => setOnglet(texte)}>
+            {texte}
+          </button>
+        ))}
+      </nav>
+      <EtatRequete requete={comptes} chargement="Chargement des comptes…" />
+      <EtatRequete requete={devises} chargement="" />
+      {comptes.data && devises.data && (
+        onglet === 'Dépense' ? <FormulaireDepense comptes={comptes.data.elements} devises={devises.data} />
+          : onglet === 'Revenu' ? <FormulaireRevenu comptes={comptes.data.elements} devises={devises.data} />
+            : <FormulaireTransfert comptes={comptes.data.elements} devises={devises.data} />
+      )}
+    </section>
+  )
+}
+
+function ListeComptes({ comptes, valeur, onChange, libelle }) {
+  return (
+    <Champ libelle={libelle} obligatoire>
+      <select value={valeur} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Choisir un compte</option>
+        {comptes.map((compte) => <option key={compte.id} value={compte.id}>{compte.nom}</option>)}
+      </select>
+    </Champ>
+  )
+}
+
+function ListeDevises({ devises, compte, valeur, onChange, libelle = 'Devise' }) {
+  const tenues = compte?.devises?.map((d) => d.devise) ?? devises.filter((d) => d.active).map((d) => d.code)
+  return (
+    <Champ libelle={libelle} obligatoire>
+      <select value={valeur} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Choisir une devise</option>
+        {tenues.map((code) => <option key={code} value={code}>{code}</option>)}
+      </select>
+    </Champ>
+  )
+}
+
+function FormulaireDepense({ comptes, devises }) {
+  const [compteId, setCompteId] = useState('')
+  const [devise, setDevise] = useState('')
+  const [montant, setMontant] = useState('')
+  const [categorieId, setCategorieId] = useState('')
+  const [nature, setNature] = useState('NECESSAIRE')
+  const [description, setDescription] = useState('')
+  const categories = useQuery({ queryKey: ['categories', 'DEPENSE', 'actives'], queryFn: () => listerCategories({ sens: 'DEPENSE', active: true }) })
+  const compte = comptes.find((c) => String(c.id) === String(compteId))
+  const simulation = useMutation({ mutationFn: () => simulerDepense({ compte_id: Number(compteId), montant, devise }) })
+  const creation = useMutation({ mutationFn: () => creerDepense({
+    compte_id: Number(compteId), montant, devise, categorie_id: Number(categorieId), nature, description: description.trim() || undefined,
+  }) })
+
+  function modifierCompte(id) {
+    setCompteId(id)
+    const suivant = comptes.find((c) => String(c.id) === String(id))
+    setDevise(suivant?.devises?.[0]?.devise ?? '')
+  }
+
+  function soumettre(e) {
+    e.preventDefault()
+    creation.reset()
+    creation.mutate()
+  }
+
+  return (
+    <form className="formulaire-carte" onSubmit={soumettre}>
+      <h2>Dépense</h2>
+      <ListeComptes comptes={comptes} valeur={compteId} onChange={modifierCompte} libelle="Compte" />
+      <ListeDevises devises={devises} compte={compte} valeur={devise} onChange={setDevise} />
+      <Champ libelle="Montant" obligatoire><input value={montant} inputMode="decimal" onChange={(e) => setMontant(e.target.value)} /></Champ>
+      <Champ libelle="Description"><input value={description} onChange={(e) => setDescription(e.target.value)} /></Champ>
+      <Champ libelle="Catégorie" obligatoire>
+        <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)}>
+          <option value="">Choisir une catégorie</option>
+          {(categories.data ?? []).map((categorie) => <option key={categorie.id} value={categorie.id}>{categorie.nom}</option>)}
+        </select>
+      </Champ>
+      <Champ libelle="Nature" obligatoire>
+        <select value={nature} onChange={(e) => setNature(e.target.value)}>
+          {['NECESSAIRE', 'UTILE', 'EVITABLE', 'IMPULSIVE'].map((valeur) => <option key={valeur} value={valeur}>{valeur[0] + valeur.slice(1).toLowerCase()}</option>)}
+        </select>
+      </Champ>
+      <EtatRequete requete={categories} chargement="Chargement des catégories…" />
+      {simulation.data && <p className={simulation.data.suffisant ? 'legende' : 'champ__erreur'} role="status">{simulation.data.suffisant ? 'Fonds suffisants.' : 'Fonds insuffisants.'}</p>}
+      {simulation.isError && <p className="champ__erreur" role="alert">{messageErreur(simulation.error)}</p>}
+      {creation.isSuccess && <p className="legende" role="status">Dépense enregistrée.</p>}
+      {creation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
+      <div className="formulaire-actions">
+        <Bouton variante="secondaire" type="button" disabled={!compteId || !montant || !devise} onClick={() => { simulation.reset(); simulation.mutate() }}>Simuler</Bouton>
+        <Bouton type="submit" disabled={creation.isPending || !compteId || !montant || !devise || !categorieId}>Enregistrer</Bouton>
+      </div>
+    </form>
+  )
+}
+
+function FormulaireRevenu({ comptes, devises }) {
+  const [compteId, setCompteId] = useState('')
+  const [devise, setDevise] = useState('')
+  const [montant, setMontant] = useState('')
+  const [categorieId, setCategorieId] = useState('')
+  const [nature, setNature] = useState('REGULIER')
+  const [description, setDescription] = useState('')
+  const categories = useQuery({ queryKey: ['categories', 'REVENU', 'actives'], queryFn: () => listerCategories({ sens: 'REVENU', active: true }) })
+  const compte = comptes.find((c) => String(c.id) === String(compteId))
+  const creation = useMutation({ mutationFn: () => creerRevenu({
+    compte_id: Number(compteId), montant, devise, categorie_id: Number(categorieId), nature, description: description.trim() || undefined,
+  }) })
+  function modifierCompte(id) {
+    setCompteId(id)
+    setDevise(comptes.find((c) => String(c.id) === String(id))?.devises?.[0]?.devise ?? '')
+  }
+  return (
+    <form className="formulaire-carte" onSubmit={(e) => { e.preventDefault(); creation.reset(); creation.mutate() }}>
+      <h2>Revenu</h2>
+      <ListeComptes comptes={comptes} valeur={compteId} onChange={modifierCompte} libelle="Compte" />
+      <ListeDevises devises={devises} compte={compte} valeur={devise} onChange={setDevise} />
+      <Champ libelle="Montant" obligatoire><input value={montant} inputMode="decimal" onChange={(e) => setMontant(e.target.value)} /></Champ>
+      <Champ libelle="Description"><input value={description} onChange={(e) => setDescription(e.target.value)} /></Champ>
+      <Champ libelle="Catégorie" obligatoire>
+        <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)}>
+          <option value="">Choisir une catégorie</option>
+          {(categories.data ?? []).map((categorie) => <option key={categorie.id} value={categorie.id}>{categorie.nom}</option>)}
+        </select>
+      </Champ>
+      <Champ libelle="Nature" obligatoire>
+        <select value={nature} onChange={(e) => setNature(e.target.value)}>
+          <option value="REGULIER">Régulier</option>
+          <option value="EXCEPTIONNEL">Exceptionnel</option>
+        </select>
+      </Champ>
+      <EtatRequete requete={categories} chargement="Chargement des catégories…" />
+      {creation.isSuccess && <p className="legende" role="status">Revenu enregistré.</p>}
+      {creation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
+      <div className="formulaire-actions"><Bouton type="submit" disabled={creation.isPending || !compteId || !montant || !devise || !categorieId}>Enregistrer</Bouton></div>
+    </form>
+  )
+}
+
+function FormulaireTransfert({ comptes, devises }) {
+  const [sourceId, setSourceId] = useState('')
+  const [destinationId, setDestinationId] = useState('')
+  const [sourceDevise, setSourceDevise] = useState('')
+  const [destinationDevise, setDestinationDevise] = useState('')
+  const [montant, setMontant] = useState('')
+  const [description, setDescription] = useState('')
+  const source = comptes.find((c) => String(c.id) === String(sourceId))
+  const destination = comptes.find((c) => String(c.id) === String(destinationId))
+  const creation = useMutation({ mutationFn: () => creerTransfert({
+    compte_source_id: Number(sourceId), devise_source: sourceDevise,
+    compte_destination_id: Number(destinationId), devise_destination: destinationDevise,
+    montant, description: description.trim() || undefined,
+  }) })
+  function choisirSource(id) {
+    setSourceId(id)
+    setSourceDevise(comptes.find((c) => String(c.id) === String(id))?.devises?.[0]?.devise ?? '')
+  }
+  function choisirDestination(id) {
+    setDestinationId(id)
+    setDestinationDevise(comptes.find((c) => String(c.id) === String(id))?.devises?.[0]?.devise ?? '')
+  }
+  return (
+    <form className="formulaire-carte" onSubmit={(e) => { e.preventDefault(); creation.reset(); creation.mutate() }}>
+      <h2>Transfert</h2>
+      <ListeComptes comptes={comptes} valeur={sourceId} onChange={choisirSource} libelle="Compte source" />
+      <ListeDevises devises={devises} compte={source} valeur={sourceDevise} onChange={setSourceDevise} libelle="Devise source" />
+      <ListeComptes comptes={comptes} valeur={destinationId} onChange={choisirDestination} libelle="Compte destination" />
+      <ListeDevises devises={devises} compte={destination} valeur={destinationDevise} onChange={setDestinationDevise} libelle="Devise destination" />
+      <Champ libelle="Montant" obligatoire><input value={montant} inputMode="decimal" onChange={(e) => setMontant(e.target.value)} /></Champ>
+      <Champ libelle="Description"><input value={description} onChange={(e) => setDescription(e.target.value)} /></Champ>
+      {creation.isSuccess && <p className="legende" role="status">Transfert enregistré.</p>}
+      {creation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
+      <div className="formulaire-actions"><Bouton type="submit" disabled={creation.isPending || !sourceId || !destinationId || !sourceDevise || !destinationDevise || !montant}>Enregistrer</Bouton></div>
+    </form>
+  )
+}

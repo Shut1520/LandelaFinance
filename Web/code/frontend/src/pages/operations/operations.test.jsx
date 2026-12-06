@@ -1,0 +1,57 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
+import PageNouvelleOperation from './PageNouvelleOperation.jsx'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const COMPTE = {
+  id: 1,
+  nom: 'Portefeuille',
+  type_compte: 'ESPECES',
+  est_epargne: false,
+  actif: true,
+  cree_le: '2026-12-01T00:00:00Z',
+  devises: [{ devise: 'USD', solde: { montant: '100.00', devise: 'USD' }, solde_initial: { montant: '100.00', devise: 'USD' } }],
+}
+
+describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
+  it('affiche les trois onglets et permet une saisie de dépense', async () => {
+    let depenseCreée = false
+    simulerApi({
+      'GET /comptes': () => [200, { elements: [COMPTE] }],
+      'GET /devises': () => [200, [{ code: 'USD', nom: 'Dollar américain', symbole: '$', decimales: 2, active: true }]],
+      'GET /categories': () => [200, [{ id: 1, nom: 'Alimentation', sens: 'DEPENSE', personnalisee: false, active: true }]],
+      'POST /depenses/simulation': () => [200, { suffisant: true, repartition: [], solde_apres: { montant: '75.00', devise: 'USD' } }],
+      'POST /depenses': () => { depenseCreée = true; return [201, { operation: { id: 1, type_operation: 'DEPENSE', date_operation: '2026-12-01', montant: { montant: '25.00', devise: 'USD' }, statut: 'ACTIVE', categorie: { id: 1 }, nature: 'NECESSAIRE', cree_le: '2026-12-01T00:00:00Z' }, mouvements: [] }] },
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageNouvelleOperation />)
+
+    expect(await screen.findByRole('heading', { name: 'Nouvelle opération' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dépense' })).toHaveAttribute('aria-pressed', 'true')
+    await utilisateur.selectOptions(await screen.findByLabelText('Compte'), '1')
+    await utilisateur.type(screen.getByLabelText('Montant'), '25.00')
+    await utilisateur.selectOptions(screen.getByLabelText('Catégorie'), '1')
+    await utilisateur.click(screen.getByRole('button', { name: 'Simuler' }))
+    expect(await screen.findByText('Fonds suffisants.')).toBeInTheDocument()
+    await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText('Dépense enregistrée.')).toBeInTheDocument()
+    expect(depenseCreée).toBe(true)
+  })
+
+  it('affiche les formulaires revenu et transfert', async () => {
+    simulerApi({
+      'GET /comptes': () => [200, { elements: [COMPTE] }],
+      'GET /devises': () => [200, [{ code: 'USD', nom: 'Dollar américain', symbole: '$', decimales: 2, active: true }]],
+      'GET /categories': () => [200, [{ id: 12, nom: 'Salaire', sens: 'REVENU', personnalisee: false, active: true }]],
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageNouvelleOperation />)
+    await utilisateur.click(await screen.findByRole('button', { name: 'Revenu' }))
+    expect(screen.getByRole('heading', { name: 'Revenu' })).toBeInTheDocument()
+    await utilisateur.click(screen.getByRole('button', { name: 'Transfert' }))
+    expect(screen.getByRole('heading', { name: 'Transfert' })).toBeInTheDocument()
+  })
+})

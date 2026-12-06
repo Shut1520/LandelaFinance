@@ -58,13 +58,15 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Comptes et devises sont le socle réalisé avant Saisie et Historique.
 
 ## Prochain module recommandé
-Module en cours livré :
+Modules livrés :
 
 - Catégories et qualification (UC-010 à UC-012).
 - Backend : routes CAT-01 à CAT-05 ajoutées, plus qualification OPE-13.
 - Frontend : page Gestion des catégories responsive ajoutée avec filtres, création, renommage, désactivation et réactivation.
 - Validation ciblée backend et frontend réussie.
-- Validation complète : backend réussie, frontend 11 fichiers et 95 tests réussis.
 - Paquet UX conservé partiel tant que la maquette Figma dédiée n'est pas dessinée.
 
-Prochain module après recette complète : Saisie des opérations (UC-013 à UC-016), qui pourra intégrer les catégories actives aux revenus et dépenses.
+- Saisie des opérations (UC-013 à UC-016) : routes revenus, dépenses, simulation des fonds et transferts, page responsive unifiée.
+- Validation complète : backend réussie, frontend 12 fichiers et 97 tests réussis, lint et build réussis.
+
+Prochain module après recette complète : Historique et corrections (UC-022 à UC-028), puis Tableau de bord.

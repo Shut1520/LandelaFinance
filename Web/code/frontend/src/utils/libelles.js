@@ -68,6 +68,14 @@ export const TYPES_OPERATION = {
   INCONNU: 'À qualifier',
 }
 
+// Nature des dépenses (ANA-01, dictionnaire des données : nature).
+export const NATURES_DEPENSE = {
+  NECESSAIRE: 'Nécessaire',
+  UTILE: 'Utile',
+  EVITABLE: 'Évitable',
+  IMPULSIVE: 'Impulsive',
+}
+
 export const TYPES_SOURCE_FINANCEMENT = {
   REVENU: 'Revenu',
   EPARGNE: 'Épargne',

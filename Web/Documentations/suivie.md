@@ -52,8 +52,8 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | Maquettes Figma (direction « cahier de comptes », ordinateur + téléphone) | 05_UI_UX/2_Figma | Lot 1 : fondations visuelles + 12 écrans ; restent à dessiner/valider la gestion des catégories, les paramètres et la réaffectation des sources ; lien dans lien_figma.md | 🔎 |
 | Planification (répartition par module et par lot) | 06_Planification | V1.0 (12 modules, 5 lots, 71 paquets de travail) | 🔎 |
 | Frontend (React + Vite) | code/frontend | Lot 1 complet : comptes, catégories, saisie avec sources, historique/réaffectation et tableau de bord ; tests, lint et build réussis | ✅ |
-| Backend (FastAPI + SQLite) | code/backend | Lots 1 et Épargne : sources CPT-10, saisie, réaffectation, tableaux de bord et objectifs EPA-01 à EPA-08 ; tests ciblés réussis | ✅ |
-| Frontend (React + Vite) | code/frontend | Lots 1, Épargne, Dettes/créances, Budgets et Alertes/Paramètres responsive ; tests ciblés, lint et build validés | ✅ |
+| Backend (FastAPI + SQLite) | code/backend | Lots 1 et 2 : comptes/devises, saisie, réaffectation, tableau de bord, épargne, dettes/créances, budgets, alertes/paramètres et analyse des dépenses ANA-01 ; suite complète réussie | ✅ |
+| Frontend (React + Vite) | code/frontend | Lots 1 et 2 : comptes, catégories, saisie avec sources, historique/réaffectation, tableau de bord, épargne, dettes/créances, budgets, alertes/paramètres et analyses responsive ; tests complets, lint et build validés | ✅ |
 | Version exécutable | exe | — | ⏳ (hors première version) |
 
 ## Découpage en lots
@@ -91,6 +91,7 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | 19 octobre 2026 | Planification V1.0 (06_Planification) | Répartition des 66 cas d'utilisation par module et par lot (25, 17, 13, 9, 2), socle commun, ordre de réalisation, 71 paquets de travail en CSV |
 | 5 décembre 2026 | Registre des incohérences (incoherences.md) ; cahier des charges V2.4, MLD V1.2, dictionnaire V1.1, architecture V1.1, spécification de l'API V1.1 | INC-01 : 15 catégories par défaut (11 de dépense, 4 de revenu) ; INC-09 : SECURITE_ECHEC garde le sens de l'architecture (500), le refus d'origine devient REQUETE_REFUSEE (403) ; INC-10 : codes d'erreur de l'architecture alignés sur l'API ; INC-11 : références et noms de fichiers corrigés. Maquettes non modifiées : INC-02 à INC-08 et INC-12 restent à corriger |
 | 6 décembre 2026 | Finitions du lot 1 : sources de financement CPT-10, réaffectation des paiements, migrations SQLite 002/003, traitement des conversions indisponibles du tableau de bord, workflow CI | Le code fonctionnel du lot 1 est couvert ; suite backend complète, 103 tests frontend, lint et build réussis. Les maquettes Figma des catégories, paramètres et réaffectation restent à dessiner/valider |
+| 8 décembre 2026 | Lot 2 livré : épargne, dettes/créances, budgets, alertes/paramètres et analyse des dépenses (ANA-01) ; registre des incohérences complété (INC-18 à INC-22) | Backend et frontend implémentés pour les cinq modules du lot 2 ; suite backend complète, 110 tests frontend, lint et build réussis. Les maquettes Figma des dix écrans du lot 2 restent à dessiner/valider |
 
 ## Points ouverts
 
@@ -101,7 +102,7 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 - Valider les points API-A, API-C, API-D et API-E de la section 10 de la spécification de l'API (chemins en français, import de sauvegarde, exports en flux, opération « À qualifier ») ; API-B est réglé.
 - Registre des incohérences : corriger dans Figma INC-02 à INC-07 et INC-12, dessiner les écrans de INC-08 au moment des modules concernés.
 - Maquettes lot 1 : à valider par l'utilisateur ; restent à dessiner (wireframe puis maquette) la réaffectation des sources, la gestion des catégories et les paramètres (devise de référence, période par défaut, inactivité, tolérance de doublon).
-- Écrans des lots 2 à 5 : à concevoir après validation du lot 1 (estimation : 10 au lot 2, 9 au lot 3, 4 au lot 4, 2 au lot 5).
+- Écrans des lots 2 à 5 : maquettes à dessiner (estimation : 10 au lot 2, 9 au lot 3, 4 au lot 4, 2 au lot 5). Les dix écrans du lot 2 sont déjà implémentés dans React mais pas encore dessinés ni validés dans Figma.
 - Planification : valider les points de la section « Points à confirmer » de repartition_par_module.md (authentification enfichable jusqu'au lot 4, schéma chargé en entier, tableau de bord progressif).
 
 ## Décisions validées (18 octobre 2026)

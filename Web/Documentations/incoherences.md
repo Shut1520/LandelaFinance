@@ -39,6 +39,15 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-11 | Documents | Références périmées, fichier openapi mal nommé, nom de page Figma | Basse | Corrigé |
 | INC-12 | Maquettes / Charte | Fond blanc de l’écran Connexion sur téléphone | Basse | Ouvert |
 | INC-13 | Documents | Références de version encore périmées après les mises à jour du 05/12 | Basse | Ouvert |
+| INC-14 | API / Comptes | Solde initial : mouvement d’ouverture ou valeur stockée | Moyenne | Résolu dans le code |
+| INC-15 | API / Base | Origine du taux : `PONCTUEL` (API) ou `SAISI` (base) | Basse | Ouvert (contourné dans le code) |
+| INC-16 | API / Comptes | CPT-09 : format des lignes du relevé non défini | Moyenne | Résolu dans le code |
+| INC-17 | API / Comptes | `DEVISE_NON_TENUE` listé sur CPT-05 mais pas sur CPT-09 | Basse | Ouvert |
+| INC-18 | API / Analyses | Aucun champ dédié pour nommer un groupe NATURE ou COMPTE | Moyenne | Résolu dans le code |
+| INC-19 | API / Analyses | Pourcentage exigé par EF-AN-001 absent du schéma `LigneAnalyse` | Moyenne | Ouvert (contourné dans l’interface) |
+| INC-20 | API / Analyses | EF-AN-003 « plus forte hausse » sur ANA-01, qui ne compare qu’une période | Basse | Décidé |
+| INC-21 | Règles / Indicateurs | §12.11 : totaux de période au taux de chaque opération, alors que les services utilisent le taux courant | Moyenne | Ouvert (contourné pour rester cohérent avec les indicateurs existants) |
+| INC-22 | Base / Analyses | `v_depense_nette` soustrait un remboursement sans convertir s’il est dans une autre devise | Moyenne | Ouvert (aucun remboursement de dépense implémenté) |
 
 ## Détail
 
@@ -203,6 +212,45 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Proposition :** retirer `DEVISE_NON_TENUE` de CPT-05 et l’ajouter à CPT-09.
 - **Statut :** Ouvert
 
+### INC-18 — ANA-01 : aucun champ dédié pour nommer un groupe NATURE ou COMPTE
+
+- **Sources :** `openapi.yaml`, `Analyse.lignes` (« Une ligne par groupe (catégorie, nature, compte, mois) ») et `LigneAnalyse` (`categorie_id`, `categorie`, `periode`).
+- **Constat :** le schéma ne prévoit que `categorie_id`, `categorie` et `periode`. Une ligne groupée par nature ou par compte n’a ni identifiant ni libellé propre : `categorie_id` n’a de sens que pour le groupement CATEGORIE.
+- **Décision de réalisation (L2-AN) :** `categorie` porte le libellé du groupe — nom de la catégorie (CATEGORIE), code de nature (NATURE), nom du compte (COMPTE) ; `categorie_id` reste `null` hors CATEGORIE ; `periode` (AAAA-MM) n’est rempli que pour MOIS. L’interface traduit les codes de nature.
+- **Proposition :** ajouter `groupe` et `groupe_id` (ou un `libelle` générique) à `LigneAnalyse` à la prochaine révision du contrat.
+- **Statut :** Résolu dans le code ; à reporter dans le contrat
+
+### INC-19 — ANA-01 : le pourcentage n’existe pas dans `LigneAnalyse`
+
+- **Sources :** exigences V2.4, EF-AN-001 (« calculer le montant **et le pourcentage** dépensés dans chaque catégorie ») ; `openapi.yaml`, ANA-01 et `LigneAnalyse`.
+- **Constat :** la réponse ne contient aucun champ de pourcentage. Le pourcentage ne peut donc pas être fourni par le serveur sans modifier le contrat.
+- **Décision de réalisation (L2-AN) :** l’interface calcule un simple ratio d’affichage entre deux montants déjà fournis par le serveur (`depenses`/`montant` de la ligne et `total`), dans la même devise de référence. Aucun montant financier, aucune conversion et aucun arrondi monétaire ne sont faits côté interface ; le ratio vaut `null` si le total est `null`.
+- **Proposition :** ajouter `pourcentage` (texte décimal) à `LigneAnalyse`, ou acter explicitement que cet indicateur est dérivé par l’interface.
+- **Statut :** Ouvert (contourné dans l’interface)
+
+### INC-20 — ANA-01 : « plus forte hausse » suppose une comparaison de périodes
+
+- **Sources :** exigences V2.4, EF-AN-003 (« classer les catégories selon les montants dépensés et identifier la plus forte hausse ») ; `openapi.yaml`, ANA-01 (une seule période) et ANA-03 (comparaison de deux périodes, lot 3).
+- **Constat :** ANA-01 ne reçoit qu’une période : elle peut classer les catégories par montant, mais pas calculer une hausse par rapport à une période de référence.
+- **Décision de réalisation (L2-AN) :** ANA-01 fournit le classement par montant décroissant (EF-AN-001, EF-AN-002, RB-AN-003). La « plus forte hausse » est portée par ANA-03 au lot 3, avec deux périodes.
+- **Statut :** Décidé
+
+### INC-21 — §12.11 : conversion des totaux de période au taux de chaque opération
+
+- **Sources :** règles métier V1.3, §12.11 (« Les totaux d’une période (revenus, dépenses) sont la somme des montants de chaque opération convertis au taux appliqué à cette opération ») ; EF-FX-010 (une modification du taux courant ne recalcule pas les opérations passées) ; `schema.sql` (`operation` ne stocke pas de taux, `taux_change.fixe_le` historise les fixations) ; TDB-01 et ANA-01.
+- **Constat :** pour une dépense ou un revenu en devise non de référence, aucun taux n’est attaché à l’opération. Les services `tableau` et `analyses` convertissent les agrégats au taux courant (`taux_change` le plus récent), ce qui peut faire varier un total de période après une modification du taux.
+- **Décision de réalisation (L2-AN) :** ANA-01 suit le comportement déjà en place pour TDB-01, afin que deux indicateurs de la même période restent cohérents entre eux. Aucun champ du contrat ANA-01 ne permet d’exposer le taux utilisé.
+- **Proposition :** trancher globalement — soit lire le taux historisé à la date de chaque opération, soit stocker le taux appliqué sur l’opération — puis aligner TDB-01, ANA-01 et ANA-03, et exposer le taux utilisé lorsque §12.11 l’exige.
+- **Statut :** Ouvert (contourné pour rester cohérent avec les indicateurs existants)
+
+### INC-22 — `v_depense_nette` ne convertit pas un remboursement d’une autre devise
+
+- **Sources :** `schema.sql`, vue `v_depense_nette` (`o.montant_mineur - SUM(ro.montant_mineur)`) ; `openapi.yaml`, OPE-07 (le remboursement porte sa propre `devise`) ; EF-FX-009 et §12.11 (les devises ne s’additionnent jamais directement).
+- **Constat :** la vue soustrait des unités mineures de deux opérations sans vérifier leur devise. Un remboursement en CDF sur une dépense en USD produirait un net faux. ANA-01 utilise cette vue pour son mode `net=true` par défaut.
+- **Décision de réalisation (L2-AN) :** la vue existante est utilisée telle quelle ; aucun remboursement de dépense n’est encore implémenté, donc le défaut est latent. ANA-01 n’ajoute aucune conversion implicite.
+- **Proposition :** avant OPE-07, convertir chaque remboursement au taux qui lui est appliqué vers la devise de la dépense, ou exposer le net par devise ; puis couvrir le cas par un test.
+- **Statut :** Ouvert (aucun remboursement de dépense implémenté)
+
 ## Historique du registre
 
 | Date | Modification |
@@ -211,3 +259,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 05/12/2026 | Décisions sur INC-01 à INC-08 ; INC-01 corrigé ; ajout et correction de INC-09 à INC-11 ; ajout de INC-12 |
 | 05/12/2026 | Revérification du contrat d’API V1.1 : codes d’erreur cohérents ; ajout de INC-13 |
 | 05/12/2026 | Module Comptes et devises : ajout de INC-14 à INC-17 |
+| 08/12/2026 | Module Analyses (L2-AN) : ajout de INC-18 à INC-22 ; synthèse complétée avec INC-14 à INC-17 |

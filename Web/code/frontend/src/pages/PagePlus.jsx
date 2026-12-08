@@ -15,6 +15,7 @@ export default function PagePlus() {
         <li><Link to="/dettes">Dettes et créances</Link></li>
         <li><Link to="/budgets">Budgets</Link></li>
         <li><Link to="/alertes">Alertes</Link></li>
+        <li><Link to="/analyses">Analyses</Link></li>
         <li><Link to="/parametres">Paramètres</Link></li>
       </ul>
       <BoutonDeconnexion className="bouton bouton--secondaire" />

@@ -20,6 +20,7 @@ import PageEpargne from './pages/epargne/PageEpargne.jsx'
 import PageDettes from './pages/dettes/PageDettes.jsx'
 import PageBudgets from './pages/budgets/PageBudgets.jsx'
 import PageAlertes from './pages/alertes/PageAlertes.jsx'
+import PageAnalyses from './pages/analyses/PageAnalyses.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -40,6 +41,7 @@ export function Routage() {
         <Route path="dettes" element={<PageDettes />} />
         <Route path="budgets" element={<PageBudgets />} />
         <Route path="alertes" element={<PageAlertes />} />
+        <Route path="analyses" element={<PageAnalyses />} />
         <Route path="parametres" element={<PageParametres />} />
         <Route path="plus" element={<PagePlus />} />
         <Route path="*" element={<Navigate to="/" replace />} />

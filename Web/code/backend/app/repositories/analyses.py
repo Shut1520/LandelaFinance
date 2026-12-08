@@ -1,0 +1,107 @@
+"""Agrégats de l'analyse des dépenses (ANA-01)."""
+from __future__ import annotations
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+MONTANT = "CASE WHEN :net THEN vdn.net_mineur ELSE vdn.brut_mineur END"
+
+
+class AnalysesRepository:
+    def __init__(self, session: Session) -> None:
+        self.s = session
+
+    def par_categorie(self, debut: str, fin: str, net: bool) -> list[dict]:
+        return [dict(r) for r in self.s.execute(text(
+            "SELECT d.categorie_id AS cle, c.nom AS libelle, o.devise_code, "
+            f"SUM({MONTANT}) AS montant_mineur "
+            "FROM operation o JOIN depense d ON d.operation_id=o.id "
+            "JOIN categorie c ON c.id=d.categorie_id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
+            "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
+            "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
+            "GROUP BY d.categorie_id, c.nom, o.devise_code"
+        ), {"debut": debut, "fin": fin, "net": net}).mappings()]
+
+    def par_nature(self, debut: str, fin: str, net: bool) -> list[dict]:
+        return [dict(r) for r in self.s.execute(text(
+            "SELECT d.nature AS cle, d.nature AS libelle, o.devise_code, "
+            f"SUM({MONTANT}) AS montant_mineur "
+            "FROM operation o JOIN depense d ON d.operation_id=o.id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
+            "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
+            "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
+            "GROUP BY d.nature, o.devise_code"
+        ), {"debut": debut, "fin": fin, "net": net}).mappings()]
+
+    def par_mois(self, debut: str, fin: str, net: bool) -> list[dict]:
+        return [dict(r) for r in self.s.execute(text(
+            "SELECT substr(o.date_operation,1,7) AS cle, NULL AS libelle, o.devise_code, "
+            f"SUM({MONTANT}) AS montant_mineur "
+            "FROM operation o JOIN depense d ON d.operation_id=o.id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
+            "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
+            "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
+            "GROUP BY cle, o.devise_code"
+        ), {"debut": debut, "fin": fin, "net": net}).mappings()]
+
+    def par_compte(self, debut: str, fin: str, net: bool) -> list[dict]:
+        """Dépenses par compte payeur.
+
+        Une dépense peut être répartie entre plusieurs sources (donc plusieurs comptes).
+        Le net d'une dépense remboursée est réparti au prorata de ses allocations, avec
+        la méthode du plus fort reste pour ne perdre aucune unité mineure.
+        """
+        lignes = [dict(r) for r in self.s.execute(text(
+            "SELECT p.depense_id, sf.compte_id AS cle, c.nom AS libelle, "
+            "o.devise_code, a.montant_depense_mineur AS montant_mineur, "
+            "vdn.brut_mineur, vdn.net_mineur "
+            "FROM allocation a "
+            "JOIN paiement p ON p.id=a.paiement_id "
+            "JOIN depense d ON d.operation_id=p.depense_id "
+            "JOIN operation o ON o.id=d.operation_id "
+            "JOIN source_financement sf ON sf.id=a.source_id "
+            "JOIN compte c ON c.id=sf.compte_id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
+            "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
+            "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
+            "ORDER BY p.depense_id, a.id"
+        ), {"debut": debut, "fin": fin}).mappings()]
+        par_depense: dict[int, list[dict]] = {}
+        for ligne in lignes:
+            par_depense.setdefault(int(ligne["depense_id"]), []).append(ligne)
+        agregat: dict[tuple, int] = {}
+        for allocations in par_depense.values():
+            parts_exactes = [int(a["montant_mineur"]) for a in allocations]
+            if net:
+                net_mineur = int(allocations[0]["net_mineur"])
+                parts = self._repartir(net_mineur, parts_exactes)
+            else:
+                parts = parts_exactes
+            for allocation, part in zip(allocations, parts):
+                cle = (int(allocation["cle"]), allocation["libelle"], allocation["devise_code"])
+                agregat[cle] = agregat.get(cle, 0) + part
+        return [
+            {"cle": cle[0], "libelle": cle[1], "devise_code": cle[2], "montant_mineur": montant}
+            for cle, montant in agregat.items()
+        ]
+
+    @staticmethod
+    def _repartir(total: int, montants: list[int]) -> list[int]:
+        """Répartit `total` au prorata de `montants`, au plus fort reste."""
+        if total < 0:
+            return [-part for part in AnalysesRepository._repartir(-total, montants)]
+        base = sum(montants)
+        if base <= 0:
+            return [0 for _ in montants]
+        parts = [montant * total // base for montant in montants]
+        reste = total - sum(parts)
+        if reste > 0:
+            ordre = sorted(
+                range(len(montants)),
+                key=lambda i: (montants[i] * total) % base,
+                reverse=True,
+            )
+            for i in ordre[:reste]:
+                parts[i] += 1
+        return parts

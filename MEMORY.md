@@ -29,6 +29,7 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Dettes et créances (lot 2) validées : TIE-01 à TIE-03 et ENG-01 à ENG-08 implémentés côté backend et frontend. Les dettes sont des entrées hors revenu avec source DETTE ; les créances sont des sorties hors dépense ; les remboursements sont spécialisés, soldent automatiquement les engagements et peuvent produire un excédent à qualifier. Tests backend/frontend, lint, build et OpenAPI YAML validés. Commit `37cedbc`. Maquettes dédiées à dessiner/valider.
 - Budgets (lot 2) validés : BUD-01 à BUD-06 implémentés côté backend et frontend. Budgets globaux ou par catégorie, périodes/devises, seuil d’alerte, suivi des dépenses actives, historique des versions et clôture en fin de période. Les dépassements restent informatifs et ne bloquent pas les dépenses. Tests backend/frontend, lint, build et OpenAPI YAML validés. Maquettes dédiées à dessiner/valider.
 - Alertes et paramètres (lot 2) validés : ALE-01 à ALE-03 et paramètres associés implémentés. Évaluation des seuils et dépassements budgétaires, niveaux gradués, historique d’évolution, résolution automatique et centre d’alertes responsive. Les notifications externes restent hors MVP. Tests backend/frontend, lint, build et OpenAPI YAML validés. Commit `6dd785c`.
+- Analyses (lot 2) validées : ANA-01 (`GET /api/v1/analyses/depenses`) implémenté côté backend et frontend. Groupement par catégorie, nature, compte ou mois ; dépenses nettes des remboursements par défaut ; classement décroissant ; conversion dans la devise de référence et `null` explicite si le taux manque. Page React responsive avec période, groupement, bascule net, total, ventilation et pourcentages d’affichage. Tests backend et frontend, lint, build et OpenAPI YAML validés. Maquette Figma dédiée à dessiner/valider. Écarts INC-18 à INC-22 consignés.
 
 ## Maquette Figma
 
@@ -101,6 +102,7 @@ L’export CSV du lot 4 est une action filtrable selon la période et les critè
 - INC-07 : texte de récupération lisible.
 - INC-12 : fond papier sur le téléphone de l'écran Connexion.
 - INC-14 à INC-17 : décisions de réalisation à reporter ou aligner dans certains contrats/documents.
+- INC-18 à INC-22 : analyses (libellé de groupe, pourcentage dérivé par l’interface, « plus forte hausse » reportée à ANA-03), conversion des totaux de période au taux courant plutôt qu’au taux de chaque opération (§12.11) et conversion des remboursements dans `v_depense_nette`.
 
 ## Décisions prioritaires
 
@@ -129,6 +131,7 @@ L’export CSV du lot 4 est une action filtrable selon la période et les critè
 - Dettes et créances (UC-036 à UC-039) : tiers, dettes, créances, remboursements spécialisés, conversions, excédents et soldage automatique. Commit `37cedbc`.
 - Budgets (UC-040 à UC-043) : budgets globaux ou par catégorie, versions, suivi des dépenses, projection, seuil d’alerte et clôture.
 - Alertes et paramètres (UC-044 à UC-046) : seuil d’alerte, évaluation des budgets, évolution des alertes, résolution automatique et paramètres configurables.
+- Analyses (UC-052) : ANA-01, analyse des dépenses par catégorie, nature, compte ou mois, nette des remboursements, conversion en devise de référence et page responsive.
 
 ## Règles Git
 
@@ -137,4 +140,4 @@ L’export CSV du lot 4 est une action filtrable selon la période et les critè
 
 ## État actuel
 
-Le lot 1 est terminé. Les modules Épargne, Dettes et créances, Budgets puis Alertes et paramètres sont livrés dans le lot 2. Les maquettes Figma dédiées restent à dessiner/valider. Prochain module : Prévisions et récurrences (lot 3).
+Le lot 1 est terminé. Les modules Épargne, Dettes et créances, Budgets, Alertes et paramètres puis Analyses sont livrés dans le lot 2 ; le lot 2 est donc fonctionnellement complet, même si ses maquettes Figma restent à dessiner. Le paquet L3-TR-UX (Saisie avancée) a commencé : la spécification locale des quatre écrans est dans `Web/Documentations/05_UI_UX/1_WireFrame/L3-TR-UX.md`, mais les wireframes et maquettes Figma restent à produire. Les écarts OPE-05/EF-TR-026, OPE-10/UC-020 et OPE-12/EF-TR-038 sont consignés dans cette spécification ; aucune implémentation backend ou frontend du lot 3 n’a commencé. Après la Saisie avancée, le prochain module prévu est Prévisions et récurrences (L3-PV).

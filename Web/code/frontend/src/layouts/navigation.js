@@ -6,10 +6,11 @@ export const NAVIGATION_LOT1 = [
   { chemin: '/comptes', libelle: 'Comptes' },
   { chemin: '/taux-de-change', libelle: 'Taux de change' },
   { chemin: '/categories', libelle: 'Catégories' },
+  { chemin: '/epargne', libelle: 'Épargne' },
   { chemin: '/parametres', libelle: 'Paramètres' },
 ]
 
-export const PROCHAINEMENT = ['Budgets', 'Épargne', 'Dettes', 'Prévisions', 'Analyses', 'Sauvegardes']
+export const PROCHAINEMENT = ['Budgets', 'Dettes', 'Prévisions', 'Analyses', 'Sauvegardes']
 
 export const BARRE_MOBILE = [
   { chemin: '/', libelle: 'Accueil', fin: true },

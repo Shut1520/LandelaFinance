@@ -94,6 +94,75 @@ def test_depense_et_transfert(connecte: TestClient) -> None:
     assert transfert.status_code == 201, transfert.text
     mouvements = transfert.json()["mouvements"]
     assert {m["montant"]["montant"] for m in mouvements} == {"-20.00", "20.00"}
+    sources_destination = connecte.get(f"/api/v1/comptes/{destination['id']}/sources").json()
+    assert any(s["description"] == "Transfert reçu" and s["total"]["montant"] == "20.00"
+               for s in sources_destination)
+
+
+def test_depense_peut_repartir_entre_sources_enregistrees(connecte: TestClient) -> None:
+    portefeuille = compte(connecte, "Portefeuille", solde="100.00")
+    salaire = categorie(connecte, "REVENU", "Salaire")
+    depense = categorie(connecte, "DEPENSE", "Alimentation")
+    initiale = connecte.get(f"/api/v1/comptes/{portefeuille['id']}/sources").json()[0]
+    revenu = connecte.post("/api/v1/revenus", json={
+        "compte_id": portefeuille["id"], "montant": "50.00", "devise": "USD",
+        "categorie_id": salaire, "nature": "REGULIER",
+    })
+    assert revenu.status_code == 201
+    source_revenu = next(s for s in connecte.get(
+        f"/api/v1/comptes/{portefeuille['id']}/sources"
+    ).json() if s["nature_source"] == "REVENU")
+
+    refus = connecte.post("/api/v1/depenses", json={
+        "compte_id": portefeuille["id"], "montant": "60.00", "devise": "USD",
+        "categorie_id": depense, "nature": "NECESSAIRE",
+        "sources": [{"source_id": source_revenu["id"], "montant": "60.00"}],
+    })
+    assert refus.status_code == 422 and refus.json()["code"] == "VALIDATION"
+
+    operation = connecte.post("/api/v1/depenses", json={
+        "compte_id": portefeuille["id"], "montant": "120.00", "devise": "USD",
+        "categorie_id": depense, "nature": "NECESSAIRE",
+        "sources": [
+            {"source_id": initiale["id"], "montant": "70.00"},
+            {"source_id": source_revenu["id"], "montant": "50.00"},
+        ],
+    })
+    assert operation.status_code == 201, operation.text
+    allocations = operation.json()["allocations"]
+    assert [(a["source_id"], a["montant_depense"]["montant"]) for a in allocations] == [
+        (initiale["id"], "70.00"), (source_revenu["id"], "50.00"),
+    ]
+
+    sources = connecte.get(f"/api/v1/comptes/{portefeuille['id']}/sources").json()
+    restantes = {s["id"]: s["restant"]["montant"] for s in sources}
+    assert restantes == {initiale["id"]: "30.00", source_revenu["id"]: "0.00"}
+
+
+def test_annulation_libere_la_source_pour_une_nouvelle_depense(connecte: TestClient) -> None:
+    portefeuille = compte(connecte, "Portefeuille", solde="100.00")
+    alimentation = categorie(connecte, "DEPENSE", "Alimentation")
+    source = connecte.get(f"/api/v1/comptes/{portefeuille['id']}/sources").json()[0]
+    depense = connecte.post("/api/v1/depenses", json={
+        "compte_id": portefeuille["id"], "montant": "50.00", "devise": "USD",
+        "categorie_id": alimentation, "nature": "NECESSAIRE",
+    })
+    assert depense.status_code == 201
+    operation_id = depense.json()["operation"]["id"]
+    annulation = connecte.post(f"/api/v1/operations/{operation_id}/annulation", json={
+        "motif": "Erreur de saisie", "confirmation": True,
+    })
+    assert annulation.status_code == 200
+    assert connecte.get(f"/api/v1/comptes/{portefeuille['id']}/sources").json()[0]["restant"] == {
+        "montant": "100.00", "devise": "USD",
+    }
+
+    nouvelle = connecte.post("/api/v1/depenses", json={
+        "compte_id": portefeuille["id"], "montant": "100.00", "devise": "USD",
+        "categorie_id": alimentation, "nature": "NECESSAIRE",
+        "sources": [{"source_id": source["id"], "montant": "100.00"}],
+    })
+    assert nouvelle.status_code == 201, nouvelle.text
 
 
 def test_session_et_devises_invalides(connecte: TestClient) -> None:

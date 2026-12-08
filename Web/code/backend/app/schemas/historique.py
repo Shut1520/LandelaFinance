@@ -29,11 +29,25 @@ class ListeOperations(BaseModel):
     curseur_suivant: str | None = None
 
 
+class PaiementSortie(BaseModel):
+    id: int
+    depense_id: int
+    date_paiement: str
+    montant: Montant
+
+
+class AllocationSortie(BaseModel):
+    paiement_id: int
+    source_id: int
+    montant_depense: Montant
+    montant_compte: Montant
+
+
 class OperationDetail(BaseModel):
     operation: OperationSortie
     mouvements: list[dict] = []
-    paiements: list[dict] = []
-    allocations: list[dict] = []
+    paiements: list[PaiementSortie] = []
+    allocations: list[AllocationSortie] = []
     liens: list[dict] = []
 
 

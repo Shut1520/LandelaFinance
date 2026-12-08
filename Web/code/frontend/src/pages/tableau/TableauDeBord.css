@@ -1,8 +1,8 @@
 .tableau__periode { max-width: 520px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-.tableau__soldes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+.tableau__soldes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
 .tableau__soldes article { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
 .tableau__soldes article > .legende { display: block; margin-bottom: 8px; }
-.tableau__grille { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tableau__grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .tableau__grille section, .tableau__evolution { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; margin-bottom: 16px; }
 .tableau__grille section p { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--trait-pale); padding: 8px 0; }
 .tableau__total { font-weight: 600; }

@@ -1,6 +1,11 @@
 .operations .onglets { margin-bottom: 20px; }
 .operations .formulaire-carte { max-width: 620px; }
 .operations .formulaire-carte .champ { margin-bottom: 14px; }
+.repartition-sources { border: 1px solid var(--trait-pale); margin: 18px 0; padding: 14px; }
+.repartition-sources legend { padding: 0 6px; }
+.repartition-sources__ligne { border-bottom: 1px solid var(--trait-pale); padding: 8px 0; }
+.repartition-sources__ligne:last-child { border-bottom: 0; }
+.repartition-sources__ligne p { margin: 0 0 8px; }
 
 @media (max-width: 720px) {
   .operations .formulaire-carte { max-width: none; }

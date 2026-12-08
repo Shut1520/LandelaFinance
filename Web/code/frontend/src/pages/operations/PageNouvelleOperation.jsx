@@ -1,13 +1,14 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
+import Montant from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
-import { listerComptes, lireDevises } from '../../services/comptes.js'
+import { listerComptes, lireDevises, lireSources } from '../../services/comptes.js'
 import { listerCategories } from '../../services/categories.js'
 import { creerDepense, creerRevenu, creerTransfert, simulerDepense } from '../../services/saisie.js'
-import { messageErreur } from '../../utils/libelles.js'
+import { messageErreur, TYPES_SOURCE_FINANCEMENT } from '../../utils/libelles.js'
 import './Operations.css'
 
 const ONGLET_INITIAL = 'Dépense'
@@ -66,18 +67,32 @@ function FormulaireDepense({ comptes, devises }) {
   const [compteId, setCompteId] = useState('')
   const [devise, setDevise] = useState('')
   const [montant, setMontant] = useState('')
+  const [repartition, setRepartition] = useState({})
   const [categorieId, setCategorieId] = useState('')
   const [nature, setNature] = useState('NECESSAIRE')
   const [description, setDescription] = useState('')
+  const client = useQueryClient()
   const categories = useQuery({ queryKey: ['categories', 'DEPENSE', 'actives'], queryFn: () => listerCategories({ sens: 'DEPENSE', active: true }) })
+  const sources = useQuery({
+    queryKey: ['sources', compteId, devise, true],
+    queryFn: () => lireSources(compteId, { devise, avec_restant_seulement: true }),
+    enabled: Boolean(compteId && devise),
+  })
   const compte = comptes.find((c) => String(c.id) === String(compteId))
   const simulation = useMutation({ mutationFn: () => simulerDepense({ compte_id: Number(compteId), montant, devise }) })
   const creation = useMutation({ mutationFn: () => creerDepense({
-    compte_id: Number(compteId), montant, devise, categorie_id: Number(categorieId), nature, description: description.trim() || undefined,
-  }) })
+    compte_id: Number(compteId), montant, devise, categorie_id: Number(categorieId), nature,
+    description: description.trim() || undefined,
+    ...(Object.entries(repartition).filter(([, valeur]) => valeur.trim()).length > 0
+      ? { sources: Object.entries(repartition)
+        .filter(([, valeur]) => valeur.trim())
+        .map(([source_id, valeur]) => ({ source_id: Number(source_id), montant: valeur })) }
+      : {}),
+  }), onSuccess: () => client.invalidateQueries({ queryKey: ['sources'] }) })
 
   function modifierCompte(id) {
     setCompteId(id)
+    setRepartition({})
     const suivant = comptes.find((c) => String(c.id) === String(id))
     setDevise(suivant?.devises?.[0]?.devise ?? '')
   }
@@ -92,7 +107,7 @@ function FormulaireDepense({ comptes, devises }) {
     <form className="formulaire-carte" onSubmit={soumettre}>
       <h2>Dépense</h2>
       <ListeComptes comptes={comptes} valeur={compteId} onChange={modifierCompte} libelle="Compte" />
-      <ListeDevises devises={devises} compte={compte} valeur={devise} onChange={setDevise} />
+      <ListeDevises devises={devises} compte={compte} valeur={devise} onChange={(code) => { setDevise(code); setRepartition({}) }} />
       <Champ libelle="Montant" obligatoire><input value={montant} inputMode="decimal" onChange={(e) => setMontant(e.target.value)} /></Champ>
       <Champ libelle="Description"><input value={description} onChange={(e) => setDescription(e.target.value)} /></Champ>
       <Champ libelle="Catégorie" obligatoire>
@@ -107,6 +122,31 @@ function FormulaireDepense({ comptes, devises }) {
         </select>
       </Champ>
       <EtatRequete requete={categories} chargement="Chargement des catégories…" />
+      {compteId && devise && (
+        <fieldset className="repartition-sources">
+          <legend>Sources de financement (facultatif)</legend>
+          <p className="legende">Laissez ces champs vides pour affecter automatiquement le solde disponible.</p>
+          <EtatRequete requete={sources} chargement="Chargement des sources…" />
+          {sources.data?.length === 0 && (
+            <p className="legende">Aucune source détaillée : le solde disponible sera utilisé automatiquement.</p>
+          )}
+          {sources.data?.map((source) => {
+            const libelle = source.description || TYPES_SOURCE_FINANCEMENT[source.nature_source]
+            return (
+              <div className="repartition-sources__ligne" key={source.id}>
+                <p>{libelle} <span className="legende">— disponible : <Montant {...source.restant} /></span></p>
+                <Champ libelle={`Montant affecté à ${libelle}`}>
+                  <input
+                    value={repartition[source.id] ?? ''}
+                    inputMode="decimal"
+                    onChange={(e) => setRepartition((actuel) => ({ ...actuel, [source.id]: e.target.value }))}
+                  />
+                </Champ>
+              </div>
+            )
+          })}
+        </fieldset>
+      )}
       {simulation.data && <p className={simulation.data.suffisant ? 'legende' : 'champ__erreur'} role="status">{simulation.data.suffisant ? 'Fonds suffisants.' : 'Fonds insuffisants.'}</p>}
       {simulation.isError && <p className="champ__erreur" role="alert">{messageErreur(simulation.error)}</p>}
       {creation.isSuccess && <p className="legende" role="status">Dépense enregistrée.</p>}

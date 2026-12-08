@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import MIGRATIONS_DIR, SCHEMA_PATH
 
 VERSION_SCHEMA_INITIAL = 1
+VERSION_SCHEMA_COURANTE = 3
 BUSY_TIMEOUT_MS = 5000
 _OPTION_DEBUT = "fintrack_debut"
 _MIGRATION_RE = re.compile(r"^(\d{3})_.+\.sql$")

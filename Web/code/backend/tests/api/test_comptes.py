@@ -153,6 +153,27 @@ def test_ajouter_une_devise(connecte: TestClient) -> None:
     assert connecte.post(f"{URL}/999/devises", json={"devise": "CDF"}).json()["code"] == "NON_TROUVE"
 
 
+def test_lister_sources_de_financement(connecte: TestClient) -> None:
+    compte = creer(connecte, devises=[
+        {"devise": "USD", "solde_initial": "100.50"},
+        {"devise": "CDF", "solde_initial": "2000"},
+    ])
+    sources = connecte.get(f"{URL}/{compte['id']}/sources", params={"devise": "USD"}).json()
+    assert sources == [{
+        "id": sources[0]["id"],
+        "compte_id": compte["id"],
+        "nature_source": "AUTRE",
+        "description": "Solde initial",
+        "total": {"montant": "100.50", "devise": "USD"},
+        "restant": {"montant": "100.50", "devise": "USD"},
+    }]
+    assert connecte.get(f"{URL}/{compte['id']}/sources", params={
+        "devise": "CDF", "avec_restant_seulement": "true",
+    }).json()[0]["restant"] == {"montant": "2000", "devise": "CDF"}
+    assert connecte.get(f"{URL}/{compte['id']}/sources", params={"devise": "EUR"}).status_code == 422
+    assert connecte.get(f"{URL}/999/sources").json()["code"] == "NON_TROUVE"
+
+
 # ---------- désactivation, réactivation, épargne (CA-CO-04, CA-CO-06) ----------
 def test_desactiver_puis_reactiver(connecte: TestClient, app: FastAPI) -> None:
     compte = creer(connecte)

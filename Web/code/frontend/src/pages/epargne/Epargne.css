@@ -1,0 +1,49 @@
+.epargne > section { margin: 24px 0; }
+.epargne__synthese { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.epargne__synthese section, .epargne__objectif {
+  background: var(--feuille);
+  border: 1px solid var(--trait-pale);
+  padding: 20px;
+}
+.epargne__synthese h2, .epargne__objectif h3 { margin-top: 0; }
+.epargne__montant { display: flex; justify-content: space-between; gap: 16px; }
+.epargne__formulaire {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  background: var(--feuille);
+  border: 1px solid var(--trait-pale);
+  padding: 20px;
+  max-width: 760px;
+}
+.epargne__formulaire > button, .epargne__formulaire > [role="alert"], .epargne__formulaire > [role="status"] { grid-column: 1 / -1; }
+.epargne__entete-liste { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+.epargne__entete-liste .champ { min-width: 190px; }
+.epargne__objectifs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.epargne__objectif header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.epargne__objectif header p { text-align: right; }
+.epargne__statut { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.epargne__statut--en_cours { background: var(--surligneur); }
+.epargne__statut--atteint { background: #e8f4eb; }
+.epargne__statut--abandonne { background: #fcebea; }
+.epargne__objectif progress { width: 100%; accent-color: var(--encre-bleue); }
+.epargne__actions { display: flex; flex-wrap: wrap; align-items: start; gap: 10px; margin: 16px 0; }
+.epargne__action { flex: 1 1 180px; border: 1px solid var(--trait-pale); padding: 10px; }
+.epargne__action summary, .epargne__historique summary { cursor: pointer; font-weight: 600; }
+.epargne__action form { margin-top: 12px; }
+.epargne__action .champ { margin-bottom: 12px; }
+.epargne__historique { border-top: 1px solid var(--trait-pale); padding-top: 12px; }
+.epargne__historique ul { padding-left: 20px; }
+
+@media (max-width: 900px) {
+  .epargne__synthese { grid-template-columns: 1fr 1fr; }
+  .epargne__objectifs { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .epargne__synthese, .epargne__formulaire { grid-template-columns: 1fr; }
+  .epargne__entete-liste { align-items: stretch; flex-direction: column; }
+  .epargne__entete-liste .champ { min-width: auto; }
+  .epargne__objectif header { flex-direction: column; }
+  .epargne__objectif header p { text-align: left; }
+}

@@ -9,6 +9,12 @@ import { CLES_TABLEAU, lireEvolution, lireRepartition, lireTableau } from '../..
 import { parametresPeriode } from '../../utils/periodes.js'
 import './TableauDeBord.css'
 
+function MontantOuIndisponible({ montant }) {
+  return montant
+    ? <Montant {...montant} />
+    : <span className="legende">Taux manquant</span>
+}
+
 export default function PageTableauDeBord() {
   useTitrePage('Tableau de bord')
   const [periode, setPeriode] = useState({ periode: '', debut: '', fin: '' })
@@ -47,18 +53,33 @@ export default function PageTableauDeBord() {
       <EtatRequete requete={synthese} chargement="Chargement du tableau de bord…" />
       {synthese.data && (
         <>
+          {[
+            synthese.data.revenus,
+            synthese.data.depenses_nettes,
+            synthese.data.solde_periode,
+            synthese.data.epargne,
+            synthese.data.patrimoine.total_reference,
+          ].some((montant) => montant === null) && (
+            <p className="legende" role="status">
+              Certains totaux sont indisponibles : un taux de change USD/CDF est requis.
+            </p>
+          )}
           <div className="tableau__soldes" aria-label="Synthèse financière">
             <article>
               <span className="legende">Revenus</span>
-              <Montant {...synthese.data.revenus} />
+              <MontantOuIndisponible montant={synthese.data.revenus} />
             </article>
             <article>
               <span className="legende">Dépenses nettes</span>
-              <Montant {...synthese.data.depenses_nettes} />
+              <MontantOuIndisponible montant={synthese.data.depenses_nettes} />
             </article>
             <article>
               <span className="legende">Solde de la période</span>
-              <Montant {...synthese.data.solde_periode} />
+              <MontantOuIndisponible montant={synthese.data.solde_periode} />
+            </article>
+            <article>
+              <span className="legende">Épargne nette de la période</span>
+              <MontantOuIndisponible montant={synthese.data.epargne} />
             </article>
           </div>
 
@@ -71,6 +92,28 @@ export default function PageTableauDeBord() {
               {synthese.data.patrimoine.total_reference && (
                 <p className="tableau__total"><span>Total</span><Montant {...synthese.data.patrimoine.total_reference} /></p>
               )}
+            </section>
+
+            <section aria-labelledby="titre-soldes-actuels">
+              <h2 id="titre-soldes-actuels">Soldes actuels</h2>
+              <h3>Fonds disponibles</h3>
+              {synthese.data.fonds_disponibles.length === 0 && (
+                <p className="legende">Aucun fonds disponible.</p>
+              )}
+              {synthese.data.fonds_disponibles.map((montant) => (
+                <p key={`disponible-${montant.devise}`}>
+                  <span>{montant.devise}</span><Montant {...montant} />
+                </p>
+              ))}
+              <h3>Épargne actuelle</h3>
+              {synthese.data.soldes_epargne.length === 0 && (
+                <p className="legende">Aucune épargne enregistrée.</p>
+              )}
+              {synthese.data.soldes_epargne.map((montant) => (
+                <p key={`epargne-${montant.devise}`}>
+                  <span>{montant.devise}</span><Montant {...montant} />
+                </p>
+              ))}
             </section>
 
             <section aria-labelledby="titre-repartition">
@@ -92,8 +135,8 @@ export default function PageTableauDeBord() {
             {evolution.data?.lignes.map((ligne) => (
               <div className="tableau__evolution-ligne" key={ligne.periode}>
                 <span>{ligne.periode}</span>
-                <span>Revenus <Montant {...ligne.revenus} /></span>
-                <span>Dépenses <Montant {...ligne.depenses} /></span>
+                <span>Revenus <MontantOuIndisponible montant={ligne.revenus} /></span>
+                <span>Dépenses <MontantOuIndisponible montant={ligne.depenses} /></span>
               </div>
             ))}
           </section>

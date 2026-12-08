@@ -6,6 +6,7 @@ export const CLES = {
   liste: (filtre) => ['comptes', 'liste', filtre],
   compte: (id) => ['comptes', 'detail', id],
   mouvements: (id, filtres) => ['comptes', 'mouvements', id, filtres],
+  sources: (id, filtres) => ['sources', id, filtres],
   patrimoine: ['comptes', 'patrimoine'],
   devises: ['devises'],
 }
@@ -21,6 +22,8 @@ export const creerCompte = (corps, cleIdempotence) =>
 export const modifierCompte = (id, corps) => appelerApi(`/comptes/${id}`, { methode: 'PATCH', corps })
 export const ajouterDevise = (id, corps, cleIdempotence) =>
   appelerApi(`/comptes/${id}/devises`, { methode: 'POST', corps, idempotent: true, cleIdempotence })
+export const lireSources = (id, { devise, avec_restant_seulement = false } = {}) =>
+  appelerApi(`/comptes/${id}/sources`, { parametres: { devise, avec_restant_seulement } })
 export const desactiverCompte = (id, motif) =>
   appelerApi(`/comptes/${id}/desactivation`, { methode: 'POST', corps: motif ? { motif } : {} })
 export const reactiverCompte = (id) => appelerApi(`/comptes/${id}/reactivation`, { methode: 'POST' })

@@ -50,6 +50,15 @@ class CompteDeviseSortie(BaseModel):
     solde_initial: Montant
 
 
+class SourceFinancementSortie(BaseModel):
+    id: int
+    compte_id: int
+    nature_source: Literal["REVENU", "EPARGNE", "DETTE", "DON", "AUTRE"]
+    description: str | None = None
+    total: Montant
+    restant: Montant
+
+
 class CompteSortie(BaseModel):
     id: int
     nom: str

@@ -15,6 +15,12 @@ class TableauRepository:
             "FROM v_patrimoine_devise GROUP BY devise_code ORDER BY devise_code"
         )).mappings()]
 
+    def soldes_par_type(self) -> list[dict]:
+        return [dict(r) for r in self.s.execute(text(
+            "SELECT devise_code, disponible_mineur, epargne_mineur "
+            "FROM v_patrimoine_devise ORDER BY devise_code"
+        )).mappings()]
+
     def revenus(self, debut: str, fin: str) -> list[tuple[str, int]]:
         return [(r.devise_code, int(r.total)) for r in self.s.execute(text(
             "SELECT o.devise_code, SUM(o.montant_mineur) AS total "

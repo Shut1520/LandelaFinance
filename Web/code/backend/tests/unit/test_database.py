@@ -5,11 +5,12 @@ import sqlite3
 import pytest
 from sqlalchemy import text
 
-from app.core.database import VERSION_SCHEMA_INITIAL, Database
+from app.core.config import SCHEMA_PATH
+from app.core.database import VERSION_SCHEMA_COURANTE, VERSION_SCHEMA_INITIAL, Database
 
 
 def test_initialisation_depuis_schema(db: Database) -> None:
-    assert db.version_schema() == VERSION_SCHEMA_INITIAL
+    assert db.version_schema() == VERSION_SCHEMA_COURANTE
     with db.lecture() as s:
         tables = s.execute(text("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")).scalar_one()
         triggers = s.execute(text("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'")).scalar_one()
@@ -22,7 +23,7 @@ def test_initialisation_depuis_schema(db: Database) -> None:
 
 
 def test_initialisation_idempotente(db: Database) -> None:
-    assert db.initialiser() == VERSION_SCHEMA_INITIAL
+    assert db.initialiser() == VERSION_SCHEMA_COURANTE
     with db.lecture() as s:
         assert s.execute(text("SELECT COUNT(*) FROM devise")).scalar_one() == 2
 
@@ -33,6 +34,37 @@ def test_refus_base_sans_version(tmp_path) -> None:
     base = Database(chemin)
     with pytest.raises(RuntimeError):
         base.initialiser()
+    base.fermer()
+
+
+def test_migration_cree_une_source_pour_le_solde_deja_present(tmp_path) -> None:
+    chemin = tmp_path / "legacy.db"
+    connexion = sqlite3.connect(chemin)
+    connexion.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    compte_id = connexion.execute(
+        "INSERT INTO compte (nom, type_compte) VALUES ('Ancien compte', 'ESPECES')"
+    ).lastrowid
+    connexion.execute(
+        "INSERT INTO compte_devise (compte_id, devise_code, solde_initial_mineur) VALUES (?, 'USD', 10000)",
+        (compte_id,),
+    )
+    connexion.execute(
+        "INSERT INTO source_financement (compte_id, nature_source, montant_total_mineur, devise_code, description) "
+        "VALUES (?, 'REVENU', 2000, 'USD', 'Revenu existant')",
+        (compte_id,),
+    )
+    connexion.execute("PRAGMA user_version = 1")
+    connexion.commit()
+    connexion.close()
+
+    base = Database(chemin)
+    assert base.initialiser() == VERSION_SCHEMA_COURANTE
+    with base.lecture() as session:
+        sources = session.execute(
+            text("SELECT description, montant_total_mineur FROM source_financement WHERE compte_id = :id ORDER BY id"),
+            {"id": compte_id},
+        ).all()
+    assert sources == [("Revenu existant", 2000), ("Solde disponible", 8000)]
     base.fermer()
 
 

@@ -67,6 +67,7 @@ class OperationSortie(BaseModel):
     montant: Montant
     statut: str = "ACTIVE"
     categorie: dict | None = None
+    compte_id: int | None = None
     nature: str | None = None
     cree_le: str
 

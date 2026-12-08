@@ -16,6 +16,7 @@ from app.core.pagination import decoder_curseur, encoder_curseur, page, verifier
 from app.repositories.parametres import DeviseRepository, ParametreRepository
 from app.repositories.historique import HistoriqueRepository
 from app.repositories.historique_operations import HistoriqueOperationsRepository
+from app.repositories.sources import SourceFinancementRepository
 from app.schemas.historique import (
     ActionRefuseeSortie, AnnulationEntree, Dependances, EvenementSortie,
     ListeActionsRefusees, ListeEvenements, ListeOperations,
@@ -81,13 +82,13 @@ class ServiceHistoriqueOperations:
             })
         paiements = [dict(r) for r in s.execute(text(
             "SELECT id, depense_id, date_paiement, montant_mineur "
-            "FROM paiement WHERE depense_id=:id"
+            "FROM paiement WHERE depense_id=:id ORDER BY id"
         ), {"id": operation_id}).mappings()]
         allocations = [dict(r) for r in s.execute(text(
             "SELECT a.id,a.paiement_id,a.source_id,a.montant_depense_mineur,"
             "a.montant_compte_mineur,a.devise_compte "
             "FROM allocation a JOIN paiement p ON p.id=a.paiement_id "
-            "WHERE p.depense_id=:id"
+            "WHERE p.depense_id=:id ORDER BY a.id"
         ), {"id": operation_id}).mappings()]
         return OperationDetail(
             operation=self._sortie_operation(s, ligne),
@@ -97,7 +98,18 @@ class ServiceHistoriqueOperations:
                         "montant": {"montant": ecrire_montant(p["montant_mineur"], devise_map[ligne["devise_code"]].decimales),
                                     "devise": ligne["devise_code"]}}
                        for p in paiements],
-            allocations=allocations,
+            allocations=[{
+                "paiement_id": a["paiement_id"],
+                "source_id": a["source_id"],
+                "montant_depense": {
+                    "montant": ecrire_montant(a["montant_depense_mineur"], devise_map[ligne["devise_code"]].decimales),
+                    "devise": ligne["devise_code"],
+                },
+                "montant_compte": {
+                    "montant": ecrire_montant(a["montant_compte_mineur"], devise_map[a["devise_compte"]].decimales),
+                    "devise": a["devise_compte"],
+                },
+            } for a in allocations],
         )
 
     def lister(self, *, periode: str | None, debut: date | None, fin: date | None,
@@ -231,7 +243,8 @@ class ServiceHistoriqueOperations:
         if not motif:
             raise ErreurMetier("MOTIF_REQUIS", "Indiquez le motif de réaffectation.", {"champ": "motif"})
         with self.db.ecriture() as s:
-            ligne = HistoriqueOperationsRepository(s).lire(operation_id)
+            depot = HistoriqueOperationsRepository(s)
+            ligne = depot.lire(operation_id)
             if ligne is None:
                 raise non_trouve("Opération", operation_id)
             if ligne["type_operation"] != "DEPENSE":
@@ -239,42 +252,91 @@ class ServiceHistoriqueOperations:
             if ligne["statut"] == "ANNULEE":
                 raise ErreurMetier("OPERATION_ANNULEE", "Une dépense annulée ne peut pas être réaffectée.")
 
-            paiements = [r[0] for r in s.execute(text(
-                "SELECT id FROM paiement WHERE depense_id=:id"
-            ), {"id": operation_id}).all()]
+            paiements = s.execute(text(
+                "SELECT id, montant_mineur FROM paiement WHERE depense_id=:id ORDER BY id"
+            ), {"id": operation_id}).mappings().all()
             if not paiements:
                 raise ErreurMetier("ETAT_INVALIDE", "Cette dépense n'a aucun paiement à réaffecter.")
             devise = DeviseRepository(s).toutes()[ligne["devise_code"]]
-            total = sum(lire_montant(a.montant, devise.decimales, "allocations.montant") for a in entree.allocations)
-            if total != ligne["montant_mineur"]:
-                raise validation("La somme des allocations doit égaler le montant de la dépense.", "allocations")
-
-            allocations_existantes = [r[0] for r in s.execute(text(
-                "SELECT a.id FROM allocation a JOIN paiement p ON p.id=a.paiement_id "
+            mouvements = depot.mouvements(operation_id)
+            if not mouvements:
+                raise ErreurMetier("ETAT_INVALIDE", "Cette dépense n'a aucun mouvement de compte.")
+            compte_id = mouvements[0]["compte_id"]
+            allocations_existantes = [dict(r) for r in s.execute(text(
+                "SELECT a.id, a.paiement_id, a.source_id, a.montant_depense_mineur, "
+                "a.montant_compte_mineur, a.devise_compte "
+                "FROM allocation a JOIN paiement p ON p.id=a.paiement_id "
                 "WHERE p.depense_id=:id ORDER BY a.id"
-            ), {"id": operation_id}).all()]
+            ), {"id": operation_id}).mappings()]
             if len(allocations_existantes) != len(entree.allocations):
                 raise validation("Le nombre d'allocations doit correspondre à la répartition actuelle.", "allocations")
-            for allocation, allocation_id in zip(entree.allocations, allocations_existantes):
-                paiement = s.execute(text(
-                    "SELECT id FROM paiement WHERE id=:id AND depense_id=:depense"
-                ), {"id": allocation.paiement_id, "depense": operation_id}).first()
-                if paiement is None:
-                    raise validation("Le paiement ne appartient pas à cette dépense.", "allocations")
-                source = s.execute(text(
-                    "SELECT devise_code FROM source_financement WHERE id=:id"
-                ), {"id": allocation.source_id}).first()
+
+            paiements_par_id = {int(p["id"]): int(p["montant_mineur"]) for p in paiements}
+            total_par_paiement: dict[int, int] = {}
+            montant_par_source: dict[int, int] = {}
+            sources = SourceFinancementRepository(s)
+            for allocation in entree.allocations:
+                if allocation.paiement_id not in paiements_par_id:
+                    raise validation("Le paiement ne fait pas partie de cette dépense.", "allocations")
+                source = sources.lire(allocation.source_id)
                 if source is None:
                     raise non_trouve("Source de financement", allocation.source_id)
+                if source["compte_id"] != compte_id or source["devise_code"] != ligne["devise_code"]:
+                    raise validation("La source doit appartenir au compte et à la devise de la dépense.", "allocations")
+                if source["total_mineur"] is None:
+                    raise validation("Cette source n'a pas de montant disponible défini.", "allocations")
                 montant = lire_montant(allocation.montant, devise.decimales, "allocations.montant")
+                total_par_paiement[allocation.paiement_id] = total_par_paiement.get(allocation.paiement_id, 0) + montant
+                montant_par_source[allocation.source_id] = montant_par_source.get(allocation.source_id, 0) + montant
+
+            if any(total_par_paiement.get(paiement_id, 0) != montant
+                   for paiement_id, montant in paiements_par_id.items()):
+                raise validation("La somme des sources doit égaler chaque paiement.", "allocations")
+
+            allocations_actuelles_par_source: dict[int, int] = {}
+            for allocation in allocations_existantes:
+                source_id = int(allocation["source_id"])
+                allocations_actuelles_par_source[source_id] = (
+                    allocations_actuelles_par_source.get(source_id, 0) + int(allocation["montant_compte_mineur"])
+                )
+            restantes = {
+                source.id: source.restant_mineur
+                for source in sources.lister(compte_id, ligne["devise_code"])
+            }
+            for source_id, montant_propose in montant_par_source.items():
+                restant_apres_retrait = restantes.get(source_id, 0)
+                restant_apres_retrait += allocations_actuelles_par_source.get(source_id, 0)
+                if montant_propose > restant_apres_retrait:
+                    raise validation("La nouvelle répartition dépasse le restant disponible de la source.", "allocations")
+
+            anciennes = []
+            nouvelles = []
+            for allocation, allocation_existante in zip(entree.allocations, allocations_existantes):
+                if allocation.paiement_id != allocation_existante["paiement_id"]:
+                    raise validation("Chaque allocation doit conserver son paiement.", "allocations")
+                montant = lire_montant(allocation.montant, devise.decimales, "allocations.montant")
+                ancienne_montant = int(allocation_existante["montant_depense_mineur"])
+                anciennes.append({
+                    "paiement_id": allocation_existante["paiement_id"],
+                    "source_id": allocation_existante["source_id"],
+                    "montant": ecrire_montant(ancienne_montant, devise.decimales),
+                })
+                nouvelles.append({
+                    "paiement_id": allocation.paiement_id,
+                    "source_id": allocation.source_id,
+                    "montant": ecrire_montant(montant, devise.decimales),
+                })
                 s.execute(text(
                     "UPDATE allocation SET paiement_id=:paiement, source_id=:source, "
                     "montant_depense_mineur=:depense, montant_compte_mineur=:compte, "
                     "devise_compte=:devise WHERE id=:allocation_id"
-                ), {"allocation_id": allocation_id, "paiement": allocation.paiement_id, "source": allocation.source_id,
-                    "depense": montant, "compte": montant, "devise": source[0]})
-            HistoriqueRepository(s).journaliser("REAFFECTATION", "depense", operation_id, motif=motif,
-                                                nouvelle={"allocations": len(entree.allocations)})
+                ), {"allocation_id": allocation_existante["id"], "paiement": allocation.paiement_id,
+                    "source": allocation.source_id,
+                    "depense": montant, "compte": montant, "devise": ligne["devise_code"]})
+            HistoriqueRepository(s).journaliser(
+                "REAFFECTATION", "depense", operation_id, motif=motif,
+                ancienne={"allocations": anciennes}, nouvelle={"allocations": nouvelles},
+            )
             return self._detail_session(s, operation_id)
 
     def evenements(self, *, periode: str | None, debut: date | None, fin: date | None,

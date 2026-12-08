@@ -11,6 +11,7 @@ export default function PagePlus() {
       <ul>
         <li><Link to="/taux-de-change">Taux de change</Link></li>
         <li><Link to="/categories">Catégories</Link></li>
+        <li><Link to="/epargne">Épargne</Link></li>
         <li><Link to="/parametres">Paramètres</Link></li>
       </ul>
       <BoutonDeconnexion className="bouton bouton--secondaire" />

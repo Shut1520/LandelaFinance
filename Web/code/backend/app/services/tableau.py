@@ -8,11 +8,12 @@ from app.core import periodes
 from app.core.database import Database
 from app.core.errors import ErreurMetier, validation
 from app.core.money import ecrire_montant
+from app.models.taux import TauxChange
+from app.repositories.epargne import EpargneRepository
 from app.repositories.parametres import DeviseRepository, ParametreRepository
 from app.repositories.tableau import TableauRepository
-from app.services.taux import convertir_montant, taux_non_initialise
-from app.repositories.taux import TauxRepository
-from app.services.taux import vers_sortie
+from app.services.taux import convertir_montant, vers_sortie
+from app.schemas.communs import Montant
 from app.schemas.tableau import Analyse, PatrimoineSortie, PeriodeSortie, TableauDeBord
 
 
@@ -21,14 +22,17 @@ class ServiceTableau:
         self.db = db
         self.horloge = horloge
 
-    def _periode(self, s, periode: str | None, debut: date | None, fin: date | None) -> tuple[str, str, date, date]:
+    def _periode(
+        self, s, periode: str | None, debut: date | None, fin: date | None,
+    ) -> tuple[str, str, str, date, date]:
         parametre = ParametreRepository(s).lire("periode_defaut")
         choisie = periodes.periode_choisie(periode, parametre.valeur if parametre else "MOIS_COURANT", debut, fin)
         premier, dernier = periodes.bornes(choisie, self.horloge().date(), debut, fin)
         return choisie, premier.isoformat(), dernier.isoformat(), premier, dernier
 
-    def _montant_reference(self, s, mineurs: dict[str, int], reference: str) -> tuple[object, object | None]:
-        from app.schemas.communs import Montant
+    def _montant_reference(
+        self, s, mineurs: dict[str, int], reference: str,
+    ) -> tuple[Montant | None, TauxChange | None]:
         devises = DeviseRepository(s).toutes()
         if reference not in devises or not devises[reference].active:
             raise validation("Devise de référence inconnue ou inactive.", "devise_reference")
@@ -42,13 +46,15 @@ class ServiceTableau:
                     conversion = convertir_montant(s, montant, code, reference)
                     total += conversion.montant_cible_mineur
                     taux = conversion.taux
-                except ErreurMetier:
-                    return Montant(montant=ecrire_montant(0, devises[reference].decimales), devise=reference), None
+                except ErreurMetier as erreur:
+                    if erreur.code == "TAUX_NON_INITIALISE":
+                        return None, None
+                    raise
         return Montant(montant=ecrire_montant(total, devises[reference].decimales), devise=reference), taux
 
     def synthese(self, periode: str | None, debut: date | None, fin: date | None) -> TableauDeBord:
         with self.db.lecture() as s:
-            choisie, debut_iso, fin_iso, premier, dernier = self._periode(s, periode, debut, fin)
+            choisie, debut_iso, fin_iso, _, _ = self._periode(s, periode, debut, fin)
             depot = TableauRepository(s)
             devises = DeviseRepository(s).toutes()
             parametre = ParametreRepository(s).lire("devise_reference")
@@ -66,19 +72,38 @@ class ServiceTableau:
             elif all(code == reference for code in patrimoine_map):
                 total_ref = {"montant": ecrire_montant(sum(patrimoine_map.values()), devises[reference].decimales), "devise": reference}
             else:
-                try:
-                    total_obj, taux_obj = self._montant_reference(s, patrimoine_map, reference)
-                    total_ref = total_obj.model_dump() if hasattr(total_obj, "model_dump") else total_obj
-                    taux_utilise = vers_sortie(taux_obj).model_dump() if taux_obj else None
-                except ErreurMetier:
-                    total_ref = None
+                total_obj, taux_obj = self._montant_reference(s, patrimoine_map, reference)
+                total_ref = total_obj.model_dump() if hasattr(total_obj, "model_dump") else total_obj
+                taux_utilise = vers_sortie(taux_obj).model_dump() if taux_obj else None
 
-            revenus_obj, taux_revenus = self._montant_reference(s, dict(depot.revenus(debut_iso, fin_iso)), reference)
-            depenses_obj, taux_depenses = self._montant_reference(s, dict(depot.depenses(debut_iso, fin_iso)), reference)
+            revenus_obj, _ = self._montant_reference(s, dict(depot.revenus(debut_iso, fin_iso)), reference)
+            depenses_obj, _ = self._montant_reference(s, dict(depot.depenses(debut_iso, fin_iso)), reference)
             revenus_obj = revenus_obj.model_dump() if hasattr(revenus_obj, "model_dump") else revenus_obj
             depenses_obj = depenses_obj.model_dump() if hasattr(depenses_obj, "model_dump") else depenses_obj
+            epargne_obj, _ = self._montant_reference(
+                s, dict(EpargneRepository(s).epargne(debut_iso, fin_iso)), reference,
+            )
+            epargne_obj = epargne_obj.model_dump() if hasattr(epargne_obj, "model_dump") else epargne_obj
 
-            def dec(montant: dict) -> int:
+            soldes_par_type = depot.soldes_par_type()
+            fonds_disponibles = [
+                Montant(
+                    montant=ecrire_montant(ligne["disponible_mineur"], devises[ligne["devise_code"]].decimales),
+                    devise=ligne["devise_code"],
+                )
+                for ligne in soldes_par_type
+            ]
+            soldes_epargne = [
+                Montant(
+                    montant=ecrire_montant(ligne["epargne_mineur"], devises[ligne["devise_code"]].decimales),
+                    devise=ligne["devise_code"],
+                )
+                for ligne in soldes_par_type
+            ]
+
+            def dec(montant: dict | None) -> int | None:
+                if montant is None:
+                    return None
                 texte = montant["montant"]
                 signe = -1 if texte.startswith("-") else 1
                 entier, _, fraction = texte.partition(".")
@@ -90,19 +115,22 @@ class ServiceTableau:
 
             revenus_mineur = dec(revenus_obj)
             depenses_mineur = dec(depenses_obj)
-            solde = {"montant": ecrire_montant(revenus_mineur - depenses_mineur, devises[reference].decimales),
-                     "devise": reference}
-            epargne = {"montant": ecrire_montant(0, devises[reference].decimales), "devise": reference}
+            solde = None if revenus_mineur is None or depenses_mineur is None else {
+                "montant": ecrire_montant(revenus_mineur - depenses_mineur, devises[reference].decimales),
+                "devise": reference,
+            }
             return TableauDeBord(
                 periode={"periode": choisie, "debut": debut_iso, "fin": fin_iso},
                 patrimoine={"par_devise": par_devise, "total_reference": total_ref,
                             "taux_utilise": taux_utilise},
+                fonds_disponibles=fonds_disponibles,
+                soldes_epargne=soldes_epargne,
                 revenus=revenus_obj,
                 depenses_nettes=depenses_obj,
                 solde_periode=solde,
-                epargne=epargne,
-                dettes_restantes=epargne.copy(),
-                creances_restantes=epargne.copy(),
+                epargne=epargne_obj,
+                dettes_restantes={"montant": ecrire_montant(0, devises[reference].decimales), "devise": reference},
+                creances_restantes={"montant": ecrire_montant(0, devises[reference].decimales), "devise": reference},
                 a_qualifier=depot.a_qualifier(),
                 alertes_actives=[],
                 budgets=[],
@@ -110,7 +138,7 @@ class ServiceTableau:
 
     def repartition(self, periode: str | None, debut: date | None, fin: date | None) -> Analyse:
         with self.db.lecture() as s:
-            choisie, debut_iso, fin_iso, premier, dernier = self._periode(s, periode, debut, fin)
+            choisie, debut_iso, fin_iso, _, _ = self._periode(s, periode, debut, fin)
             parametre = ParametreRepository(s).lire("devise_reference")
             reference = parametre.valeur if parametre else "USD"
             devises = DeviseRepository(s).toutes()
@@ -124,7 +152,7 @@ class ServiceTableau:
                     "montant": {"montant": ecrire_montant(ligne["montant_mineur"], devises[ligne["devise_code"]].decimales),
                                 "devise": ligne["devise_code"]},
                 })
-            total_obj, taux = self._montant_reference(s, total_par_devise, reference)
+            total_obj, _ = self._montant_reference(s, total_par_devise, reference)
             total_obj = total_obj.model_dump() if hasattr(total_obj, "model_dump") else total_obj
             return Analyse(periode={"periode": choisie, "debut": debut_iso, "fin": fin_iso},
                            lignes=lignes, total=total_obj)
@@ -134,11 +162,13 @@ class ServiceTableau:
         if pas not in ("JOUR", "SEMAINE", "MOIS"):
             raise validation("Pas d’évolution inconnu.", "pas")
         with self.db.lecture() as s:
-            choisie, debut_iso, fin_iso, premier, dernier = self._periode(s, periode, debut, fin)
+            choisie, debut_iso, fin_iso, _, _ = self._periode(s, periode, debut, fin)
             parametre = ParametreRepository(s).lire("devise_reference")
             reference = parametre.valeur if parametre else "USD"
             devises = DeviseRepository(s).toutes()
             accumulateur = {}
+            periodes_incompletes = set()
+            periodes_trouvees = set()
             for ligne in TableauRepository(s).evolution(debut_iso, fin_iso):
                 jour = date.fromisoformat(ligne["date"])
                 if pas == "MOIS":
@@ -147,17 +177,24 @@ class ServiceTableau:
                     cle = (jour - __import__("datetime").timedelta(days=jour.weekday())).isoformat()
                 else:
                     cle = ligne["date"]
+                periodes_trouvees.add(cle)
                 montant = ligne["montant_mineur"]
                 code = ligne["devise_code"]
                 if code != reference:
                     try:
                         montant = convertir_montant(s, montant, code, reference).montant_cible_mineur
-                    except ErreurMetier:
-                        continue
+                    except ErreurMetier as erreur:
+                        if erreur.code == "TAUX_NON_INITIALISE":
+                            periodes_incompletes.add(cle)
+                            continue
+                        raise
                 cle_type = (cle, ligne["type_operation"])
                 accumulateur[cle_type] = accumulateur.get(cle_type, 0) + montant
             lignes = []
-            for cle in sorted({k[0] for k in accumulateur}):
+            for cle in sorted(periodes_trouvees):
+                if cle in periodes_incompletes:
+                    lignes.append({"periode": cle, "revenus": None, "depenses": None, "montant": None})
+                    continue
                 revenus = accumulateur.get((cle, "REVENU"), 0)
                 depenses = accumulateur.get((cle, "DEPENSE"), 0)
                 lignes.append({
@@ -166,10 +203,14 @@ class ServiceTableau:
                     "depenses": {"montant": ecrire_montant(depenses, devises[reference].decimales), "devise": reference},
                     "montant": {"montant": ecrire_montant(revenus - depenses, devises[reference].decimales), "devise": reference},
                 })
-            total = sum(accumulateur.get((cle, "REVENU"), 0) - accumulateur.get((cle, "DEPENSE"), 0)
-                        for cle in {k[0] for k in accumulateur})
+            total = None if periodes_incompletes else sum(
+                accumulateur.get((cle, "REVENU"), 0) - accumulateur.get((cle, "DEPENSE"), 0)
+                for cle in periodes_trouvees
+            )
             return Analyse(
                 periode={"periode": choisie, "debut": debut_iso, "fin": fin_iso},
                 lignes=lignes,
-                total={"montant": ecrire_montant(total, devises[reference].decimales), "devise": reference},
+                total=None if total is None else {
+                    "montant": ecrire_montant(total, devises[reference].decimales), "devise": reference,
+                },
             )

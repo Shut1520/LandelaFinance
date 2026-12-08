@@ -1,6 +1,6 @@
 # Suivi du projet FinTrack
 
-Dernière mise à jour : 19 octobre 2026
+Dernière mise à jour : 8 décembre 2026
 
 ## Structure du dépôt
 
@@ -48,11 +48,12 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | Dictionnaire des données | 03_Conception/3_Dictionnaire des données | V1.1 (38 tables, 238 colonnes, + CSV) | 🔎 |
 | Architecture détaillée | 03_Conception/4_Architectures | V1.1 (19 décisions AR-01 à AR-19, 5 schémas, codes d'erreur alignés sur l'API) | 🔎 |
 | Spécification des API | 04_API/specification des APIs | V1.1 (107 points d'entrée, 66 cas et 150 EF couverts, + openapi.yaml) | 🔎 |
-| Wireframes (dessinés dans Figma, responsive) | 05_UI_UX/1_WireFrame | Lot 1 partiel : 12 écrans en version ordinateur et téléphone ; lien dans lien_figma.md | 🔎 |
-| Maquettes Figma (direction « cahier de comptes », ordinateur + téléphone) | 05_UI_UX/2_Figma | Lot 1 : fondations visuelles + 12 écrans (connexion, premier lancement, tableau de bord, comptes, nouveau compte, taux de change, dépense, revenu, transfert, historique, détail, confirmation d'annulation) ; lien dans lien_figma.md | 🔎 |
+| Wireframes (dessinés dans Figma, responsive) | 05_UI_UX/1_WireFrame | Lot 1 partiel : 12 écrans en version ordinateur et téléphone ; restent la gestion des catégories, les paramètres et la réaffectation des sources ; lien dans lien_figma.md | 🔎 |
+| Maquettes Figma (direction « cahier de comptes », ordinateur + téléphone) | 05_UI_UX/2_Figma | Lot 1 : fondations visuelles + 12 écrans ; restent à dessiner/valider la gestion des catégories, les paramètres et la réaffectation des sources ; lien dans lien_figma.md | 🔎 |
 | Planification (répartition par module et par lot) | 06_Planification | V1.0 (12 modules, 5 lots, 71 paquets de travail) | 🔎 |
-| Frontend (React + Vite) | code/frontend | Socles, accès, paramètres, comptes, catégories, saisie, historique, tableau de bord | 🔎 |
-| Backend (FastAPI + SQLite) | code/backend | Socles, accès, paramètres, comptes, catégories, saisie, historique, tableau de bord | 🔎 |
+| Frontend (React + Vite) | code/frontend | Lot 1 complet : comptes, catégories, saisie avec sources, historique/réaffectation et tableau de bord ; tests, lint et build réussis | ✅ |
+| Backend (FastAPI + SQLite) | code/backend | Lots 1 et Épargne : sources CPT-10, saisie, réaffectation, tableaux de bord et objectifs EPA-01 à EPA-08 ; tests ciblés réussis | ✅ |
+| Frontend (React + Vite) | code/frontend | Lot 1 complet et module Épargne responsive avec objectifs, contribution, retrait, synthèse et tableau de bord ; validations ciblées en cours | 🔎 |
 | Version exécutable | exe | — | ⏳ (hors première version) |
 
 ## Découpage en lots
@@ -89,6 +90,7 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | 19 octobre 2026 | Maquettes Figma lot 1 (page « Maquettes lot 1 ») | Direction visuelle « cahier de comptes » (papier, bleu d'encre, trait rouge, surligneur jaune ; Literata + Schibsted Grotesk) appliquée aux 12 écrans du lot 1, en version ordinateur (1280) et téléphone (390) ; trait rouge décalé pour ne plus toucher le texte |
 | 19 octobre 2026 | Planification V1.0 (06_Planification) | Répartition des 66 cas d'utilisation par module et par lot (25, 17, 13, 9, 2), socle commun, ordre de réalisation, 71 paquets de travail en CSV |
 | 5 décembre 2026 | Registre des incohérences (incoherences.md) ; cahier des charges V2.4, MLD V1.2, dictionnaire V1.1, architecture V1.1, spécification de l'API V1.1 | INC-01 : 15 catégories par défaut (11 de dépense, 4 de revenu) ; INC-09 : SECURITE_ECHEC garde le sens de l'architecture (500), le refus d'origine devient REQUETE_REFUSEE (403) ; INC-10 : codes d'erreur de l'architecture alignés sur l'API ; INC-11 : références et noms de fichiers corrigés. Maquettes non modifiées : INC-02 à INC-08 et INC-12 restent à corriger |
+| 6 décembre 2026 | Finitions du lot 1 : sources de financement CPT-10, réaffectation des paiements, migrations SQLite 002/003, traitement des conversions indisponibles du tableau de bord, workflow CI | Le code fonctionnel du lot 1 est couvert ; suite backend complète, 103 tests frontend, lint et build réussis. Les maquettes Figma des catégories, paramètres et réaffectation restent à dessiner/valider |
 
 ## Points ouverts
 
@@ -98,7 +100,7 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 - Chiffrement du fichier SQLite : non chiffré dans le MVP, chiffrement du disque recommandé ; SQLCipher à étudier avec l'architecture ou à la migration vers PostgreSQL.
 - Valider les points API-A, API-C, API-D et API-E de la section 10 de la spécification de l'API (chemins en français, import de sauvegarde, exports en flux, opération « À qualifier ») ; API-B est réglé.
 - Registre des incohérences : corriger dans Figma INC-02 à INC-07 et INC-12, dessiner les écrans de INC-08 au moment des modules concernés.
-- Maquettes lot 1 : à valider par l'utilisateur ; restent à dessiner (wireframe puis maquette) la modification d'une opération avec réaffectation des sources, la gestion des catégories et les paramètres (devise de référence, période par défaut, inactivité, tolérance de doublon).
+- Maquettes lot 1 : à valider par l'utilisateur ; restent à dessiner (wireframe puis maquette) la réaffectation des sources, la gestion des catégories et les paramètres (devise de référence, période par défaut, inactivité, tolérance de doublon).
 - Écrans des lots 2 à 5 : à concevoir après validation du lot 1 (estimation : 10 au lot 2, 9 au lot 3, 4 au lot 4, 2 au lot 5).
 - Planification : valider les points de la section « Points à confirmer » de repartition_par_module.md (authentification enfichable jusqu'au lot 4, schéma chargé en entier, tableau de bord progressif).
 

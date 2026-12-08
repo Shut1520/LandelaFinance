@@ -18,6 +18,8 @@ const OPERATION = {
   cree_le: '2026-12-01T00:00:00Z',
 }
 
+const DEPENSE = { ...OPERATION, type_operation: 'DEPENSE', compte_id: 1, nature: 'NECESSAIRE' }
+
 describe('Historique et corrections (HIS-01 à HIS-08)', () => {
   it('liste, recherche et annule une opération', async () => {
     simulerApi({
@@ -55,5 +57,46 @@ describe('Historique et corrections (HIS-01 à HIS-08)', () => {
     await utilisateur.type(within(boite).getByLabelText('Motif de modification'), 'Correction')
     await utilisateur.click(within(boite).getByRole('button', { name: 'Modifier' }))
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('réaffecte les sources d’une dépense avec un motif', async () => {
+    const detailInitial = {
+      operation: DEPENSE,
+      mouvements: [],
+      paiements: [{ id: 9, depense_id: 1, date_paiement: '2026-12-01T00:00:00Z', montant: DEPENSE.montant }],
+      allocations: [{
+        paiement_id: 9, source_id: 1,
+        montant_depense: DEPENSE.montant, montant_compte: DEPENSE.montant,
+      }],
+    }
+    let corpsReaffectation
+    simulerApi({
+      'GET /operations/1': () => [200, detailInitial],
+      'GET /operations/1/dependances': () => [200, { operation_id: 1, annulable: true, operations_dependantes: [], effets: [] }],
+      'GET /comptes/1/sources': () => [200, [
+        { id: 1, compte_id: 1, nature_source: 'AUTRE', description: 'Solde initial', restant: DEPENSE.montant },
+        { id: 2, compte_id: 1, nature_source: 'REVENU', description: 'Salaire', restant: DEPENSE.montant },
+      ]],
+      'POST /operations/1/reaffectation-sources': (corps) => {
+        corpsReaffectation = corps
+        return [200, { ...detailInitial, allocations: [{ ...detailInitial.allocations[0], source_id: 2 }] }]
+      },
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(
+      <Routes><Route path="/transactions/:id" element={<PageDetailOperation />} /></Routes>,
+      { route: '/transactions/1' },
+    )
+    expect(await screen.findByRole('heading', { name: 'Détail de l’opération' })).toBeInTheDocument()
+    await utilisateur.click(await screen.findByRole('button', { name: 'Réaffecter les sources' }))
+    const boite = await screen.findByRole('dialog')
+    await utilisateur.selectOptions(within(boite).getByLabelText('Source de l’allocation 1'), '2')
+    await utilisateur.type(within(boite).getByLabelText('Motif de réaffectation'), 'Source corrigée')
+    await utilisateur.click(within(boite).getByRole('button', { name: 'Enregistrer la réaffectation' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(corpsReaffectation).toEqual({
+      allocations: [{ paiement_id: 9, source_id: 2, montant: '50.00' }],
+      motif: 'Source corrigée',
+    })
   })
 })

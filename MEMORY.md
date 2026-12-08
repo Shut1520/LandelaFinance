@@ -1,6 +1,6 @@
 # Mémoire FinTrack
 
-Dernière mise à jour : 6 décembre 2026
+Dernière mise à jour : 8 décembre 2026
 
 ## Projet
 
@@ -19,14 +19,14 @@ FinTrack est une application locale de gestion financière personnelle en franç
 
 - Documentation, conception, contrat API, MLD, architecture et planification sont largement rédigés.
 - Socle backend, frontend, données initiales et auth existent.
-- Backend contient les modules authentification, paramètres, comptes, devises et taux.
-- Frontend contient authentification, comptes, mouvements, taux, paramètres et pages de navigation.
-- Tableau de bord, transactions, saisie, catégories et historique restent principalement des écrans en construction ou des modules à livrer.
-- Les paquets de lot 1 montrent déjà une implémentation partielle du module Comptes.
-- Validation backend : 196 tests passent, avec une couverture totale déclarée de 98 %.
-- Validation frontend : 10 fichiers de tests passent, 92 tests au total.
-- Git : les cinq derniers commits sont consacrés aux socles, à l'accès, aux paramètres et au module Comptes.
-- L'espace de travail contient seulement les nouveaux fichiers `.copilot/` et `MEMORY.md` comme modifications non suivies.
+- Le lot 1 est implémenté : comptes/devises, catégories/qualification, saisie, sources de financement, historique/réaffectation et tableau de bord.
+- Les dépenses exigent des fonds disponibles et des sources enregistrées ; les nouvelles dépenses peuvent répartir les montants entre sources, et les annulations rendent leur capacité.
+- Le tableau de bord garde les totaux dans leur devise d’origine et signale les conversions indisponibles au lieu d’afficher un faux zéro.
+- Validation de fin de lot : suite backend complète réussie ; 14 fichiers frontend et 103 tests réussis ; lint et build frontend réussis ; workflow CI GitHub ajouté.
+- Les maquettes Figma restent à compléter pour la gestion des catégories, les paramètres et la réaffectation des sources. Leur implémentation fonctionnelle ne signifie pas que ces écrans ont été dessinés ou validés dans Figma.
+- Les changements de finition du lot 1 sont dans le worktree et ne sont pas encore commités.
+- Épargne (lot 2) : contrats EPA-01 à EPA-08, objectifs liés à de vrais comptes d’épargne, contributions/retraits par transferts, projection au rythme net moyen depuis la création, synthèse disponible/épargne libre et intégration au tableau de bord. Implémentation backend/frontend présente, validation ciblée en cours.
+- Épargne (lot 2) validée : tests backend ciblés Épargne/Tableau de bord/Saisie réussis, test frontend Épargne/Tableau de bord réussi, lint frontend réussi, build frontend réussi, OpenAPI YAML valide. Les maquettes dédiées restent à dessiner/valider.
 
 ## Maquette Figma
 
@@ -57,8 +57,7 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Paramètres avancés au lot 1.
 - Comptes et devises sont le socle réalisé avant Saisie et Historique.
 
-## Prochain module recommandé
-Modules livrés :
+## Modules livrés
 
 - Catégories et qualification (UC-010 à UC-012).
 - Backend : routes CAT-01 à CAT-05 ajoutées, plus qualification OPE-13.
@@ -71,6 +70,9 @@ Modules livrés :
 - Historique et corrections (UC-022 à UC-028) : liste/recherche, détail, modification motivée, annulation irréversible, réaffectation, événements et actions refusées.
 - Validation précédente : frontend 13 fichiers et 99 tests réussis, suites backend complètes, lint et build réussis.
 - Tableau de bord (UC-029 à UC-030) : synthèse, patrimoine, revenus, dépenses nettes, répartition par catégorie et évolution.
-- Validation complète : frontend 14 fichiers et 101 tests réussis, suite backend complète, lint et build réussis.
+- Compléments de fin de lot : sources de financement CPT-10, réaffectation dans l’historique, migrations SQLite et CI GitHub.
+- Validation complète : frontend 14 fichiers et 103 tests réussis, suite backend complète, lint et build réussis.
 
-Le noyau du lot 1 est terminé. Prochaine étape hors MVP : Lot 2 — Épargne.
+## État avant le lot 2
+
+Le périmètre fonctionnel codé du lot 1 est terminé. Les écrans Figma de gestion des catégories, paramètres et réaffectation restent à dessiner/valider. Prochaine étape produit après clôture de ces maquettes : Lot 2 — Épargne.

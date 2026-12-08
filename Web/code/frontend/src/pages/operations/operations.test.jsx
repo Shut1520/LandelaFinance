@@ -19,12 +19,21 @@ const COMPTE = {
 describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
   it('affiche les trois onglets et permet une saisie de dépense', async () => {
     let depenseCreée = false
+    let corpsDepense
     simulerApi({
       'GET /comptes': () => [200, { elements: [COMPTE] }],
       'GET /devises': () => [200, [{ code: 'USD', nom: 'Dollar américain', symbole: '$', decimales: 2, active: true }]],
+      'GET /comptes/1/sources': () => [200, [{
+        id: 8, compte_id: 1, nature_source: 'AUTRE', description: 'Solde initial',
+        total: { montant: '100.00', devise: 'USD' }, restant: { montant: '100.00', devise: 'USD' },
+      }]],
       'GET /categories': () => [200, [{ id: 1, nom: 'Alimentation', sens: 'DEPENSE', personnalisee: false, active: true }]],
       'POST /depenses/simulation': () => [200, { suffisant: true, repartition: [], solde_apres: { montant: '75.00', devise: 'USD' } }],
-      'POST /depenses': () => { depenseCreée = true; return [201, { operation: { id: 1, type_operation: 'DEPENSE', date_operation: '2026-12-01', montant: { montant: '25.00', devise: 'USD' }, statut: 'ACTIVE', categorie: { id: 1 }, nature: 'NECESSAIRE', cree_le: '2026-12-01T00:00:00Z' }, mouvements: [] }] },
+      'POST /depenses': (corps) => {
+        depenseCreée = true
+        corpsDepense = corps
+        return [201, { operation: { id: 1, type_operation: 'DEPENSE', date_operation: '2026-12-01', montant: { montant: '25.00', devise: 'USD' }, statut: 'ACTIVE', categorie: { id: 1 }, nature: 'NECESSAIRE', cree_le: '2026-12-01T00:00:00Z' }, mouvements: [] }]
+      },
     })
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageNouvelleOperation />)
@@ -34,11 +43,13 @@ describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
     await utilisateur.selectOptions(await screen.findByLabelText('Compte'), '1')
     await utilisateur.type(screen.getByLabelText('Montant'), '25.00')
     await utilisateur.selectOptions(screen.getByLabelText('Catégorie'), '1')
+    await utilisateur.type(await screen.findByLabelText('Montant affecté à Solde initial'), '25.00')
     await utilisateur.click(screen.getByRole('button', { name: 'Simuler' }))
     expect(await screen.findByText('Fonds suffisants.')).toBeInTheDocument()
     await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Dépense enregistrée.')).toBeInTheDocument()
     expect(depenseCreée).toBe(true)
+    expect(corpsDepense.sources).toEqual([{ source_id: 8, montant: '25.00' }])
   })
 
   it('affiche les formulaires revenu et transfert', async () => {

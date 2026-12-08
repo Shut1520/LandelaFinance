@@ -1,4 +1,4 @@
-"""Routes /comptes, /patrimoine et /devises (CPT-01 à CPT-09, CPT-11, DEV-01). CPT-10 arrive avec la saisie."""
+"""Routes /comptes, /patrimoine et /devises (CPT-01 à CPT-11, DEV-01)."""
 from __future__ import annotations
 
 from datetime import date
@@ -14,7 +14,8 @@ from app.core.idempotence import MagasinIdempotence
 from app.core.pagination import ENTIER_MAX
 from app.schemas.comptes import (
     AjoutDevise, CompteDeviseSortie, CompteEntree, CompteModification, CompteSortie, Desactivation,
-    DesignationEpargne, DeviseSortie, ListeComptes, ListeMouvements, PatrimoineSortie, TypeCompte,
+    DesignationEpargne, DeviseSortie, ListeComptes, ListeMouvements, PatrimoineSortie,
+    SourceFinancementSortie, TypeCompte,
 )
 from app.services.comptes import ServiceComptes
 
@@ -58,6 +59,13 @@ def ajouter_devise(compte_id: IdCompte, corps: AjoutDevise, s: Service, magasin:
                    cle: idempotence.CleIdempotence = None) -> JSONResponse:
     return idempotence.creer(magasin, f"CPT-05:{compte_id}", cle, (corps,),
                              lambda: s.ajouter_devise(compte_id, corps.devise, corps.solde_initial))
+
+
+@router.get("/comptes/{compte_id}/sources", response_model=list[SourceFinancementSortie])
+def sources(compte_id: IdCompte, s: Service,
+            devise: Annotated[str | None, Query(pattern=r"^[A-Z]{3}$")] = None,
+            avec_restant_seulement: bool = False) -> list[SourceFinancementSortie]:
+    return s.sources(compte_id, devise=devise, avec_restant_seulement=avec_restant_seulement)
 
 
 @router.post("/comptes/{compte_id}/desactivation", response_model=CompteSortie, response_model_exclude_none=True)

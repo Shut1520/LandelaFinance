@@ -8,7 +8,12 @@ afterEach(() => vi.unstubAllGlobals())
 
 const SYNTHESE = {
   periode: { periode: 'MOIS_COURANT', debut: '2026-12-01', fin: '2026-12-31' },
-  patrimoine: { par_devise: [{ montant: '315.00', devise: 'USD' }] },
+  patrimoine: {
+    par_devise: [{ montant: '315.00', devise: 'USD' }],
+    total_reference: { montant: '315.00', devise: 'USD' },
+  },
+  fonds_disponibles: [{ montant: '215.00', devise: 'USD' }],
+  soldes_epargne: [{ montant: '100.00', devise: 'USD' }],
   revenus: { montant: '250.00', devise: 'USD' },
   depenses_nettes: { montant: '35.00', devise: 'USD' },
   solde_periode: { montant: '215.00', devise: 'USD' },
@@ -38,6 +43,9 @@ describe('Tableau de bord (TDB-01 à TDB-03)', () => {
     rendreAvecFournisseurs(<PageTableauDeBord />)
     expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument()
     expect(await screen.findByText('Dépenses nettes')).toBeInTheDocument()
+    expect(await screen.findByText('Épargne nette de la période')).toBeInTheDocument()
+    expect(await screen.findByText('Fonds disponibles')).toBeInTheDocument()
+    expect(await screen.findByText('Épargne actuelle')).toBeInTheDocument()
     expect(await screen.findByText('Alimentation')).toBeInTheDocument()
     expect(screen.getByText('Évolution')).toBeInTheDocument()
   })
@@ -52,5 +60,33 @@ describe('Tableau de bord (TDB-01 à TDB-03)', () => {
     rendreAvecFournisseurs(<PageTableauDeBord />)
     await utilisateur.selectOptions(await screen.findByLabelText('Période'), 'PERSONNALISEE')
     expect(screen.getByText('Choisissez les deux dates de la période.')).toBeInTheDocument()
+  })
+
+  it('signale les conversions indisponibles sans afficher de faux zéro', async () => {
+    simulerApi({
+      'GET /tableau-de-bord': () => [200, {
+        ...SYNTHESE,
+        patrimoine: { par_devise: [{ montant: '100', devise: 'CDF' }], total_reference: null },
+        revenus: null,
+        depenses_nettes: null,
+        solde_periode: null,
+      }],
+      'GET /tableau-de-bord/repartition': () => [200, {
+        periode: SYNTHESE.periode,
+        lignes: [],
+        total: null,
+      }],
+      'GET /tableau-de-bord/evolution': () => [200, {
+        periode: SYNTHESE.periode,
+        lignes: [{ periode: '2026-12', revenus: null, depenses: null, montant: null }],
+        total: null,
+      }],
+    })
+    rendreAvecFournisseurs(<PageTableauDeBord />)
+
+    expect(await screen.findByText(
+      'Certains totaux sont indisponibles : un taux de change USD/CDF est requis.',
+    )).toHaveAttribute('role', 'status')
+    expect(screen.getAllByText('Taux manquant')).toHaveLength(5)
   })
 })

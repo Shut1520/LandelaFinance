@@ -7,8 +7,11 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
 import Montant from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
-import { CLES_HISTORIQUE, annulerOperation, lireOperation, lireDependances, modifierOperation } from '../../services/historique.js'
-import { formaterDate, messageErreur } from '../../utils/libelles.js'
+import { CLES, lireSources } from '../../services/comptes.js'
+import {
+  CLES_HISTORIQUE, annulerOperation, lireOperation, lireDependances, modifierOperation, reaffecterSources,
+} from '../../services/historique.js'
+import { formaterDate, messageErreur, TYPES_SOURCE_FINANCEMENT } from '../../utils/libelles.js'
 import './Historique.css'
 
 export default function PageDetailOperation() {
@@ -23,7 +26,18 @@ export default function PageDetailOperation() {
   const [edition, setEdition] = useState(false)
   const [aAnnuler, setAAnnuler] = useState(false)
   const [confirmation, setConfirmation] = useState(false)
+  const [reaffectationOuverte, setReaffectationOuverte] = useState(false)
+  const [allocations, setAllocations] = useState([])
+  const [motifReaffectation, setMotifReaffectation] = useState('')
   const operation = detail.data?.operation
+  const sources = useQuery({
+    queryKey: CLES.sources(operation?.compte_id, {
+      devise: operation?.montant?.devise,
+      avec_restant_seulement: false,
+    }),
+    queryFn: () => lireSources(operation.compte_id, { devise: operation.montant.devise }),
+    enabled: operation?.type_operation === 'DEPENSE' && Boolean(operation.compte_id),
+  })
 
   const modification = useMutation({
     mutationFn: () => modifierOperation(id, { description: description || undefined, montant: montant || undefined, motif_modification: motif }),
@@ -37,11 +51,36 @@ export default function PageDetailOperation() {
     mutationFn: () => annulerOperation(id, { motif: motif.trim(), confirmation }),
     onSuccess: () => { setAAnnuler(false); client.invalidateQueries({ queryKey: ['operations'] }) },
   })
+  const reaffectation = useMutation({
+    mutationFn: () => reaffecterSources(id, {
+      allocations: allocations.map(({ paiement_id, source_id, montant }) => ({
+        paiement_id, source_id: Number(source_id), montant,
+      })),
+      motif: motifReaffectation.trim(),
+    }),
+    onSuccess: (detailModifie) => {
+      setReaffectationOuverte(false)
+      setMotifReaffectation('')
+      client.setQueryData(CLES_HISTORIQUE.detail(id), detailModifie)
+      client.invalidateQueries({ queryKey: ['operations'] })
+      client.invalidateQueries({ queryKey: ['sources'] })
+    },
+  })
   function ouvrirEdition() {
     setDescription(operation.description || '')
     setMontant(operation.montant.montant)
     setMotif('')
     setEdition(true)
+  }
+  function ouvrirReaffectation() {
+    reaffectation.reset()
+    setMotifReaffectation('')
+    setAllocations((detail.data?.allocations ?? []).map((allocation) => ({
+      paiement_id: allocation.paiement_id,
+      source_id: allocation.source_id,
+      montant: allocation.montant_depense.montant,
+    })))
+    setReaffectationOuverte(true)
   }
 
   return (
@@ -58,6 +97,25 @@ export default function PageDetailOperation() {
             <p><span className="legende">Montant</span><Montant {...operation.montant} /></p>
             <p><span className="legende">Statut</span>{operation.statut === 'ANNULEE' ? 'Annulée' : 'Active'}</p>
           </div>
+          {operation.type_operation === 'DEPENSE' && (detail.data.allocations?.length ?? 0) > 0 && (
+            <section className="detail-sources" aria-labelledby="titre-sources">
+              <h2 id="titre-sources">Financement</h2>
+              <ul>
+                {detail.data.allocations.map((allocation, index) => {
+                  const source = sources.data?.find((element) => element.id === allocation.source_id)
+                  const libelle = source?.description || TYPES_SOURCE_FINANCEMENT[source?.nature_source] || 'Source'
+                  return (
+                    <li key={`${allocation.paiement_id}-${index}`}>
+                      {libelle} — <Montant {...allocation.montant_depense} />
+                    </li>
+                  )
+                })}
+              </ul>
+              {operation.statut === 'ACTIVE' && (
+                <Bouton variante="secondaire" onClick={ouvrirReaffectation}>Réaffecter les sources</Bouton>
+              )}
+            </section>
+          )}
           {operation.statut === 'ACTIVE' && (
             <div className="formulaire-actions">
               <Bouton variante="secondaire" onClick={ouvrirEdition}>Modifier</Bouton>
@@ -83,6 +141,42 @@ export default function PageDetailOperation() {
         <Champ libelle="Motif" obligatoire><input value={motif} maxLength={500} onChange={(e) => setMotif(e.target.value)} /></Champ>
         <label className="confirmation__case"><input type="checkbox" checked={confirmation} onChange={(e) => setConfirmation(e.target.checked)} /> Je confirme que cette annulation est irréversible.</label>
         {annulation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(annulation.error)}</p>}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        ouvert={reaffectationOuverte}
+        titre="Réaffecter les sources"
+        libelleConfirmer="Enregistrer la réaffectation"
+        enCours={reaffectation.isPending}
+        confirmationPossible={motifReaffectation.trim().length > 0 && !sources.isPending && !sources.isError}
+        onAnnuler={() => setReaffectationOuverte(false)}
+        onConfirmer={() => { if (!reaffectation.isPending) reaffectation.mutate() }}
+      >
+        <p>Choisissez une source pour chaque part du paiement. Les montants totaux restent inchangés.</p>
+        <EtatRequete requete={sources} chargement="Chargement des sources…" />
+        {allocations.map((allocation, index) => (
+          <div className="repartition-sources__ligne" key={`${allocation.paiement_id}-${index}`}>
+            <Champ libelle={`Source de l’allocation ${index + 1}`}>
+              <select
+                value={allocation.source_id}
+                onChange={(e) => setAllocations((actuelles) => actuelles.map((element, position) => (
+                  position === index ? { ...element, source_id: e.target.value } : element
+                )))}
+              >
+                {sources.data?.map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.description || TYPES_SOURCE_FINANCEMENT[source.nature_source]} — restant {source.restant.montant} {source.restant.devise}
+                  </option>
+                ))}
+              </select>
+            </Champ>
+            <p className="legende">Montant : {allocation.montant} {operation?.montant.devise}</p>
+          </div>
+        ))}
+        <Champ libelle="Motif de réaffectation" obligatoire>
+          <input value={motifReaffectation} maxLength={500} onChange={(e) => setMotifReaffectation(e.target.value)} />
+        </Champ>
+        {reaffectation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(reaffectation.error)}</p>}
       </ConfirmDialog>
     </section>
   )

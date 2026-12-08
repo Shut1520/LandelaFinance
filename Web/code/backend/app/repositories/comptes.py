@@ -86,6 +86,15 @@ class CompteRepository:
         self.s.refresh(compte)
         return ligne
 
+    def creer_source_initiale(self, compte_id: int, code: str, montant_mineur: int) -> None:
+        if montant_mineur <= 0:
+            return
+        self.s.execute(text(
+            "INSERT INTO source_financement "
+            "(compte_id, operation_origine_id, nature_source, montant_total_mineur, devise_code, description) "
+            "VALUES (:compte, NULL, 'AUTRE', :montant, :devise, 'Solde initial')"
+        ), {"compte": compte_id, "montant": montant_mineur, "devise": code})
+
     def actualiser(self, compte: Compte) -> Compte:
         self.s.flush()
         self.s.refresh(compte)

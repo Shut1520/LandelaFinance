@@ -68,6 +68,14 @@ export const TYPES_OPERATION = {
   INCONNU: 'À qualifier',
 }
 
+export const TYPES_SOURCE_FINANCEMENT = {
+  REVENU: 'Revenu',
+  EPARGNE: 'Épargne',
+  DETTE: 'Dette',
+  DON: 'Don',
+  AUTRE: 'Autre',
+}
+
 /** "2026-10-12" ou "2026-10-12T08:00:00Z" → "12/10/2026" (sans conversion de fuseau). */
 export function formaterDate(texte) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(texte))

@@ -18,6 +18,8 @@ export const modifierOperation = (id, corps) =>
 export const lireDependances = (id) => appelerApi(`/operations/${id}/dependances`)
 export const annulerOperation = (id, corps) =>
   appelerApi(`/operations/${id}/annulation`, { methode: 'POST', corps })
+export const reaffecterSources = (id, corps) =>
+  appelerApi(`/operations/${id}/reaffectation-sources`, { methode: 'POST', corps })
 export const lireEvenements = (filtres = {}) =>
   appelerApi('/evenements', { parametres: filtres })
 export const lireActionsRefusees = (filtres = {}) =>

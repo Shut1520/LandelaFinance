@@ -99,3 +99,83 @@ def test_dependances_evenements_et_refus(connecte: TestClient) -> None:
     assert actions.status_code == 200
     assert actions.json()["elements"]
     assert actions.json()["elements"][0]["motif_refus"] == "FONDS_INSUFFISANTS"
+
+
+def test_reaffecter_les_sources_avec_validation_et_historique(connecte: TestClient) -> None:
+    compte = creer_compte(connecte)
+    depense = connecte.get("/api/v1/categories", params={"sens": "DEPENSE"}).json()[0]
+    operation = connecte.post("/api/v1/depenses", json={
+        "compte_id": compte["id"], "montant": "20.00", "devise": "USD",
+        "categorie_id": depense["id"], "nature": "NECESSAIRE",
+    }).json()
+    operation_id = operation["operation"]["id"]
+    paiement_id = operation["paiements"][0]["id"]
+    source_initiale = operation["allocations"][0]["source_id"]
+
+    creer_revenu(connecte, compte["id"])
+    source_revenu = next(s for s in connecte.get(
+        f"/api/v1/comptes/{compte['id']}/sources"
+    ).json() if s["nature_source"] == "REVENU")
+    alimentation = connecte.get("/api/v1/categories", params={"sens": "DEPENSE"}).json()[0]
+    consomme = connecte.post("/api/v1/depenses", json={
+        "compte_id": compte["id"], "montant": "45.00", "devise": "USD",
+        "categorie_id": alimentation["id"], "nature": "NECESSAIRE",
+        "sources": [{"source_id": source_revenu["id"], "montant": "45.00"}],
+    })
+    assert consomme.status_code == 201
+
+    refus = connecte.post(f"/api/v1/operations/{operation_id}/reaffectation-sources", json={
+        "allocations": [{"paiement_id": paiement_id, "source_id": source_revenu["id"], "montant": "20.00"}],
+        "motif": "Correction",
+    })
+    assert refus.status_code == 422
+
+    creer_revenu(connecte, compte["id"])
+    source_revenu = [s for s in connecte.get(
+        f"/api/v1/comptes/{compte['id']}/sources"
+    ).json() if s["nature_source"] == "REVENU"][-1]
+    reaffectation = connecte.post(f"/api/v1/operations/{operation_id}/reaffectation-sources", json={
+        "allocations": [{"paiement_id": paiement_id, "source_id": source_revenu["id"], "montant": "20.00"}],
+        "motif": "Correction de la source",
+    })
+    assert reaffectation.status_code == 200, reaffectation.text
+    assert reaffectation.json()["allocations"][0]["source_id"] == source_revenu["id"]
+    assert reaffectation.json()["allocations"][0]["montant_depense"] == {
+        "montant": "20.00", "devise": "USD",
+    }
+
+    evenements = connecte.get("/api/v1/evenements").json()["elements"]
+    evenement = next(e for e in evenements if e["type_evenement"] == "REAFFECTATION")
+    assert evenement["ancienne_valeur"]["allocations"][0]["source_id"] == source_initiale
+    assert evenement["nouvelle_valeur"]["allocations"][0]["source_id"] == source_revenu["id"]
+
+
+def test_reaffectation_respecte_le_disponible_apres_un_transfert_sortant(connecte: TestClient) -> None:
+    compte = creer_compte(connecte, solde="100.00")
+    destination = creer_compte(connecte, nom="Destination", solde="0")
+    categorie = connecte.get("/api/v1/categories", params={"sens": "DEPENSE"}).json()[0]
+    depense = connecte.post("/api/v1/depenses", json={
+        "compte_id": compte["id"], "montant": "40.00", "devise": "USD",
+        "categorie_id": categorie["id"], "nature": "NECESSAIRE",
+    }).json()
+    paiement_id = depense["paiements"][0]["id"]
+    operation_id = depense["operation"]["id"]
+    creer_revenu(connecte, compte["id"])
+    source_revenu = next(s for s in connecte.get(
+        f"/api/v1/comptes/{compte['id']}/sources"
+    ).json() if s["nature_source"] == "REVENU")
+    transfert = connecte.post("/api/v1/transferts", json={
+        "compte_source_id": compte["id"], "devise_source": "USD",
+        "compte_destination_id": destination["id"], "devise_destination": "USD",
+        "montant": "100.00",
+    })
+    assert transfert.status_code == 201, transfert.text
+
+    refus = connecte.post(f"/api/v1/operations/{operation_id}/reaffectation-sources", json={
+        "allocations": [{
+            "paiement_id": paiement_id, "source_id": source_revenu["id"], "montant": "40.00",
+        }],
+        "motif": "Respecter le disponible courant",
+    })
+    assert refus.status_code == 422
+    assert refus.json()["code"] == "VALIDATION"

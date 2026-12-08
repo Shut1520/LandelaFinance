@@ -3287,18 +3287,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  elements:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Objectif'
-                  curseur_suivant:
-                    type:
-                    - string
-                    - 'null'
-                required:
-                - elements
+                $ref: '#/components/schemas/ListeObjectifs'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -3736,7 +3725,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/SyntheseEpargne'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -6311,13 +6300,15 @@ components:
             $ref: '#/components/schemas/Montant'
           description: Somme des soldes actifs, devise par devise.
         total_reference:
-          allOf:
+          anyOf:
           - $ref: '#/components/schemas/Montant'
-          description: Total converti dans la devise de référence ; absent si le taux n’est pas initialisé.
+          - type: 'null'
+          description: Total converti dans la devise de référence ; null si le taux requis n’est pas initialisé.
         taux_utilise:
-          allOf:
+          anyOf:
           - $ref: '#/components/schemas/Taux'
-          description: Taux ayant servi à la conversion du total.
+          - type: 'null'
+          description: Taux ayant servi à la conversion du total ; null si aucune conversion n’était possible.
       required:
       - par_devise
       description: Patrimoine par devise et total converti.
@@ -6727,7 +6718,7 @@ components:
         epargne:
           allOf:
           - $ref: '#/components/schemas/Montant'
-          description: Total contribué, net des retraits.
+          description: Solde actuel du compte d’épargne dans la devise de l’objectif.
         progression_pct:
           type: string
         date_limite:
@@ -6745,8 +6736,12 @@ components:
           - ATTEINT
           - ABANDONNE
         projection:
-          type: object
-          description: Rythme nécessaire et date estimée d’atteinte.
+          $ref: '#/components/schemas/ProjectionEpargne'
+        historique:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationEpargne'
+          description: Contributions et retraits, y compris les opérations annulées.
       required:
       - id
       - nom
@@ -6755,7 +6750,115 @@ components:
       - progression_pct
       - compte_epargne_id
       - statut
+      - projection
+      - historique
       description: Objectif d’épargne avec sa progression.
+    ListeObjectifs:
+      type: object
+      properties:
+        elements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Objectif'
+        curseur_suivant:
+          type:
+          - string
+          - 'null'
+      required:
+      - elements
+      description: Page d’objectifs d’épargne.
+    ProjectionEpargne:
+      type: object
+      properties:
+        montant_mensuel_requis:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Montant à épargner par mois pour atteindre la cible à la date limite.
+        date_atteinte_estimee:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Projection au rythme net moyen observé depuis la création de l’objectif.
+      required:
+      - montant_mensuel_requis
+      - date_atteinte_estimee
+    OperationEpargne:
+      type: object
+      properties:
+        operation_id:
+          type: integer
+          minimum: 1
+        sens:
+          type: string
+          enum:
+          - CONTRIBUTION
+          - RETRAIT
+        date_operation:
+          type: string
+          format: date-time
+        montant:
+          $ref: '#/components/schemas/Montant'
+        statut:
+          type: string
+          enum:
+          - ACTIVE
+          - ANNULEE
+        compte_source_id:
+          type: integer
+        compte_destination_id:
+          type: integer
+      required:
+      - operation_id
+      - sens
+      - date_operation
+      - montant
+      - statut
+      - compte_source_id
+      - compte_destination_id
+    SyntheseEpargne:
+      type: object
+      properties:
+        fonds_disponibles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Montant'
+        par_devise:
+          type: array
+          items:
+            $ref: '#/components/schemas/Montant'
+        par_objectif:
+          type: array
+          items:
+            type: object
+            properties:
+              objectif_id:
+                type: integer
+              nom:
+                type: string
+              montant:
+                $ref: '#/components/schemas/Montant'
+              statut:
+                type: string
+                enum:
+                - EN_COURS
+                - ATTEINT
+            required:
+            - objectif_id
+            - nom
+            - montant
+            - statut
+        epargne_libre:
+          type: array
+          items:
+            $ref: '#/components/schemas/Montant'
+      required:
+      - fonds_disponibles
+      - par_devise
+      - par_objectif
+      - epargne_libre
+      description: Soldes disponibles, épargne totale, parts par objectif et épargne libre.
     Engagement:
       type: object
       properties:
@@ -7042,15 +7145,45 @@ components:
         lignes:
           type: array
           items:
-            type: object
+            $ref: '#/components/schemas/LigneAnalyse'
           description: Une ligne par groupe (catégorie, nature, compte, mois).
         total:
-          $ref: '#/components/schemas/Montant'
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
       required:
       - periode
       - lignes
       - total
       description: 'Résultat d’analyse : séries, totaux et classements, tous en texte décimal.'
+    LigneAnalyse:
+      type: object
+      properties:
+        categorie_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        categorie:
+          anyOf:
+          - type: string
+          - type: 'null'
+        periode:
+          anyOf:
+          - type: string
+          - type: 'null'
+        revenus:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        depenses:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        montant:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+      description: Valeurs null lorsque la conversion du groupe est indisponible faute de taux.
     TableauDeBord:
       type: object
       properties:
@@ -7058,14 +7191,33 @@ components:
           type: object
         patrimoine:
           $ref: '#/components/schemas/Patrimoine'
+        fonds_disponibles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Montant'
+          description: Soldes actuels des comptes disponibles, devise par devise.
+        soldes_epargne:
+          type: array
+          items:
+            $ref: '#/components/schemas/Montant'
+          description: Soldes actuels des comptes d’épargne, devise par devise.
         revenus:
-          $ref: '#/components/schemas/Montant'
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
         depenses_nettes:
-          $ref: '#/components/schemas/Montant'
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
         solde_periode:
-          $ref: '#/components/schemas/Montant'
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
         epargne:
-          $ref: '#/components/schemas/Montant'
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Épargne nette transférée pendant la période ; null si une conversion requise est indisponible.
         dettes_restantes:
           $ref: '#/components/schemas/Montant'
         creances_restantes:
@@ -7086,6 +7238,8 @@ components:
       required:
       - periode
       - patrimoine
+      - fonds_disponibles
+      - soldes_epargne
       - revenus
       - depenses_nettes
       - solde_periode

@@ -24,10 +24,12 @@ class PatrimoineSortie(BaseModel):
 class TableauDeBord(BaseModel):
     periode: PeriodeSortie
     patrimoine: PatrimoineSortie
-    revenus: Montant
-    depenses_nettes: Montant
-    solde_periode: Montant
-    epargne: Montant
+    fonds_disponibles: list[Montant]
+    soldes_epargne: list[Montant]
+    revenus: Montant | None
+    depenses_nettes: Montant | None
+    solde_periode: Montant | None
+    epargne: Montant | None
     dettes_restantes: Montant
     creances_restantes: Montant
     a_qualifier: int
@@ -41,10 +43,10 @@ class LigneAnalyse(BaseModel):
     periode: str | None = None
     revenus: Montant | None = None
     depenses: Montant | None = None
-    montant: Montant
+    montant: Montant | None = None
 
 
 class Analyse(BaseModel):
     periode: PeriodeSortie
     lignes: list[dict]
-    total: Montant
+    total: Montant | None

@@ -21,10 +21,11 @@ from app.models.referentiel import Devise
 from app.repositories.comptes import CompteRepository, LigneMouvement
 from app.repositories.historique import HistoriqueRepository
 from app.repositories.parametres import DeviseRepository, ParametreRepository
+from app.repositories.sources import SourceFinancementRepository
 from app.schemas.communs import Montant
 from app.schemas.comptes import (
     CompteDeviseSortie, CompteEntree, CompteSortie, DeviseSortie, ListeComptes, ListeMouvements,
-    MouvementSortie, PatrimoineSortie,
+    MouvementSortie, PatrimoineSortie, SourceFinancementSortie,
 )
 from app.services.taux import convertir_montant, vers_sortie
 from app.utils.temps import iso_utc
@@ -115,6 +116,8 @@ class ServiceComptes:
                 lignes.append((d.devise, lire_montant(d.solde_initial, devise.decimales, f"devises.{i}.solde_initial", positif=False)))
             # D-08 : un compte de type EPARGNE est un compte d'épargne (le trigger le garantit aussi).
             compte = depot.creer(nom, entree.type_compte, entree.est_epargne or entree.type_compte == "EPARGNE", lignes)
+            for code, solde_initial in lignes:
+                depot.creer_source_initiale(compte.id, code, solde_initial)
             HistoriqueRepository(s).journaliser("CREATION", ENTITE, compte.id, nouvelle={
                 **_etat(compte), "devises": [{"devise": c, "solde_initial_mineur": m} for c, m in lignes]})
             return self._sorties(s, [compte])[0]
@@ -153,10 +156,32 @@ class ServiceComptes:
                 raise validation("Ce compte tient déjà cette devise.", "devise")
             initial = lire_montant(solde_initial, devise.decimales, "solde_initial", positif=False)
             CompteRepository(s).ajouter_devise(compte, code, initial)
+            CompteRepository(s).creer_source_initiale(compte.id, code, initial)
             HistoriqueRepository(s).journaliser("MODIFICATION", ENTITE, compte.id,
                                                 nouvelle={"devise_ajoutee": code, "solde_initial_mineur": initial})
             sortie = self._sorties(s, [compte])[0]
             return next(d for d in sortie.devises if d.devise == code)
+
+    def sources(self, compte_id: int, *, devise: str | None,
+                avec_restant_seulement: bool) -> list[SourceFinancementSortie]:
+        with self.db.lecture() as s:
+            self._compte(s, compte_id)
+            devises = DeviseRepository(s).toutes()
+            if devise is not None and (devise not in devises or not devises[devise].active):
+                raise validation("Devise inconnue ou inactive.", "devise")
+            sources = SourceFinancementRepository(s).lister(compte_id, devise)
+            sorties = []
+            for source in sources:
+                if avec_restant_seulement and source.restant_mineur <= 0:
+                    continue
+                decimales = devises[source.devise_code].decimales
+                sorties.append(SourceFinancementSortie(
+                    id=source.id, compte_id=source.compte_id, nature_source=source.nature_source,
+                    description=source.description,
+                    total=Montant(montant=ecrire_montant(source.total_mineur, decimales), devise=source.devise_code),
+                    restant=Montant(montant=ecrire_montant(source.restant_mineur, decimales), devise=source.devise_code),
+                ))
+            return sorties
 
     # ---------- état ----------
     def desactiver(self, compte_id: int, motif: str | None) -> CompteSortie:

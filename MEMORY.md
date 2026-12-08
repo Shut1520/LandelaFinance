@@ -24,10 +24,9 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Le tableau de bord garde les totaux dans leur devise d’origine et signale les conversions indisponibles au lieu d’afficher un faux zéro.
 - Validation de fin de lot : suite backend complète réussie ; 14 fichiers frontend et 103 tests réussis ; lint et build frontend réussis ; workflow CI GitHub ajouté.
 - Les maquettes Figma restent à compléter pour la gestion des catégories, les paramètres et la réaffectation des sources. Leur implémentation fonctionnelle ne signifie pas que ces écrans ont été dessinés ou validés dans Figma.
-- Les changements de finition du lot 1 sont dans le worktree et ne sont pas encore commités.
-- Épargne (lot 2) : contrats EPA-01 à EPA-08, objectifs liés à de vrais comptes d’épargne, contributions/retraits par transferts, projection au rythme net moyen depuis la création, synthèse disponible/épargne libre et intégration au tableau de bord. Implémentation backend/frontend présente, validation ciblée en cours.
+- Les finitions du lot 1 sont livrées.
 - Épargne (lot 2) validée : tests backend ciblés Épargne/Tableau de bord/Saisie réussis, test frontend Épargne/Tableau de bord réussi, lint frontend réussi, build frontend réussi, OpenAPI YAML valide. Les maquettes dédiées restent à dessiner/valider.
-- Dettes et créances (lot 2) : TIE-01 à TIE-03 et ENG-01 à ENG-08 implémentés côté backend et frontend. Les dettes sont des entrées hors revenu avec source DETTE ; les créances sont des sorties hors dépense ; les remboursements sont spécialisés, soldent automatiquement les engagements et peuvent produire un excédent à qualifier. Tests backend/frontend, lint, build et OpenAPI YAML validés. Maquettes dédiées à dessiner/valider.
+- Dettes et créances (lot 2) validées : TIE-01 à TIE-03 et ENG-01 à ENG-08 implémentés côté backend et frontend. Les dettes sont des entrées hors revenu avec source DETTE ; les créances sont des sorties hors dépense ; les remboursements sont spécialisés, soldent automatiquement les engagements et peuvent produire un excédent à qualifier. Tests backend/frontend, lint, build et OpenAPI YAML validés. Commit `37cedbc`. Maquettes dédiées à dessiner/valider.
 
 ## Maquette Figma
 
@@ -73,7 +72,9 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Tableau de bord (UC-029 à UC-030) : synthèse, patrimoine, revenus, dépenses nettes, répartition par catégorie et évolution.
 - Compléments de fin de lot : sources de financement CPT-10, réaffectation dans l’historique, migrations SQLite et CI GitHub.
 - Validation complète : frontend 14 fichiers et 103 tests réussis, suite backend complète, lint et build réussis.
+- Épargne (UC-031 à UC-035) : objectifs liés à des comptes d’épargne réels, contributions/retraits sous forme de transferts, projection au rythme net moyen, synthèse disponible/épargne libre et intégration du tableau de bord. Commit `c8afece`.
+- Dettes et créances (UC-036 à UC-039) : tiers, dettes, créances, remboursements spécialisés, conversions, excédents et soldage automatique. Commit `37cedbc`.
 
-## État avant le lot 2
+## État actuel
 
-Le périmètre fonctionnel codé du lot 1 est terminé. Les écrans Figma de gestion des catégories, paramètres et réaffectation restent à dessiner/valider. Prochaine étape produit après clôture de ces maquettes : Lot 2 — Épargne.
+Le lot 1 est terminé et les modules Épargne puis Dettes et créances sont livrés dans le lot 2. Les maquettes Figma dédiées restent à dessiner/valider. Prochain module du lot 2 : Budgets.

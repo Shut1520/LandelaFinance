@@ -1,0 +1,19 @@
+.alertes__filtres { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 16px; margin: 16px 0; }
+.alertes__liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.alertes__alerte { background: var(--feuille); border: 1px solid var(--trait-pale); border-left-width: 4px; padding: 20px; }
+.alertes__alerte--info { border-left-color: var(--encre-bleue); }
+.alertes__alerte--attention { border-left-color: var(--surligneur); }
+.alertes__alerte--critique { border-left-color: var(--stylo-rouge); }
+.alertes__alerte header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.alertes__alerte h2 { margin: 0 0 4px; }
+.alertes__historique { border-top: 1px solid var(--trait-pale); margin-top: 12px; padding-top: 12px; }
+.alertes__historique summary { cursor: pointer; font-weight: 600; }
+
+@media (max-width: 800px) {
+  .alertes__liste { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .alertes__filtres { grid-template-columns: 1fr; }
+  .alertes__alerte header { flex-direction: column; }
+}

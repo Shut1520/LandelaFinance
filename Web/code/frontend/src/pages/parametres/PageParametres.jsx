@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import Bouton from '../../components/Bouton.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import { CLE_PARAMETRES, lireParametres } from '../../services/parametres.js'
@@ -17,6 +18,7 @@ export default function PageParametres() {
       <h1>Paramètres</h1>
       <section aria-labelledby="titre-preferences">
         <h2 id="titre-preferences">Préférences</h2>
+        <p><Link to="/alertes">Consulter le centre d’alertes</Link></p>
         {parametres.isPending && <p className="legende" role="status">Chargement…</p>}
         {parametres.isError && (
           <div role="alert">

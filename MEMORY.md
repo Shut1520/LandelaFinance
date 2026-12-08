@@ -28,6 +28,7 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Épargne (lot 2) validée : tests backend ciblés Épargne/Tableau de bord/Saisie réussis, test frontend Épargne/Tableau de bord réussi, lint frontend réussi, build frontend réussi, OpenAPI YAML valide. Les maquettes dédiées restent à dessiner/valider.
 - Dettes et créances (lot 2) validées : TIE-01 à TIE-03 et ENG-01 à ENG-08 implémentés côté backend et frontend. Les dettes sont des entrées hors revenu avec source DETTE ; les créances sont des sorties hors dépense ; les remboursements sont spécialisés, soldent automatiquement les engagements et peuvent produire un excédent à qualifier. Tests backend/frontend, lint, build et OpenAPI YAML validés. Commit `37cedbc`. Maquettes dédiées à dessiner/valider.
 - Budgets (lot 2) validés : BUD-01 à BUD-06 implémentés côté backend et frontend. Budgets globaux ou par catégorie, périodes/devises, seuil d’alerte, suivi des dépenses actives, historique des versions et clôture en fin de période. Les dépassements restent informatifs et ne bloquent pas les dépenses. Tests backend/frontend, lint, build et OpenAPI YAML validés. Maquettes dédiées à dessiner/valider.
+- Alertes et paramètres (lot 2) validés : ALE-01 à ALE-03 et paramètres associés implémentés. Évaluation des seuils et dépassements budgétaires, niveaux gradués, historique d’évolution, résolution automatique et centre d’alertes responsive. Les notifications externes restent hors MVP. Tests backend/frontend, lint, build et OpenAPI YAML validés. Commit `6dd785c`.
 
 ## Maquette Figma
 
@@ -76,7 +77,13 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Épargne (UC-031 à UC-035) : objectifs liés à des comptes d’épargne réels, contributions/retraits sous forme de transferts, projection au rythme net moyen, synthèse disponible/épargne libre et intégration du tableau de bord. Commit `c8afece`.
 - Dettes et créances (UC-036 à UC-039) : tiers, dettes, créances, remboursements spécialisés, conversions, excédents et soldage automatique. Commit `37cedbc`.
 - Budgets (UC-040 à UC-043) : budgets globaux ou par catégorie, versions, suivi des dépenses, projection, seuil d’alerte et clôture.
+- Alertes et paramètres (UC-044 à UC-046) : seuil d’alerte, évaluation des budgets, évolution des alertes, résolution automatique et paramètres configurables.
+
+## Règles Git
+
+- Aucun nom d’assistant ni co-auteur n’est ajouté aux commits.
+- Les commits utilisent uniquement l’identité Git configurée pour l’utilisateur.
 
 ## État actuel
 
-Le lot 1 est terminé. Les modules Épargne, Dettes et créances puis Budgets sont livrés dans le lot 2. Les maquettes Figma dédiées restent à dessiner/valider. Prochain module du lot 2 : Alertes et paramètres.
+Le lot 1 est terminé. Les modules Épargne, Dettes et créances, Budgets puis Alertes et paramètres sont livrés dans le lot 2. Les maquettes Figma dédiées restent à dessiner/valider. Prochain module : Prévisions et récurrences (lot 3).

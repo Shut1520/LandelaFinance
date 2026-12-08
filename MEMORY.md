@@ -40,6 +40,57 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Douze écrans lot 1 : connexion, premier lancement, tableau de bord, comptes, nouveau compte, taux de change, nouvelle dépense, nouveau revenu, nouveau transfert, historique, détail d'une opération, confirmation d'annulation.
 - Trois écrans restent absents : modification avec réaffectation des sources, gestion des catégories, paramètres. Ces écrans sont à produire lors des modules concernés.
 
+## Interfaces restant à concevoir
+
+Inventaire tiré du contrat OpenAPI et de `repartition_par_module.md`. Le planning compte 28 maquettes : 26 pour le MVP (lots 1 à 4) et 2 pour le lot 5, hors MVP. Une interface peut déjà exister dans React et rester à dessiner ou valider dans Figma. Les descriptions ci-dessous sont centralisées dans cette mémoire ; elles ne signifient pas que les maquettes sont déjà réalisées.
+
+Direction commune : conserver le style « cahier de comptes » (papier, bleu d’encre, graphite, trait rouge et surligneur jaune), les typographies Literata et Schibsted Grotesk, et les composants Figma existants. Prévoir les versions ordinateur (1280 px) et téléphone (390 px), les états de chargement, vide, erreur et confirmation appropriés, et reprendre les règles métier et les champs du contrat plutôt que d’inventer des comportements d’interface.
+
+### Lot 1 — 3 maquettes restantes
+
+1. **Gestion des catégories** — registre filtrable des catégories par type et état, avec création, renommage, activation et désactivation. Distinguer les catégories système des catégories personnalisées et rendre visibles les états inactifs.
+2. **Paramètres** — formulaire des préférences déjà prises en charge : devise de référence, période par défaut, délai d’inactivité, tolérance de doublon et seuil d’alerte budgétaire. Regrouper les réglages par usage, afficher les limites admises et rendre explicites l’enregistrement et les erreurs de validation.
+3. **Modification d’une opération et réaffectation des sources** — vue d’édition avec les informations actuelles, le motif obligatoire et une répartition modifiable entre sources disponibles. Présenter clairement l’impact avant confirmation et permettre de distinguer les valeurs initiales des changements.
+
+### Lot 2 — 10 maquettes restantes
+
+1. **Épargne — synthèse et objectifs** — soldes d’épargne par devise, objectifs et progression, statut et projection au rythme net moyen. Le compte réel et les montants disponibles restent distincts des objectifs afin de ne pas présenter l’épargne comme une dépense.
+2. **Épargne — contribution ou retrait** — formulaire de transfert lié à un objectif, avec compte, montant, devise et sens du mouvement, puis historique associé. Afficher les fonds disponibles et les erreurs de solde sans traiter le transfert comme un revenu ou une dépense.
+3. **Dettes et créances — liste** — registre filtrable des engagements, séparant dette et créance, avec tiers, montants, échéances et états de règlement.
+4. **Dettes et créances — nouvel engagement** — formulaire de création du tiers ou de sélection d’un tiers existant, du type d’engagement, du principal, de la devise et des informations d’échéance prévues au contrat.
+5. **Dettes et créances — détail et remboursement** — détail du solde restant, des mouvements et remboursements ; action de remboursement avec montant, compte et devise, y compris les retours d’erreur ou excédents.
+6. **Budgets — liste et suivi** — budgets par période, devise et catégorie éventuelle, dépenses consommées, progression et niveaux d’alerte ; rendre les dépassements informatifs, sans bloquer la saisie.
+7. **Budgets — définition ou modification** — formulaire de création et de modification avec portée, période, devise, montant et limites par catégorie ; expliciter qu’une modification en cours de période crée une nouvelle version.
+8. **Budgets — détail** — consommation et dépenses prises en compte, limites, projection, versions et action de clôture lorsque disponible.
+9. **Centre d’alertes** — liste des alertes budgétaires avec niveau, contexte, état courant et évolution historique ; filtres et action d’évaluation à la demande cohérents avec l’interface livrée.
+10. **Analyse des dépenses** — sélection de période et regroupement (catégorie, nature, compte ou mois), indicateurs et ventilation des dépenses, avec montants et devises clairement identifiés et sans conversion présentée comme zéro si le taux manque.
+
+### Lot 3 — 9 maquettes restantes
+
+1. **Paiements partiels** — détail d’une dépense et registre des paiements déjà effectués, reste à payer et action d’ajout d’un paiement partiel.
+2. **Remboursement d’une dépense** — formulaire rattaché à la dépense d’origine, compte, montant, devise et date ; montrer le remboursement comme réduction de la dépense nette, sans modifier l’opération d’origine.
+3. **Opérations « À qualifier »** — liste des mouvements en attente et formulaire de qualification en revenu ou dépense, avec catégorie et nature. Garder visible leur état non qualifié ; ils affectent le solde mais restent exclus des totaux de revenus, dépenses et budgets jusqu’à qualification.
+4. **Décision sur un doublon** — comparaison côte à côte des deux opérations similaires et choix explicite « légitime » ou « fusionnée » ; expliquer que la seconde opération est annulée et tracée, jamais supprimée.
+5. **Prévisions — liste et occurrences** — liste filtrable par état et dates, avec échéances, montants estimés, récurrences et actions disponibles. Les occurrences futures sont calculées à la demande, pas affichées comme opérations réelles.
+6. **Prévisions — création ou modification** — formulaire de montant, devise, catégorie, échéance et frais prévus, avec paramètres de récurrence (fréquence, début/fin et règles de calendrier). Prévoir reporter, suspendre, reprendre et annuler selon l’état.
+7. **Analyses — petites dépenses et dépenses répétitives** — résultats détectés avec période et détails des opérations, sans suggérer qu’une détection est une opération nouvelle.
+8. **Analyses — comparaison de périodes** — choix des deux périodes et présentation comparable des indicateurs, variations et répartitions, avec devise et limites de conversion explicites.
+9. **Rapports — bilan mensuel et synthèse annuelle** — vues de synthèse par période, navigables entre mois/années, avec montants, tendances et principaux postes ; génération à la demande.
+
+### Lot 4 — 4 maquettes restantes
+
+1. **Sauvegardes** — liste des sauvegardes, date et statut, action de sauvegarde manuelle, téléchargement et réglage de la fréquence automatique via les paramètres existants.
+2. **Restauration et journal** — choix d’une sauvegarde, confirmation explicite de l’action, explication de la sauvegarde de sécurité et du contrôle d’intégrité, puis résultat ; accès au journal des restaurations.
+3. **Changement de mot de passe** — formulaire sécurisé avec vérification du mot de passe actuel et saisie/confirmation du nouveau mot de passe, messages de validation et résultat de l’opération.
+4. **Récupération d’accès** — parcours guidé utilisant le code de récupération, saisie lisible des groupes de caractères et retours explicites en cas de code invalide ou de réussite.
+
+L’export CSV du lot 4 est une action filtrable selon la période et les critères de transactions du contrat ; le planning ne le compte pas comme un écran séparé. À concevoir comme une action dans l’interface d’historique/export, avec confirmation ou retour de téléchargement.
+
+### Lot 5 — 2 maquettes hors MVP
+
+1. **Notifications externes** — écran de configuration des notifications selon les options réellement exposées par le contrat ; distinguer activation, paramètres et état de configuration, sans suggérer que l’envoi est disponible avant l’implémentation.
+2. **Export Excel ou PDF** — formulaire de sélection du rapport (mensuel, annuel ou transactions), du format et de la période pertinente, avec action de génération et retour de téléchargement.
+
 ## Écarts connus
 
 - INC-02 : remplacer les exemples de catégories obsolètes dans les maquettes.

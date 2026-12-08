@@ -53,7 +53,7 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | Planification (répartition par module et par lot) | 06_Planification | V1.0 (12 modules, 5 lots, 71 paquets de travail) | 🔎 |
 | Frontend (React + Vite) | code/frontend | Lot 1 complet : comptes, catégories, saisie avec sources, historique/réaffectation et tableau de bord ; tests, lint et build réussis | ✅ |
 | Backend (FastAPI + SQLite) | code/backend | Lots 1 et Épargne : sources CPT-10, saisie, réaffectation, tableaux de bord et objectifs EPA-01 à EPA-08 ; tests ciblés réussis | ✅ |
-| Frontend (React + Vite) | code/frontend | Lot 1 complet et module Épargne responsive avec objectifs, contribution, retrait, synthèse et tableau de bord ; validations ciblées en cours | 🔎 |
+| Frontend (React + Vite) | code/frontend | Lots 1, Épargne et Dettes/créances responsive ; tests ciblés, lint et build validés | ✅ |
 | Version exécutable | exe | — | ⏳ (hors première version) |
 
 ## Découpage en lots

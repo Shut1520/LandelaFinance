@@ -7,6 +7,7 @@ export const NAVIGATION_LOT1 = [
   { chemin: '/taux-de-change', libelle: 'Taux de change' },
   { chemin: '/categories', libelle: 'Catégories' },
   { chemin: '/epargne', libelle: 'Épargne' },
+  { chemin: '/dettes', libelle: 'Dettes' },
   { chemin: '/parametres', libelle: 'Paramètres' },
 ]
 

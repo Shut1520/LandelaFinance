@@ -17,6 +17,7 @@ import PageTransactions from './pages/historique/PageTransactions.jsx'
 import PageDetailOperation from './pages/historique/PageDetailOperation.jsx'
 import PageTableauDeBord from './pages/tableau/PageTableauDeBord.jsx'
 import PageEpargne from './pages/epargne/PageEpargne.jsx'
+import PageDettes from './pages/dettes/PageDettes.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -34,6 +35,7 @@ export function Routage() {
         <Route path="taux-de-change" element={<PageTaux />} />
         <Route path="categories" element={<PageCategories />} />
         <Route path="epargne" element={<PageEpargne />} />
+        <Route path="dettes" element={<PageDettes />} />
         <Route path="parametres" element={<PageParametres />} />
         <Route path="plus" element={<PagePlus />} />
         <Route path="*" element={<Navigate to="/" replace />} />

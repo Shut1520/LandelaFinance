@@ -27,6 +27,7 @@ FinTrack est une application locale de gestion financière personnelle en franç
 - Les changements de finition du lot 1 sont dans le worktree et ne sont pas encore commités.
 - Épargne (lot 2) : contrats EPA-01 à EPA-08, objectifs liés à de vrais comptes d’épargne, contributions/retraits par transferts, projection au rythme net moyen depuis la création, synthèse disponible/épargne libre et intégration au tableau de bord. Implémentation backend/frontend présente, validation ciblée en cours.
 - Épargne (lot 2) validée : tests backend ciblés Épargne/Tableau de bord/Saisie réussis, test frontend Épargne/Tableau de bord réussi, lint frontend réussi, build frontend réussi, OpenAPI YAML valide. Les maquettes dédiées restent à dessiner/valider.
+- Dettes et créances (lot 2) : TIE-01 à TIE-03 et ENG-01 à ENG-08 implémentés côté backend et frontend. Les dettes sont des entrées hors revenu avec source DETTE ; les créances sont des sorties hors dépense ; les remboursements sont spécialisés, soldent automatiquement les engagements et peuvent produire un excédent à qualifier. Tests backend/frontend, lint, build et OpenAPI YAML validés. Maquettes dédiées à dessiner/valider.
 
 ## Maquette Figma
 

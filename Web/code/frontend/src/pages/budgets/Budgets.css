@@ -1,0 +1,30 @@
+.budgets__formulaire { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; max-width: 900px; margin: 24px 0; padding: 20px; background: var(--feuille); border: 1px solid var(--trait-pale); }
+.budgets__formulaire h2, .budgets__formulaire > [role="alert"], .budgets__formulaire > [role="status"], .budgets__formulaire > button, .budgets__limites { grid-column: 1 / -1; }
+.budgets__limites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; border: 1px solid var(--trait-pale); padding: 12px; }
+.budgets__filtre { max-width: 220px; margin: 16px 0; }
+.budgets__liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.budgets__budget { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
+.budgets__budget header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.budgets__budget h2 { margin: 0 0 4px; }
+.budgets__statut { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.budgets__statut--actif { background: var(--surligneur); }
+.budgets__statut--cloture { background: #e8f4eb; }
+.budgets__limites-actuelles { padding-left: 20px; }
+.budgets__suivi { border-top: 1px solid var(--trait-pale); padding-top: 12px; }
+.budgets__suivi p { display: flex; justify-content: space-between; gap: 12px; }
+.budgets__suivi progress { width: 100%; accent-color: var(--encre-bleue); }
+.budgets__actions { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; margin-top: 16px; }
+.budgets__modification { flex: 1 1 240px; border: 1px solid var(--trait-pale); padding: 10px; }
+.budgets__modification summary { cursor: pointer; font-weight: 600; }
+.budgets__modification form { margin-top: 12px; }
+
+@media (max-width: 800px) {
+  .budgets__liste { grid-template-columns: 1fr; }
+  .budgets__formulaire { grid-template-columns: 1fr 1fr; }
+  .budgets__limites { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  .budgets__formulaire, .budgets__limites { grid-template-columns: 1fr; }
+  .budgets__budget header { flex-direction: column; }
+}

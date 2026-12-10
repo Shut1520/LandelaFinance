@@ -11,7 +11,7 @@ import { CLES, lireSources } from '../../services/comptes.js'
 import {
   CLES_HISTORIQUE, annulerOperation, lireOperation, lireDependances, modifierOperation, reaffecterSources,
 } from '../../services/historique.js'
-import { formaterDate, messageErreur, TYPES_SOURCE_FINANCEMENT } from '../../utils/libelles.js'
+import { formaterDate, libelle, messageErreur, TYPES_OPERATION, TYPES_SOURCE_FINANCEMENT } from '../../utils/libelles.js'
 import './Historique.css'
 
 export default function PageDetailOperation() {
@@ -30,6 +30,12 @@ export default function PageDetailOperation() {
   const [allocations, setAllocations] = useState([])
   const [motifReaffectation, setMotifReaffectation] = useState('')
   const operation = detail.data?.operation
+  const paiementsDetail = detail.data?.paiements ?? []
+  const montantRegle = paiementsDetail.reduce((total, p) => total + Number(p.montant.montant), 0)
+  const decimalesMontant = operation?.montant?.montant.includes('.')
+    ? operation.montant.montant.split('.')[1].length
+    : 0
+  const restantAPayer = operation ? Number(operation.montant.montant) - montantRegle : 0
   const sources = useQuery({
     queryKey: CLES.sources(operation?.compte_id, {
       devise: operation?.montant?.devise,
@@ -93,10 +99,32 @@ export default function PageDetailOperation() {
           <h1>Détail de l’opération</h1>
           <div className="detail-operation">
             <p><span className="legende">Date</span>{formaterDate(operation.date_operation)}</p>
+            <p><span className="legende">Type</span>{libelle(TYPES_OPERATION, operation.type_operation)}</p>
             <p><span className="legende">Description</span>{operation.description || 'Sans description'}</p>
             <p><span className="legende">Montant</span><Montant {...operation.montant} /></p>
             <p><span className="legende">Statut</span>{operation.statut === 'ANNULEE' ? 'Annulée' : 'Active'}</p>
           </div>
+          {operation.type_operation === 'A_QUALIFIER' && (
+            <p className="legende detail-a-qualifier">
+              Opération en attente de qualification : elle modifie le solde du compte, mais n’est comptée ni comme revenu, ni comme dépense, ni dans les budgets et analyses tant qu’elle n’est pas qualifiée.
+            </p>
+          )}
+          {operation.type_operation === 'DEPENSE' && paiementsDetail.length > 0 && (
+            <section className="detail-paiements" aria-labelledby="titre-paiements">
+              <h2 id="titre-paiements">Paiements</h2>
+              <p className="legende">
+                Déjà réglé : <Montant montant={montantRegle.toFixed(decimalesMontant)} devise={operation.montant.devise} />
+                {' '}— Restant à payer : <Montant montant={restantAPayer.toFixed(decimalesMontant)} devise={operation.montant.devise} />
+              </p>
+              <ul>
+                {paiementsDetail.map((paiement) => (
+                  <li key={paiement.id}>
+                    {formaterDate(paiement.date_paiement)} — <Montant {...paiement.montant} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {operation.type_operation === 'DEPENSE' && (detail.data.allocations?.length ?? 0) > 0 && (
             <section className="detail-sources" aria-labelledby="titre-sources">
               <h2 id="titre-sources">Financement</h2>

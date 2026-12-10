@@ -51,8 +51,10 @@ class ServiceHistoriqueOperations:
             ), {"id": ligne["id"]}).first()
             if d:
                 nature = d[0]
+        # La base stocke les opérations provisoires en `INCONNU` ; le contrat les expose en `A_QUALIFIER` (INC-23).
+        type_api = "A_QUALIFIER" if ligne["type_operation"] == "INCONNU" else ligne["type_operation"]
         return OperationSortie(
-            id=ligne["id"], type_operation=ligne["type_operation"], date_operation=ligne["date_operation"],
+            id=ligne["id"], type_operation=type_api, date_operation=ligne["date_operation"],
             description=ligne["description"],
             montant={"montant": ecrire_montant(ligne["montant_mineur"], devise.decimales),
                      "devise": ligne["devise_code"]},
@@ -121,6 +123,8 @@ class ServiceHistoriqueOperations:
         tri = tri or "DATE_DESC"
         if tri not in ("DATE_DESC", "DATE_ASC", "MONTANT_DESC", "MONTANT_ASC"):
             raise validation("Tri inconnu.", "tri")
+        if type_operation == "A_QUALIFIER":
+            type_operation = "INCONNU"
         with self.db.lecture() as s:
             defauts = ParametreRepository(s).lire("periode_defaut")
             choisie = periodes.periode_choisie(periode, defauts.valeur if defauts else "MOIS_COURANT", debut, fin)

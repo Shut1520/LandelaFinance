@@ -3,6 +3,8 @@
 export const NAVIGATION_LOT1 = [
   { chemin: '/', libelle: 'Tableau de bord', fin: true },
   { chemin: '/transactions', libelle: 'Transactions' },
+  { chemin: '/a-qualifier', libelle: 'À qualifier' },
+  { chemin: '/doublons', libelle: 'Doublons' },
   { chemin: '/comptes', libelle: 'Comptes' },
   { chemin: '/taux-de-change', libelle: 'Taux de change' },
   { chemin: '/categories', libelle: 'Catégories' },

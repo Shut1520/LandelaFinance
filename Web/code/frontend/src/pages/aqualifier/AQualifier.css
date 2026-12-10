@@ -1,0 +1,11 @@
+.a-qualifier { max-width: 920px; }
+.a-qualifier__liste { list-style: none; padding: 0; margin: 16px 0; }
+.a-qualifier__ligne {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--feuille); border: 1px solid var(--trait-pale); padding: 12px 16px; margin-bottom: 8px;
+}
+.a-qualifier__description { margin: 0 0 4px; font-weight: 600; }
+
+@media (max-width: 720px) {
+  .a-qualifier__ligne { flex-wrap: wrap; }
+}

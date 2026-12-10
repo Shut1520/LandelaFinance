@@ -52,8 +52,8 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | Maquettes Figma (direction « cahier de comptes », ordinateur + téléphone) | 05_UI_UX/2_Figma | Lot 1 : fondations visuelles + 12 écrans ; restent à dessiner/valider la gestion des catégories, les paramètres et la réaffectation des sources ; lien dans lien_figma.md | 🔎 |
 | Planification (répartition par module et par lot) | 06_Planification | V1.0 (12 modules, 5 lots, 71 paquets de travail) | 🔎 |
 | Frontend (React + Vite) | code/frontend | Lot 1 complet : comptes, catégories, saisie avec sources, historique/réaffectation et tableau de bord ; tests, lint et build réussis | ✅ |
-| Backend (FastAPI + SQLite) | code/backend | Lots 1 et 2 : comptes/devises, saisie, réaffectation, tableau de bord, épargne, dettes/créances, budgets, alertes/paramètres et analyse des dépenses ANA-01 ; suite complète réussie | ✅ |
-| Frontend (React + Vite) | code/frontend | Lots 1 et 2 : comptes, catégories, saisie avec sources, historique/réaffectation, tableau de bord, épargne, dettes/créances, budgets, alertes/paramètres et analyses responsive ; tests complets, lint et build validés | ✅ |
+| Backend (FastAPI + SQLite) | code/backend | Lots 1 et 2 : comptes/devises, saisie, réaffectation, tableau de bord, épargne, dettes/créances, budgets, alertes/paramètres et analyse des dépenses ANA-01 ; lot 3 commencé : saisie avancée partielle (OPE-06, OPE-08/OPE-09, OPE-11/OPE-12) ; suite complète réussie (247 tests) | ✅ |
+| Frontend (React + Vite) | code/frontend | Lots 1 et 2 : comptes, catégories, saisie avec sources, historique/réaffectation, tableau de bord, épargne, dettes/créances, budgets, alertes/paramètres et analyses responsive ; lot 3 commencé : paiements dans le détail, « À qualifier » et doublons ; 116 tests, lint et build validés | ✅ |
 | Version exécutable | exe | — | ⏳ (hors première version) |
 
 ## Découpage en lots
@@ -92,6 +92,7 @@ Légende : ✅ fait · 🔎 fait, à valider · ⏳ à faire
 | 5 décembre 2026 | Registre des incohérences (incoherences.md) ; cahier des charges V2.4, MLD V1.2, dictionnaire V1.1, architecture V1.1, spécification de l'API V1.1 | INC-01 : 15 catégories par défaut (11 de dépense, 4 de revenu) ; INC-09 : SECURITE_ECHEC garde le sens de l'architecture (500), le refus d'origine devient REQUETE_REFUSEE (403) ; INC-10 : codes d'erreur de l'architecture alignés sur l'API ; INC-11 : références et noms de fichiers corrigés. Maquettes non modifiées : INC-02 à INC-08 et INC-12 restent à corriger |
 | 6 décembre 2026 | Finitions du lot 1 : sources de financement CPT-10, réaffectation des paiements, migrations SQLite 002/003, traitement des conversions indisponibles du tableau de bord, workflow CI | Le code fonctionnel du lot 1 est couvert ; suite backend complète, 103 tests frontend, lint et build réussis. Les maquettes Figma des catégories, paramètres et réaffectation restent à dessiner/valider |
 | 8 décembre 2026 | Lot 2 livré : épargne, dettes/créances, budgets, alertes/paramètres et analyse des dépenses (ANA-01) ; registre des incohérences complété (INC-18 à INC-22) | Backend et frontend implémentés pour les cinq modules du lot 2 ; suite backend complète, 110 tests frontend, lint et build réussis. Les maquettes Figma des dix écrans du lot 2 restent à dessiner/valider |
+| 10 décembre 2026 | Lot 3 commencé : Saisie avancée (L3-TR), sous-ensemble non bloqué — OPE-06, OPE-08/OPE-09, OPE-11/OPE-12 ; registre complété (INC-23 à INC-25) | 247 tests backend et 116 tests frontend réussis, lint et build validés. Restent à arbitrer : OPE-05, OPE-07, OPE-10 et le report de champs d’OPE-12. Maquettes Figma abandonnées : développement direct à partir du contrat |
 
 ## Points ouverts
 

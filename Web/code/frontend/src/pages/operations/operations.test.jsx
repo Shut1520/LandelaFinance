@@ -17,7 +17,7 @@ const COMPTE = {
 }
 
 describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
-  it('affiche les trois onglets et permet une saisie de dépense', async () => {
+  it('affiche les onglets et permet une saisie de dépense', async () => {
     let depenseCreée = false
     let corpsDepense
     simulerApi({
@@ -64,5 +64,28 @@ describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
     expect(screen.getByRole('heading', { name: 'Revenu' })).toBeInTheDocument()
     await utilisateur.click(screen.getByRole('button', { name: 'Transfert' }))
     expect(screen.getByRole('heading', { name: 'Transfert' })).toBeInTheDocument()
+  })
+
+  it('enregistre une opération « À qualifier »', async () => {
+    let corpsEnvoye
+    simulerApi({
+      'GET /comptes': () => [200, { elements: [COMPTE] }],
+      'GET /devises': () => [200, [{ code: 'USD', nom: 'Dollar américain', symbole: '$', decimales: 2, active: true }]],
+      'GET /categories': () => [200, []],
+      'POST /operations/a-qualifier': (corps) => {
+        corpsEnvoye = corps
+        return [201, { operation: { id: 3, type_operation: 'A_QUALIFIER', date_operation: '2026-12-01', montant: { montant: '15.00', devise: 'USD' }, statut: 'ACTIVE', cree_le: '2026-12-01T00:00:00Z' }, mouvements: [] }]
+      },
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageNouvelleOperation />)
+    await utilisateur.click(await screen.findByRole('button', { name: 'À qualifier' }))
+    expect(screen.getByRole('heading', { name: 'À qualifier' })).toBeInTheDocument()
+    await utilisateur.selectOptions(await screen.findByLabelText('Compte'), '1')
+    await utilisateur.selectOptions(screen.getByLabelText('Sens'), 'SORTIE')
+    await utilisateur.type(screen.getByLabelText('Montant'), '15.00')
+    await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText('Opération « À qualifier » enregistrée.')).toBeInTheDocument()
+    expect(corpsEnvoye).toEqual({ compte_id: 1, sens: 'SORTIE', montant: '15.00', devise: 'USD' })
   })
 })

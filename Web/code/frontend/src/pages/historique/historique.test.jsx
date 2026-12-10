@@ -88,6 +88,10 @@ describe('Historique et corrections (HIS-01 à HIS-08)', () => {
       { route: '/transactions/1' },
     )
     expect(await screen.findByRole('heading', { name: 'Détail de l’opération' })).toBeInTheDocument()
+    const titrePaiements = await screen.findByRole('heading', { name: 'Paiements' })
+    const sectionPaiements = titrePaiements.closest('section')
+    expect(within(sectionPaiements).getByText(/Déjà réglé/)).toBeInTheDocument()
+    expect(within(sectionPaiements).getByText(/Restant à payer/)).toBeInTheDocument()
     await utilisateur.click(await screen.findByRole('button', { name: 'Réaffecter les sources' }))
     const boite = await screen.findByRole('dialog')
     await utilisateur.selectOptions(within(boite).getByLabelText('Source de l’allocation 1'), '2')

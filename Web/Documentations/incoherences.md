@@ -48,6 +48,9 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-20 | API / Analyses | EF-AN-003 « plus forte hausse » sur ANA-01, qui ne compare qu’une période | Basse | Décidé |
 | INC-21 | Règles / Indicateurs | §12.11 : totaux de période au taux de chaque opération, alors que les services utilisent le taux courant | Moyenne | Ouvert (contourné pour rester cohérent avec les indicateurs existants) |
 | INC-22 | Base / Analyses | `v_depense_nette` soustrait un remboursement sans convertir s’il est dans une autre devise | Moyenne | Ouvert (aucun remboursement de dépense implémenté) |
+| INC-23 | API / Saisie avancée | `A_QUALIFIER` dans le contrat contre `INCONNU` en base, et sens absent du schéma `Operation` | Moyenne | Résolu dans le code (mapping + champ additif `sens` sur OPE-09) |
+| INC-24 | API / Saisie avancée | OPE-11 ne définit ni critères de détection ni tolérance | Moyenne | Ouvert (contourné selon les règles métier §12.3) |
+| INC-25 | API / Saisie avancée | OPE-12 n’accepte pas le report de champs complémentaires exigé par EF-TR-038 | Moyenne | Ouvert (fusion sans report) |
 
 ## Détail
 
@@ -251,6 +254,30 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Proposition :** avant OPE-07, convertir chaque remboursement au taux qui lui est appliqué vers la devise de la dépense, ou exposer le net par devise ; puis couvrir le cas par un test.
 - **Statut :** Ouvert (aucun remboursement de dépense implémenté)
 
+### INC-23 — `A_QUALIFIER` (contrat) contre `INCONNU` (base), et sens absent de `Operation`
+
+- **Sources :** `openapi.yaml`, schéma `Operation` (énumération incluant `A_QUALIFIER`) et OPE-08 (`sens` : `ENTREE`/`SORTIE`) ; `schema.sql`, ligne 106 (`type_operation ... 'INCONNU'`) et vue `v_a_qualifier` ; EF-TR-034 et EF-TR-035.
+- **Constat :** le contrat expose les opérations provisoires sous le type `A_QUALIFIER`, alors que la base les stocke sous `INCONNU`. Le schéma `Operation` n’expose par ailleurs aucun sens, alors que la file de traitement (UC-020) doit distinguer une entrée d’une sortie d’argent.
+- **Décision de réalisation (L3-TR) :** le stockage `INCONNU` est inchangé (triggers D-03/D-04, vue `v_a_qualifier`, excédents de remboursement des dettes) ; le mapping vers `A_QUALIFIER` se fait à la frontière de l’API (OPE-08, OPE-09 et lecture HIS-01/HIS-02, y compris le filtre `type_operation=A_QUALIFIER`). Le sens, déduit du signe du mouvement de compte, est ajouté en champ additif uniquement à la réponse OPE-09.
+- **Proposition :** aligner le contrat et la base sur un même code, et ajouter le sens au schéma `Operation` si la file de qualification doit l’afficher partout.
+- **Statut :** Résolu dans le code (mapping + champ additif `sens` sur OPE-09)
+
+### INC-24 — OPE-11 ne définit ni critères de détection ni tolérance
+
+- **Sources :** `openapi.yaml`, OPE-11 (aucun paramètre ; réponse `Doublon` sans critère ni indice) ; EF-TR-036 ; règles métier V1.3, §12.3 ; paramètre `tolerance_doublon_jours` de `schema.sql`.
+- **Constat :** le contrat ne précise ni les critères qui font deux opérations « ressemblantes », ni la tolérance de date réglable. La description similaire « renforce le signalement » (EF-TR-036), mais aucun champ de `Doublon` ne permet de l’exposer.
+- **Décision de réalisation (L3-TR) :** critères des règles métier §12.3 appliqués — même type, même compte, même devise, même montant, écart de dates au plus égal à `tolerance_doublon_jours` (défaut 1 jour, bornes 0 à 30) ; sont exclues les paires déjà décidées et celles issues de deux prévisions distinctes. La similarité de description n’est pas utilisée comme critère, faute de pouvoir l’exposer ou la justifier côté contrat.
+- **Proposition :** définir les critères et la tolérance dans le contrat (paramètre et/ou schéma), et un champ d’évaluation si la similarité de description doit être présentée.
+- **Statut :** Ouvert (contourné selon les règles métier §12.3)
+
+### INC-25 — OPE-12 n’accepte pas le report de champs complémentaires
+
+- **Sources :** `openapi.yaml`, OPE-12 (corps : deux identifiants et `decision`) ; EF-TR-038 ; règles métier §12.3 ; critères CA-AQ-07 ; `05_UI_UX/1_WireFrame/L3-TR-UX.md`, §4.
+- **Constat :** EF-TR-038 demande que, lors d’une fusion, les informations complémentaires de la copie (note, catégorie, nature, description) puissent être reportées sur l’opération d’origine, sans modifier son montant. Le corps OPE-12 ne prévoit aucun champ pour ce report.
+- **Décision de réalisation (L3-TR) :** `FUSIONNEE` conserve l’opération d’origine, annule la copie avec un lien `DOUBLON_DE` et un motif explicite, sans report de champs ; l’interface signale cette limite au moment de la confirmation plutôt que de laisser croire à une fusion complète.
+- **Proposition :** étendre le corps OPE-12 (champs à reporter) avant de présenter la fusion comme complète.
+- **Statut :** Ouvert (fusion sans report)
+
 ## Historique du registre
 
 | Date | Modification |
@@ -260,3 +287,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 05/12/2026 | Revérification du contrat d’API V1.1 : codes d’erreur cohérents ; ajout de INC-13 |
 | 05/12/2026 | Module Comptes et devises : ajout de INC-14 à INC-17 |
 | 08/12/2026 | Module Analyses (L2-AN) : ajout de INC-18 à INC-22 ; synthèse complétée avec INC-14 à INC-17 |
+| 10/12/2026 | Module Saisie avancée (L3-TR, sous-ensemble non bloqué) : ajout de INC-23 à INC-25 ; synthèse complétée avec INC-18 à INC-22 |

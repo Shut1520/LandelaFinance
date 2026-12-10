@@ -65,7 +65,14 @@ export const TYPES_OPERATION = {
   REMBOURSEMENT_DEPENSE: 'Remboursement de dépense',
   ENGAGEMENT_INITIAL: 'Dette ou créance',
   REMBOURSEMENT_ENGAGEMENT: 'Remboursement de dette ou créance',
+  A_QUALIFIER: 'À qualifier',
   INCONNU: 'À qualifier',
+}
+
+// Sens d'une opération « À qualifier » (OPE-08/09).
+export const SENS_A_QUALIFIER = {
+  ENTREE: 'Entrée',
+  SORTIE: 'Sortie',
 }
 
 // Nature des dépenses (ANA-01, dictionnaire des données : nature).

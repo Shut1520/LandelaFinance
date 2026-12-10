@@ -9,6 +9,8 @@ export default function PagePlus() {
     <section>
       <h1>Plus</h1>
       <ul>
+        <li><Link to="/a-qualifier">À qualifier</Link></li>
+        <li><Link to="/doublons">Doublons</Link></li>
         <li><Link to="/taux-de-change">Taux de change</Link></li>
         <li><Link to="/categories">Catégories</Link></li>
         <li><Link to="/epargne">Épargne</Link></li>

@@ -21,6 +21,8 @@ import PageDettes from './pages/dettes/PageDettes.jsx'
 import PageBudgets from './pages/budgets/PageBudgets.jsx'
 import PageAlertes from './pages/alertes/PageAlertes.jsx'
 import PageAnalyses from './pages/analyses/PageAnalyses.jsx'
+import PageAQualifier from './pages/aqualifier/PageAQualifier.jsx'
+import PageDoublons from './pages/doublons/PageDoublons.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -30,6 +32,8 @@ export function Routage() {
         <Route index element={<PageTableauDeBord />} />
         <Route path="transactions" element={<PageTransactions />} />
         <Route path="transactions/:id" element={<PageDetailOperation />} />
+        <Route path="a-qualifier" element={<PageAQualifier />} />
+        <Route path="doublons" element={<PageDoublons />} />
         <Route path="operations/nouvelle" element={<PageNouvelleOperation />} />
         <Route path="comptes" element={<PageComptes />} />
         <Route path="comptes/nouveau" element={<PageNouveauCompte />} />

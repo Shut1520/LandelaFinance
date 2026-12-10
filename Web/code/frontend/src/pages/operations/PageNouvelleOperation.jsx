@@ -7,7 +7,7 @@ import Montant from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import { listerComptes, lireDevises, lireSources } from '../../services/comptes.js'
 import { listerCategories } from '../../services/categories.js'
-import { creerDepense, creerRevenu, creerTransfert, simulerDepense } from '../../services/saisie.js'
+import { creerAQualifier, creerDepense, creerRevenu, creerTransfert, simulerDepense } from '../../services/saisie.js'
 import { messageErreur, TYPES_SOURCE_FINANCEMENT } from '../../utils/libelles.js'
 import './Operations.css'
 
@@ -23,7 +23,7 @@ export default function PageNouvelleOperation() {
     <section className="operations">
       <h1>Nouvelle opération</h1>
       <nav className="onglets" aria-label="Type d’opération">
-        {['Dépense', 'Revenu', 'Transfert'].map((texte) => (
+        {['Dépense', 'Revenu', 'Transfert', 'À qualifier'].map((texte) => (
           <button key={texte} type="button" className={`onglet${texte === onglet ? ' onglet--actif' : ''}`} aria-pressed={texte === onglet} onClick={() => setOnglet(texte)}>
             {texte}
           </button>
@@ -34,7 +34,8 @@ export default function PageNouvelleOperation() {
       {comptes.data && devises.data && (
         onglet === 'Dépense' ? <FormulaireDepense comptes={comptes.data.elements} devises={devises.data} />
           : onglet === 'Revenu' ? <FormulaireRevenu comptes={comptes.data.elements} devises={devises.data} />
-            : <FormulaireTransfert comptes={comptes.data.elements} devises={devises.data} />
+            : onglet === 'À qualifier' ? <FormulaireAQualifier comptes={comptes.data.elements} devises={devises.data} />
+              : <FormulaireTransfert comptes={comptes.data.elements} devises={devises.data} />
       )}
     </section>
   )
@@ -236,6 +237,55 @@ function FormulaireTransfert({ comptes, devises }) {
       {creation.isSuccess && <p className="legende" role="status">Transfert enregistré.</p>}
       {creation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
       <div className="formulaire-actions"><Bouton type="submit" disabled={creation.isPending || !sourceId || !destinationId || !sourceDevise || !destinationDevise || !montant}>Enregistrer</Bouton></div>
+    </form>
+  )
+}
+
+function FormulaireAQualifier({ comptes, devises }) {
+  const [compteId, setCompteId] = useState('')
+  const [sens, setSens] = useState('ENTREE')
+  const [devise, setDevise] = useState('')
+  const [montant, setMontant] = useState('')
+  const [date, setDate] = useState('')
+  const [description, setDescription] = useState('')
+  const [note, setNote] = useState('')
+  const client = useQueryClient()
+  const compte = comptes.find((c) => String(c.id) === String(compteId))
+  const creation = useMutation({
+    mutationFn: () => creerAQualifier({
+      compte_id: Number(compteId), sens, montant, devise,
+      ...(date ? { date_operation: `${date}T00:00:00Z` } : {}),
+      description: description.trim() || undefined,
+      note: note.trim() || undefined,
+    }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['comptes'] })
+      client.invalidateQueries({ queryKey: ['operations'] })
+    },
+  })
+  function modifierCompte(id) {
+    setCompteId(id)
+    setDevise(comptes.find((c) => String(c.id) === String(id))?.devises?.[0]?.devise ?? '')
+  }
+  return (
+    <form className="formulaire-carte" onSubmit={(e) => { e.preventDefault(); creation.reset(); creation.mutate() }}>
+      <h2>À qualifier</h2>
+      <p className="legende">Le mouvement modifie immédiatement le solde du compte, mais l’opération n’est comptée ni comme revenu, ni comme dépense, ni dans les budgets et analyses tant qu’elle n’est pas qualifiée.</p>
+      <ListeComptes comptes={comptes} valeur={compteId} onChange={modifierCompte} libelle="Compte" />
+      <Champ libelle="Sens" obligatoire>
+        <select value={sens} onChange={(e) => setSens(e.target.value)}>
+          <option value="ENTREE">Entrée d’argent</option>
+          <option value="SORTIE">Sortie d’argent</option>
+        </select>
+      </Champ>
+      <ListeDevises devises={devises} compte={compte} valeur={devise} onChange={setDevise} />
+      <Champ libelle="Montant" obligatoire><input value={montant} inputMode="decimal" onChange={(e) => setMontant(e.target.value)} /></Champ>
+      <Champ libelle="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Champ>
+      <Champ libelle="Description"><input value={description} onChange={(e) => setDescription(e.target.value)} /></Champ>
+      <Champ libelle="Note"><input value={note} onChange={(e) => setNote(e.target.value)} /></Champ>
+      {creation.isSuccess && <p className="legende" role="status">Opération « À qualifier » enregistrée.</p>}
+      {creation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
+      <div className="formulaire-actions"><Bouton type="submit" disabled={creation.isPending || !compteId || !montant || !devise}>Enregistrer</Bouton></div>
     </form>
   )
 }

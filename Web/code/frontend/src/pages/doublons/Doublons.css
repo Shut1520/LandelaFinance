@@ -1,0 +1,10 @@
+.doublons { max-width: 920px; }
+.doublon-carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; margin-bottom: 16px; }
+.doublon-carte h2 { margin-top: 0; }
+.doublon-comparaison { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.doublon-operation { border: 1px solid var(--trait-pale); padding: 14px 16px; }
+.doublon-operation p { margin: 6px 0; }
+
+@media (max-width: 720px) {
+  .doublon-comparaison { grid-template-columns: 1fr; }
+}

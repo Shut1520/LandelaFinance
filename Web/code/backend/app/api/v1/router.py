@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.api.deps import exiger_session
-from app.api.v1 import alertes, analyses, auth, budgets, categories, comptes, dettes, epargne, historique, parametres, saisie, tableau, taux
+from app.api.v1 import alertes, analyses, auth, budgets, categories, comptes, dettes, epargne, historique, parametres, saisie, saisie_avancee, tableau, taux
 
 PREFIXE = "/api/v1"
 
@@ -26,6 +26,8 @@ routes_protegees.include_router(alertes.router)
 routes_protegees.include_router(categories.router)
 routes_protegees.include_router(categories.depense_router)
 routes_protegees.include_router(saisie.router)
+# Avant `historique` : /operations/a-qualifier doit primer sur /operations/{operation_id}.
+routes_protegees.include_router(saisie_avancee.router)
 routes_protegees.include_router(historique.router)
 routes_protegees.include_router(tableau.router)
 routes_protegees.include_router(analyses.router)

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinTrack API
-  version: 1.1.0
+  version: 1.2.0
   description: API locale de FinTrack. Voir le document « Spécification de l’API V1.1 ». Montants en texte décimal, dates
     ISO 8601 UTC, aucune suppression de données financières.
 servers:
@@ -1621,6 +1621,9 @@ paths:
                 cree_source:
                   type: boolean
                   description: 'Défaut vrai : le revenu devient une source de financement du compte.'
+                confirmer_doublon:
+                  type: boolean
+                  description: Vrai pour enregistrer malgré un doublon potentiel signalé (409 DOUBLON_POTENTIEL).
               required:
               - compte_id
               - montant
@@ -1647,7 +1650,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '409':
-          description: 'Codes : COMPTE_INACTIF, DOUBLON_POTENTIEL'
+          description: 'Codes : COMPTE_INACTIF, DOUBLON_POTENTIEL — DOUBLON_POTENTIEL : details.operation_existante (id), details.description_similaire (bool) ; renvoyer confirmer_doublon=true pour enregistrer quand même.'
           content:
             application/json:
               schema:
@@ -1666,6 +1669,7 @@ paths:
       summary: Enregistrer une dépense
       description: 'Un refus faute de fonds annule la transaction puis écrit l’action refusée dans une transaction séparée.
 
+        Le solde n’est débité que du paiement initial réellement réglé : sans paiement_initial, la dépense est réglée en totalité à la création ; avec paiement_initial.montant inférieur au montant (ou dans une autre devise), le reste est réglé plus tard par OPE-05. Le contrôle du total réglé se fait dans la devise de la dépense (EF-TR-026, CA-TR-10).
 
         Cas d’utilisation : tr_depense, tr_financer, ca_categoriser, tr_doublon. Exigences : EF-SF-001, EF-SF-002, EF-SF-003,
         EF-SF-004, EF-SF-005, EF-SF-009, EF-SF-011, EF-TR-002, EF-TR-004, EF-TR-008, EF-TR-036, EF-TR-038. Lot 1.'
@@ -1721,14 +1725,48 @@ paths:
                   type: array
                   items:
                     type: object
-                  description: 'Répartition choisie [{source_id, montant}]. Absente : le service affecte les sources selon
-                    la règle de financement.'
+                    properties:
+                      source_id:
+                        type: integer
+                        minimum: 1
+                      montant:
+                        type: string
+                        pattern: ^[0-9]+(\.[0-9]{1,4})?$
+                        description: Part prélevée, dans la devise du paiement initial ; la somme égale le montant payé du paiement initial.
+                    required:
+                    - source_id
+                    - montant
+                    additionalProperties: false
+                  description: 'Répartition choisie du paiement initial. Absente : le service affecte les sources selon la règle de financement.'
                 taux:
                   type: string
-                  description: Taux ponctuel si la dépense est dans une autre devise que le compte.
+                  description: Taux ponctuel si le paiement initial est dans une autre devise que la devise de la dépense.
                 confirmer_doublon:
                   type: boolean
                   description: Vrai pour enregistrer malgré un doublon potentiel signalé.
+                paiement_initial:
+                  type: object
+                  properties:
+                    montant:
+                      type: string
+                      pattern: ^[0-9]+(\.[0-9]{1,4})?$
+                      description: 'Strictement positif ; montant réellement réglé à la création, dans la devise du paiement. Défaut : montant de la dépense.'
+                    devise:
+                      type: string
+                      pattern: ^[A-Z]{3}$
+                      example: USD
+                      description: 'Devise du paiement : défaut, devise de la dépense. Le compte doit tenir cette devise.'
+                    taux:
+                      type: string
+                      description: 'Taux ponctuel si devise ≠ devise de la dépense (défaut : taux courant).'
+                    date_paiement:
+                      type: string
+                      format: date-time
+                      description: 'Défaut : date_operation.'
+                  required:
+                  - montant
+                  additionalProperties: false
+                  description: 'Premier règlement de la dépense. Absent : dépense réglée en totalité à la création.'
               required:
               - compte_id
               - montant
@@ -1755,13 +1793,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '409':
-          description: 'Codes : COMPTE_INACTIF, TAUX_NON_INITIALISE, DOUBLON_POTENTIEL'
+          description: 'Codes : COMPTE_INACTIF, TAUX_NON_INITIALISE, DOUBLON_POTENTIEL — DOUBLON_POTENTIEL : details.operation_existante (id), details.description_similaire (bool) ; renvoyer confirmer_doublon=true pour enregistrer quand même. La fusion d’un doublon passe par OPE-12, jamais à la création.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '422':
-          description: 'Codes : FONDS_INSUFFISANTS, DEVISE_NON_TENUE, VALIDATION'
+          description: 'Codes : FONDS_INSUFFISANTS, DEVISE_NON_TENUE, EXCEDENT_PAIEMENT, VALIDATION'
           content:
             application/json:
               schema:
@@ -1924,8 +1962,9 @@ paths:
       tags:
       - saisie
       summary: Régler une dépense en paiements partiels
-      description: 'La somme des paiements ne dépasse jamais le montant de la dépense.
+      description: 'La somme des paiements, convertie dans la devise de la dépense, ne dépasse jamais le montant de la dépense (CI-06) ; dépassement = 422 EXCEDENT_PAIEMENT, aucune écriture.
 
+        Le montant est réellement décaissé du compte de la dépense dans la devise du paiement (contrôle des fonds et de la devise tenue) : chaque allocation crée son mouvement de compte. Paiement.montant est la part imputée à la dépense, en devise de la dépense ; montant_paye est le montant décaissé, dans sa devise ; la conversion utilisée est conservée (EF-TR-026, CA-TR-10). Un paiement porte une seule devise.
 
         Cas d’utilisation : tr_paiements. Exigences : EF-TR-026. Lot 3.'
       parameters:
@@ -1953,15 +1992,40 @@ paths:
                   type: string
                   pattern: ^[0-9]+(\.[0-9]{1,4})?$
                   example: '12.50'
+                  description: Montant réellement payé, strictement positif, dans la devise du paiement.
+                devise:
+                  type: string
+                  pattern: ^[A-Z]{3}$
+                  example: USD
+                  description: Devise du paiement. Le compte de la dépense doit tenir cette devise.
+                taux:
+                  type: string
+                  description: 'Taux ponctuel si devise ≠ devise de la dépense (défaut : taux courant).'
                 date_paiement:
                   type: string
                   format: date-time
+                  description: Défaut = maintenant.
                 sources:
                   type: array
                   items:
                     type: object
+                    properties:
+                      source_id:
+                        type: integer
+                        minimum: 1
+                      montant:
+                        type: string
+                        pattern: ^[0-9]+(\.[0-9]{1,4})?$
+                        description: Part prélevée sur cette source, dans la devise du paiement ; la somme égale montant.
+                    required:
+                    - source_id
+                    - montant
+                    additionalProperties: false
+                  description: 'Répartition facultative entre sources du compte de la dépense, dans la devise du paiement. Absente : affectation automatique.'
               required:
               - montant
+              - devise
+              additionalProperties: false
       responses:
         '201':
           description: Succès
@@ -1988,13 +2052,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '409':
-          description: 'Codes : OPERATION_ANNULEE'
+          description: 'Codes : OPERATION_ANNULEE, COMPTE_INACTIF, TAUX_NON_INITIALISE'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '422':
-          description: 'Codes : FONDS_INSUFFISANTS, EXCEDENT_REMBOURSEMENT, VALIDATION'
+          description: 'Codes : FONDS_INSUFFISANTS, DEVISE_NON_TENUE, EXCEDENT_PAIEMENT, VALIDATION'
           content:
             application/json:
               schema:
@@ -2039,8 +2103,9 @@ paths:
       tags:
       - saisie
       summary: Enregistrer un remboursement de dépense
-      description: 'Le remboursement réduit la dépense nette (vue v_depense_nette) sans modifier la dépense d’origine.
+      description: 'Le remboursement réduit la dépense nette (vue v_depense_nette) sans modifier la dépense d’origine. Le montant reçu est conservé dans sa devise ; la part appliquée à la dépense est convertie dans la devise de la dépense (taux fourni ou courant) et stockée comme montant_applique, utilisé par v_depense_nette.
 
+        Si le montant appliqué dépasse le restant remboursable : excedent=REFUSER (défaut) = 422 EXCEDENT_REMBOURSEMENT (details.restant_remboursable, details.excedent en devise de la dépense), aucune écriture ; excedent=QUALIFIER = la partie appliquée reste un remboursement de dépense et l’excédent devient une opération « À qualifier » liée (EXCEDENT_DE), avec son propre mouvement — le solde total reste égal au montant reçu, l’excédent n’est jamais un revenu automatique. QUALIFIER exige un restant remboursable strictement positif.
 
         Cas d’utilisation : tr_remb_dep. Exigences : EF-RF-001, EF-RF-002. Lot 3.'
       parameters:
@@ -2080,10 +2145,20 @@ paths:
                   format: date-time
                 description:
                   type: string
+                taux:
+                  type: string
+                  description: 'Taux ponctuel si devise ≠ devise de la dépense (défaut : taux courant).'
+                excedent:
+                  type: string
+                  enum:
+                  - REFUSER
+                  - QUALIFIER
+                  description: 'Défaut REFUSER. QUALIFIER enregistre l’excédent comme opération « À qualifier » liée.'
               required:
               - compte_id
               - montant
               - devise
+              additionalProperties: false
       responses:
         '201':
           description: Succès
@@ -2110,13 +2185,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '409':
-          description: 'Codes : OPERATION_ANNULEE, COMPTE_INACTIF'
+          description: 'Codes : OPERATION_ANNULEE, COMPTE_INACTIF, TAUX_NON_INITIALISE'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '422':
-          description: 'Codes : EXCEDENT_REMBOURSEMENT, VALIDATION'
+          description: 'Codes : EXCEDENT_REMBOURSEMENT, DEVISE_NON_TENUE, VALIDATION'
           content:
             application/json:
               schema:
@@ -2213,7 +2288,7 @@ paths:
       tags:
       - saisie
       summary: Lister les opérations en attente de qualification
-      description: 'Cas d’utilisation : tr_qualifier_op. Exigences : EF-TR-035. Lot 3.'
+      description: 'Cas d’utilisation : tr_qualifier_op. Exigences : EF-TR-035. Lot 3. Les éléments portent le sens (ENTREE/SORTIE) déduit du signe du mouvement ; le type exposé est A_QUALIFIER alors que la base stocke INCONNU (INC-23).'
       parameters:
       - name: limite
         in: query
@@ -2237,7 +2312,7 @@ paths:
                   elements:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Operation'
+                      $ref: '#/components/schemas/OperationAQualifier'
                   curseur_suivant:
                     type:
                     - string
@@ -2262,8 +2337,9 @@ paths:
       tags:
       - saisie
       summary: Qualifier une opération en attente
-      description: 'Journalise un événement `QUALIFICATION`.
+      description: 'Journalise un événement `QUALIFICATION`. Le solde du compte d’origine n’est jamais modifié une seconde fois : seul le transfert crée le mouvement de contrepartie, à la qualification.
 
+        `oneOf` selon type_operation : REVENU (categorie_id, nature REGULIER|EXCEPTIONNEL, tiers_id?) et DEPENSE (categorie_id, nature NECESSAIRE|UTILE|EVITABLE|IMPULSIVE, prevision_id?) exigent une catégorie active du bon sens (REVENU = entrée, DEPENSE = sortie) ; TRANSFERT (compte_contrepartie_id ≠ compte d’origine, devise_contrepartie?, taux?) crée la contrepartie dans le sens déduit du mouvement d’origine ; REMBOURSEMENT_DEPENSE (depense_id, taux?) et REMBOURSEMENT_ENGAGEMENT (engagement_id, taux?) appliquent le montant déjà reçu (ou déjà sorti pour une dette) au restant de la cible — dépassement = 422 EXCEDENT_REMBOURSEMENT, sans scission : passer alors par OPE-07/ENG-04/ENG-08 avec excedent=QUALIFIER ; ENGAGEMENT_INITIAL (tiers_id, echeance?) crée l’engagement (entrée = dette, sortie = créance). Le type exposé est A_QUALIFIER alors que la base stocke INCONNU (INC-23).
 
         Cas d’utilisation : tr_qualifier_op. Exigences : EF-TR-035. Lot 3.'
       parameters:
@@ -2278,25 +2354,125 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                type_operation:
-                  type: string
-                  enum:
-                  - REVENU
-                  - DEPENSE
-                categorie_id:
-                  type: integer
-                  minimum: 1
-                nature:
-                  type: string
-                tiers_id:
-                  type: integer
-                  minimum: 1
-              required:
-              - type_operation
-              - categorie_id
-              - nature
+              oneOf:
+              - title: Qualification en revenu
+                type: object
+                properties:
+                  type_operation:
+                    type: string
+                    enum:
+                    - REVENU
+                  categorie_id:
+                    type: integer
+                    minimum: 1
+                  nature:
+                    type: string
+                    enum:
+                    - REGULIER
+                    - EXCEPTIONNEL
+                  tiers_id:
+                    type: integer
+                    minimum: 1
+                required:
+                - type_operation
+                - categorie_id
+                - nature
+                additionalProperties: false
+              - title: Qualification en dépense
+                type: object
+                properties:
+                  type_operation:
+                    type: string
+                    enum:
+                    - DEPENSE
+                  categorie_id:
+                    type: integer
+                    minimum: 1
+                  nature:
+                    type: string
+                    enum:
+                    - NECESSAIRE
+                    - UTILE
+                    - EVITABLE
+                    - IMPULSIVE
+                  prevision_id:
+                    type: integer
+                    minimum: 1
+                required:
+                - type_operation
+                - categorie_id
+                - nature
+                additionalProperties: false
+              - title: Qualification en transfert
+                type: object
+                properties:
+                  type_operation:
+                    type: string
+                    enum:
+                    - TRANSFERT
+                  compte_contrepartie_id:
+                    type: integer
+                    minimum: 1
+                  devise_contrepartie:
+                    type: string
+                    pattern: ^[A-Z]{3}$
+                    description: 'Défaut : devise de l’opération en attente.'
+                  taux:
+                    type: string
+                    description: 'Taux ponctuel si la devise de contrepartie diffère (défaut : taux courant).'
+                required:
+                - type_operation
+                - compte_contrepartie_id
+                additionalProperties: false
+              - title: Qualification en remboursement de dépense
+                type: object
+                properties:
+                  type_operation:
+                    type: string
+                    enum:
+                    - REMBOURSEMENT_DEPENSE
+                  depense_id:
+                    type: integer
+                    minimum: 1
+                  taux:
+                    type: string
+                required:
+                - type_operation
+                - depense_id
+                additionalProperties: false
+              - title: Qualification en remboursement d’engagement
+                type: object
+                properties:
+                  type_operation:
+                    type: string
+                    enum:
+                    - REMBOURSEMENT_ENGAGEMENT
+                  engagement_id:
+                    type: integer
+                    minimum: 1
+                  taux:
+                    type: string
+                required:
+                - type_operation
+                - engagement_id
+                additionalProperties: false
+              - title: Qualification en dette ou créance initiale
+                type: object
+                properties:
+                  type_operation:
+                    type: string
+                    enum:
+                    - ENGAGEMENT_INITIAL
+                  tiers_id:
+                    type: integer
+                    minimum: 1
+                  echeance:
+                    type: string
+                    format: date
+                required:
+                - type_operation
+                - tiers_id
+                additionalProperties: false
       responses:
         '200':
           description: Succès
@@ -2323,13 +2499,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '409':
-          description: 'Codes : OPERATION_ANNULEE, ETAT_INVALIDE'
+          description: 'Codes : OPERATION_ANNULEE, ETAT_INVALIDE, TAUX_NON_INITIALISE, COMPTE_INACTIF'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
         '422':
-          description: 'Codes : VALIDATION'
+          description: 'Codes : VALIDATION, EXCEDENT_REMBOURSEMENT, DEVISE_NON_TENUE, FONDS_INSUFFISANTS'
           content:
             application/json:
               schema:
@@ -2340,7 +2516,9 @@ paths:
       tags:
       - saisie
       summary: Lister les doublons potentiels en attente
-      description: 'Cas d’utilisation : tr_doublon. Exigences : EF-TR-036, EF-TR-038. Lot 3.'
+      description: 'Critères (règles métier §12.3) : même type, même compte, même devise, même montant, dates à un écart au plus égal à tolerance_doublon_jours (paramètre réglable, défaut 1 jour, bornes 0–30). Sont exclues les paires déjà décidées, les deux côtés d’un même transfert et les paiements issus de prévisions distinctes. description_similaire (normalisation casse/accents/ponctuation, égalité ou inclusion) renforce le signalement sans conditionner sa présence. Aucune annulation automatique (CA-AQ-08).
+
+        Cas d’utilisation : tr_doublon. Exigences : EF-TR-036, EF-TR-038. Lot 3.'
       responses:
         '200':
           description: Succès
@@ -2362,8 +2540,7 @@ paths:
       tags:
       - saisie
       summary: Décider d’un doublon potentiel
-      description: '`FUSIONNEE` annule la seconde opération (annulation tracée, jamais de suppression).
-
+      description: '`FUSIONNEE` conserve l’opération la plus ancienne (operation_a_id si le couple est ordonné, sinon la plus ancienne des deux), annule l’autre (annulation tracée, jamais de suppression) avec un lien DOUBLON_DE, et peut reporter les champs listés dans champs_a_reporter depuis l’opération annulée vers l’opération conservée (EF-TR-038, CA-AQ-07) : les valeurs ne sont pas envoyées par le client, elles sont lues sur l’opération annulée ; un champ demandé mais vide sur l’opération annulée, ou CATEGORIE/NATURE entre opérations de types différents, donne 422 VALIDATION ; champs_a_reporter avec LEGITIME donne aussi 422. Le montant de l’opération conservée ne change jamais ; chaque report est journalisé (MODIFICATION).
 
         Cas d’utilisation : tr_doublon. Exigences : EF-TR-036, EF-TR-038. Lot 3.'
       requestBody:
@@ -2384,10 +2561,23 @@ paths:
                   enum:
                   - LEGITIME
                   - FUSIONNEE
+                champs_a_reporter:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                    - NOTE
+                    - DESCRIPTION
+                    - CATEGORIE
+                    - NATURE
+                  uniqueItems: true
+                  default: []
+                  description: 'FUSIONNEE uniquement : champs de l’opération annulée à reporter sur l’opération conservée. Le montant n’est jamais reporté.'
               required:
               - operation_a_id
               - operation_b_id
               - decision
+              additionalProperties: false
       responses:
         '200':
           description: Succès
@@ -6493,6 +6683,20 @@ components:
       - statut
       - cree_le
       description: Vue commune d’une opération de l’historique.
+    OperationAQualifier:
+      allOf:
+      - $ref: '#/components/schemas/Operation'
+      - type: object
+        properties:
+          sens:
+            type: string
+            enum:
+            - ENTREE
+            - SORTIE
+            description: Sens du mouvement de compte (déduit de son signe) ; le type est exposé A_QUALIFIER alors que la base stocke INCONNU (INC-23).
+        required:
+        - sens
+      description: Opération en attente de qualification (OPE-09), avec son sens.
     OperationDetail:
       type: object
       properties:
@@ -6518,6 +6722,21 @@ components:
           items:
             type: object
           description: Liens vers d’autres opérations (doublon, excédent, correction).
+        restant_a_payer:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: 'Dépense uniquement : montant encore à régler, en devise de la dépense (montant − somme des paiements imputés).'
+        depense_nette:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: 'Dépense uniquement : montant brut moins les remboursements appliqués, en devise de la dépense (vue v_depense_nette).'
+        remboursements:
+          type: array
+          items:
+            $ref: '#/components/schemas/RemboursementDepense'
+          description: Remboursements actifs liés à la dépense, pour une dépense.
       required:
       - operation
       - mouvements
@@ -6539,12 +6758,50 @@ components:
           format: date-time
         montant:
           $ref: '#/components/schemas/Montant'
+        montant_paye:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: 'Montant réellement décaissé, dans la devise du paiement (somme des allocations, en devise du compte).'
+        conversion:
+          anyOf:
+          - $ref: '#/components/schemas/Conversion'
+          - type: 'null'
+          description: Conversion appliquée si la devise du paiement diffère de la devise de la dépense.
+        allocations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allocation'
+          description: Sources ayant financé ce paiement.
       required:
       - id
       - depense_id
       - date_paiement
       - montant
-      description: Paiement partiel d’une dépense.
+      description: 'Paiement partiel d’une dépense ; montant est la part imputée, en devise de la dépense.'
+    RemboursementDepense:
+      type: object
+      properties:
+        operation_id:
+          type: integer
+          minimum: 1
+        date_operation:
+          type: string
+          format: date-time
+        montant:
+          $ref: '#/components/schemas/Montant'
+        montant_applique:
+          $ref: '#/components/schemas/Montant'
+        conversion:
+          anyOf:
+          - $ref: '#/components/schemas/Conversion'
+          - type: 'null'
+      required:
+      - operation_id
+      - date_operation
+      - montant
+      - montant_applique
+      description: 'Remboursement reçu au titre d’une dépense ; montant = reçu (sa devise), montant_applique = part imputée à la dépense nette (devise de la dépense).'
     Allocation:
       type: object
       properties:
@@ -6701,9 +6958,13 @@ components:
           - LEGITIME
           - FUSIONNEE
           description: Absente tant qu’aucune décision n’est prise.
+        description_similaire:
+          type: boolean
+          description: 'Vrai si les descriptions normalisées (casse, accents, ponctuation) sont égales ou incluses l’une dans l’autre ; renforce le signalement sans le conditionner.'
       required:
       - operation_a
       - operation_b
+      - description_similaire
       description: Paire d’opérations ressemblant l’une à l’autre.
     Objectif:
       type: object

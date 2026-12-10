@@ -19,11 +19,19 @@ class RevenuEntree(Entree):
     nature: Literal["REGULIER", "EXCEPTIONNEL"]
     tiers_id: int | None = Field(default=None, ge=1)
     cree_source: bool = True
+    confirmer_doublon: bool = False
 
 
 class SourceEntree(Entree):
     source_id: int = Field(ge=1)
     montant: TexteMontant
+
+
+class PaiementInitialEntree(Entree):
+    montant: TexteMontant
+    devise: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    taux: str | None = Field(default=None, max_length=24)
+    date_paiement: str | None = None
 
 
 class DepenseEntree(Entree):
@@ -39,6 +47,7 @@ class DepenseEntree(Entree):
     sources: list[SourceEntree] | None = None
     taux: str | None = Field(default=None, max_length=24)
     confirmer_doublon: bool = False
+    paiement_initial: PaiementInitialEntree | None = None
 
 
 class SimulationEntree(Entree):
@@ -78,3 +87,6 @@ class OperationDetailSortie(BaseModel):
     paiements: list[dict] = []
     allocations: list[dict] = []
     liens: list[dict] = []
+    restant_a_payer: Montant | None = None
+    depense_nette: Montant | None = None
+    remboursements: list[dict] = []

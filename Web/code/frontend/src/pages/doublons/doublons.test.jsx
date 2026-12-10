@@ -75,4 +75,28 @@ describe('Doublons potentiels (OPE-11, OPE-12)', () => {
     rendreAvecFournisseurs(<PageDoublons />)
     expect(await screen.findByText('Aucun doublon potentiel en attente.')).toBeInTheDocument()
   })
+
+  it('fusionne en reportant les champs choisis (OPE-12)', async () => {
+    let corpsDecision
+    const operationB = { ...OPERATION_B, nature: 'UTILE', categorie: { id: 2, nom: 'Transport' } }
+    simulerApi({
+      'GET /doublons-potentiels': () => [200, [{ operation_a: OPERATION_A, operation_b: operationB, description_similaire: true }]],
+      'POST /doublons-potentiels/decision': (corps) => {
+        corpsDecision = corps
+        return [200, { operation_a: OPERATION_A, operation_b: { ...operationB, statut: 'ANNULEE' }, decision: corps.decision, description_similaire: true }]
+      },
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageDoublons />)
+    expect(await screen.findByText(/signalement est renforcé/)).toBeInTheDocument()
+    await utilisateur.click(screen.getByRole('button', { name: 'Fusionner' }))
+    const boite = await screen.findByRole('dialog')
+    await utilisateur.click(within(boite).getByLabelText(/Note/))
+    await utilisateur.click(within(boite).getByLabelText(/Nature/))
+    await utilisateur.click(within(boite).getByRole('button', { name: 'Fusionner' }))
+    await vi.waitFor(() => expect(corpsDecision).toEqual({
+      operation_a_id: 1, operation_b_id: 2, decision: 'FUSIONNEE',
+      champs_a_reporter: ['NOTE', 'NATURE'],
+    }))
+  })
 })

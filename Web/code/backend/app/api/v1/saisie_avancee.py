@@ -15,6 +15,7 @@ from app.schemas.historique import PaiementSortie
 from app.schemas.saisie import OperationDetailSortie
 from app.schemas.saisie_avancee import (
     AQualifierEntree, DecisionDoublonEntree, DoublonDecisionSortie, DoublonSortie, ListeAQualifier,
+    PaiementEntree, QualificationEntree, RemboursementDepenseEntree,
 )
 from app.services.saisie_avancee import ServiceSaisieAvancee
 
@@ -35,6 +36,19 @@ def paiements(depense_id: IdDepense, s: Service) -> list[PaiementSortie]:
     return s.paiements(depense_id)
 
 
+@router.post("/depenses/{depense_id}/paiements", status_code=201, response_model=PaiementSortie)
+def paiement_creer(depense_id: IdDepense, corps: PaiementEntree, s: Service, magasin: Magasin,
+                   cle: idempotence.CleIdempotence = None) -> JSONResponse:
+    return idempotence.creer(magasin, "OPE-05", cle, (corps,), lambda: s.creer_paiement(depense_id, corps))
+
+
+@router.post("/depenses/{depense_id}/remboursements", status_code=201, response_model=OperationDetailSortie)
+def remboursement_creer(depense_id: IdDepense, corps: RemboursementDepenseEntree, s: Service, magasin: Magasin,
+                        cle: idempotence.CleIdempotence = None) -> JSONResponse:
+    return idempotence.creer(magasin, "OPE-07", cle, (corps,),
+                             lambda: s.remboursement_depense(depense_id, corps))
+
+
 @router.post("/operations/a-qualifier", status_code=201, response_model=OperationDetailSortie)
 def a_qualifier_creer(corps: AQualifierEntree, s: Service, magasin: Magasin,
                       cle: idempotence.CleIdempotence = None) -> JSONResponse:
@@ -45,6 +59,11 @@ def a_qualifier_creer(corps: AQualifierEntree, s: Service, magasin: Magasin,
 def a_qualifier_lister(s: Service, limite: int | None = None,
                        curseur: Annotated[str | None, Query(max_length=512)] = None) -> ListeAQualifier:
     return s.a_qualifier_lister(limite=limite, curseur=curseur)
+
+
+@router.post("/operations/{operation_id}/qualification", response_model=OperationDetailSortie)
+def qualifier(operation_id: IdDepense, corps: QualificationEntree, s: Service) -> OperationDetailSortie:
+    return s.qualifier(operation_id, corps)
 
 
 @router.get("/doublons-potentiels", response_model=list[DoublonSortie])

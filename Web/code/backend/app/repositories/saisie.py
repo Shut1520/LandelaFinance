@@ -12,7 +12,7 @@ class SaisieRepository:
     def compte(self, compte_id: int) -> tuple | None:
         ligne = self.s.execute(text(
             "SELECT id, nom, actif FROM compte WHERE id = :id"
-        ), {"id": compte_id}).mappings().first()
+        ), {"id": compte_id}).first()
         return None if ligne is None else tuple(ligne)
 
     def tient(self, compte_id: int, devise: str) -> bool:

@@ -26,7 +26,7 @@ def compte(client: TestClient, nom: str, devise: str = "USD", solde: str = "100.
 def test_revenu_enregistre_mouvement_et_source(connecte: TestClient) -> None:
     portefeuille = compte(connecte, "Portefeuille")
     salaire = categorie(connecte, "REVENU", "Salaire")
-    r = connecte.post("/api/v1/revenus", json={
+    r = connecte.post("/api/v1/revenus", headers={"Idempotency-Key": "revenu-1"}, json={
         "compte_id": portefeuille["id"],
         "montant": "250.00",
         "devise": "USD",
@@ -42,7 +42,7 @@ def test_revenu_enregistre_mouvement_et_source(connecte: TestClient) -> None:
 
     relance = connecte.post("/api/v1/revenus", headers={"Idempotency-Key": "revenu-1"}, json={
         "compte_id": portefeuille["id"], "montant": "250.00", "devise": "USD",
-        "categorie_id": salaire, "nature": "REGULIER",
+        "categorie_id": salaire, "nature": "REGULIER", "description": "Salaire",
     })
     autre = connecte.post("/api/v1/revenus", headers={"Idempotency-Key": "revenu-1"}, json={
         "compte_id": portefeuille["id"], "montant": "251.00", "devise": "USD",

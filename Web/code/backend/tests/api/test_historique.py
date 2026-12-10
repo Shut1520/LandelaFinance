@@ -16,12 +16,15 @@ def creer_compte(c: TestClient, nom: str = "Portefeuille", solde: str = "100.00"
     return r.json()
 
 
-def creer_revenu(c: TestClient, compte_id: int) -> dict:
+def creer_revenu(c: TestClient, compte_id: int, confirmer_doublon: bool = False) -> dict:
     categorie = c.get("/api/v1/categories", params={"sens": "REVENU"}).json()[0]
-    r = c.post("/api/v1/revenus", json={
+    corps = {
         "compte_id": compte_id, "montant": "50.00", "devise": "USD",
         "categorie_id": categorie["id"], "nature": "REGULIER", "description": "Salaire",
-    })
+    }
+    if confirmer_doublon:
+        corps["confirmer_doublon"] = True
+    r = c.post("/api/v1/revenus", json=corps)
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -130,7 +133,7 @@ def test_reaffecter_les_sources_avec_validation_et_historique(connecte: TestClie
     })
     assert refus.status_code == 422
 
-    creer_revenu(connecte, compte["id"])
+    creer_revenu(connecte, compte["id"], confirmer_doublon=True)
     source_revenu = [s for s in connecte.get(
         f"/api/v1/comptes/{compte['id']}/sources"
     ).json() if s["nature_source"] == "REVENU"][-1]

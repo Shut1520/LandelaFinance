@@ -22,6 +22,7 @@ from app.schemas.historique import (
     ListeActionsRefusees, ListeEvenements, ListeOperations,
     ModificationEntree, OperationDetail, OperationSortie, ReaffectationEntree,
 )
+from app.services.saisie import detail_liens, detail_paiements, detail_remboursements
 from app.utils.temps import iso_utc
 
 
@@ -82,36 +83,34 @@ class ServiceHistoriqueOperations:
                             "devise": m["devise_code"]},
                 "date_valeur": m["date_valeur"],
             })
-        paiements = [dict(r) for r in s.execute(text(
-            "SELECT id, depense_id, date_paiement, montant_mineur "
-            "FROM paiement WHERE depense_id=:id ORDER BY id"
-        ), {"id": operation_id}).mappings()]
-        allocations = [dict(r) for r in s.execute(text(
-            "SELECT a.id,a.paiement_id,a.source_id,a.montant_depense_mineur,"
-            "a.montant_compte_mineur,a.devise_compte "
-            "FROM allocation a JOIN paiement p ON p.id=a.paiement_id "
-            "WHERE p.depense_id=:id ORDER BY a.id"
-        ), {"id": operation_id}).mappings()]
+        paiements, allocations, total_impute = detail_paiements(s, operation_id, ligne["devise_code"])
+        remboursements = []
+        restant_a_payer = None
+        depense_nette = None
+        if ligne["type_operation"] == "DEPENSE":
+            remboursements = detail_remboursements(s, operation_id, ligne["devise_code"])
+            decimales = devise_map[ligne["devise_code"]].decimales
+            restant_a_payer = {
+                "montant": ecrire_montant(max(0, int(ligne["montant_mineur"]) - total_impute), decimales),
+                "devise": ligne["devise_code"],
+            }
+            ligne_nette = s.execute(text(
+                "SELECT net_mineur FROM v_depense_nette WHERE depense_id = :id"
+            ), {"id": operation_id}).first()
+            depense_nette = {
+                "montant": ecrire_montant(
+                    int(ligne["montant_mineur"]) if ligne_nette is None else int(ligne_nette[0]), decimales),
+                "devise": ligne["devise_code"],
+            }
         return OperationDetail(
             operation=self._sortie_operation(s, ligne),
             mouvements=mouvements,
-            paiements=[{"id": p["id"], "depense_id": p["depense_id"],
-                        "date_paiement": p["date_paiement"],
-                        "montant": {"montant": ecrire_montant(p["montant_mineur"], devise_map[ligne["devise_code"]].decimales),
-                                    "devise": ligne["devise_code"]}}
-                       for p in paiements],
-            allocations=[{
-                "paiement_id": a["paiement_id"],
-                "source_id": a["source_id"],
-                "montant_depense": {
-                    "montant": ecrire_montant(a["montant_depense_mineur"], devise_map[ligne["devise_code"]].decimales),
-                    "devise": ligne["devise_code"],
-                },
-                "montant_compte": {
-                    "montant": ecrire_montant(a["montant_compte_mineur"], devise_map[a["devise_compte"]].decimales),
-                    "devise": a["devise_compte"],
-                },
-            } for a in allocations],
+            paiements=paiements,
+            allocations=allocations,
+            liens=detail_liens(s, operation_id),
+            restant_a_payer=restant_a_payer,
+            depense_nette=depense_nette,
+            remboursements=remboursements,
         )
 
     def lister(self, *, periode: str | None, debut: date | None, fin: date | None,
@@ -197,9 +196,38 @@ class ServiceHistoriqueOperations:
             if entree.montant:
                 devise = DeviseRepository(s).toutes()[ligne["devise_code"]]
                 montant = lire_montant(entree.montant, devise.decimales)
-                s.execute(text("UPDATE mouvement_compte SET montant_mineur=:montant "
-                               "WHERE operation_id=:id"),
-                          {"montant": montant if ligne["type_operation"] in ("REVENU",) else -montant, "id": operation_id})
+                mouvements_op = depot.mouvements(operation_id)
+                if ligne["type_operation"] == "DEPENSE" and len(mouvements_op) > 1:
+                    # Plusieurs paiements : les mouvements sont mis à l'échelle
+                    # proportionnellement (même devise) au lieu d'être écrasés.
+                    if len({m["devise_code"] for m in mouvements_op}) > 1:
+                        raise validation(
+                            "La modification du montant d'une dépense réglée en plusieurs devises "
+                            "n'est pas prise en charge.", "montant")
+                    total_abs = sum(abs(int(m["montant_mineur"])) for m in mouvements_op)
+                    if total_abs <= 0:
+                        raise validation("Montant actuel incohérent.", "montant")
+                    cumules = 0
+                    for position, mouvement in enumerate(mouvements_op):
+                        if position < len(mouvements_op) - 1:
+                            nouveau_abs = (2 * abs(int(mouvement["montant_mineur"])) * montant + total_abs) // (2 * total_abs)
+                        else:
+                            nouveau_abs = montant - cumules
+                        if nouveau_abs <= 0:
+                            raise validation("Le nouveau montant est trop faible pour cette répartition.", "montant")
+                        cumules += nouveau_abs
+                        signe = 1 if int(mouvement["montant_mineur"]) >= 0 else -1
+                        s.execute(text(
+                            "UPDATE mouvement_compte SET montant_mineur = :montant WHERE id = :id"
+                        ), {"montant": signe * nouveau_abs, "id": int(mouvement["id"])})
+                elif ligne["type_operation"] == "DEPENSE" and mouvements_op:
+                    s.execute(text(
+                        "UPDATE mouvement_compte SET montant_mineur = :montant WHERE operation_id = :id"
+                    ), {"montant": -montant, "id": operation_id})
+                else:
+                    s.execute(text("UPDATE mouvement_compte SET montant_mineur=:montant "
+                                   "WHERE operation_id=:id"),
+                              {"montant": montant if ligne["type_operation"] in ("REVENU",) else -montant, "id": operation_id})
                 s.execute(text("UPDATE operation SET montant_mineur=:montant, motif_modification=:motif "
                                "WHERE id=:id"), {"montant": montant, "motif": motif, "id": operation_id})
             if entree.categorie_id is not None:
@@ -274,6 +302,8 @@ class ServiceHistoriqueOperations:
             ), {"id": operation_id}).mappings()]
             if len(allocations_existantes) != len(entree.allocations):
                 raise validation("Le nombre d'allocations doit correspondre à la répartition actuelle.", "allocations")
+            if any(a["devise_compte"] != ligne["devise_code"] for a in allocations_existantes):
+                raise validation("La réaffectation multi-devises n'est pas prise en charge.", "allocations")
 
             paiements_par_id = {int(p["id"]): int(p["montant_mineur"]) for p in paiements}
             total_par_paiement: dict[int, int] = {}

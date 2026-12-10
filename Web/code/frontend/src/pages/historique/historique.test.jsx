@@ -103,4 +103,49 @@ describe('Historique et corrections (HIS-01 à HIS-08)', () => {
       motif: 'Source corrigée',
     })
   })
+
+  it('ajoute un paiement partiel à une dépense (OPE-05)', async () => {
+    const montantDepense = { montant: '100.00', devise: 'USD' }
+    let detail = {
+      operation: { ...DEPENSE, montant: montantDepense },
+      mouvements: [],
+      paiements: [{
+        id: 9, depense_id: 1, date_paiement: '2026-12-01T00:00:00Z',
+        montant: { montant: '60.00', devise: 'USD' },
+        montant_paye: { montant: '60.00', devise: 'USD' },
+      }],
+      allocations: [],
+      restant_a_payer: { montant: '40.00', devise: 'USD' },
+      depense_nette: montantDepense,
+      remboursements: [],
+    }
+    let corpsPaiement
+    simulerApi({
+      'GET /operations/1': () => [200, detail],
+      'GET /operations/1/dependances': () => [200, { operation_id: 1, annulable: true, operations_dependantes: [], effets: [] }],
+      'GET /comptes/1/sources': () => [200, []],
+      'POST /depenses/1/paiements': (corps) => {
+        corpsPaiement = corps
+        detail = {
+          ...detail,
+          paiements: [...detail.paiements, {
+            id: 10, depense_id: 1, date_paiement: '2026-12-02T00:00:00Z',
+            montant: { montant: '40.00', devise: 'USD' },
+          }],
+          restant_a_payer: { montant: '0.00', devise: 'USD' },
+        }
+        return [201, { id: 10, depense_id: 1, date_paiement: '2026-12-02T00:00:00Z', montant: { montant: '40.00', devise: 'USD' } }]
+      },
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(
+      <Routes><Route path="/transactions/:id" element={<PageDetailOperation />} /></Routes>,
+      { route: '/transactions/1' },
+    )
+    expect(await screen.findByText(/Restant à payer/)).toBeInTheDocument()
+    await utilisateur.click(screen.getByRole('button', { name: 'Ajouter un paiement' }))
+    await utilisateur.type(screen.getByLabelText('Montant du paiement'), '40.00')
+    await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }))
+    await vi.waitFor(() => expect(corpsPaiement).toEqual({ montant: '40.00', devise: 'USD' }))
+  })
 })

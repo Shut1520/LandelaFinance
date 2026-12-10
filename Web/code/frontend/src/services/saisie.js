@@ -19,6 +19,12 @@ export const CLES_SAISIE_AVANCEE = {
 
 export const listerPaiements = (depenseId) =>
   appelerApi(`/depenses/${depenseId}/paiements`)
+export const creerPaiement = (depenseId, corps, cleIdempotence) =>
+  appelerApi(`/depenses/${depenseId}/paiements`, { methode: 'POST', corps, idempotent: true, cleIdempotence })
+export const creerRemboursementDepense = (depenseId, corps, cleIdempotence) =>
+  appelerApi(`/depenses/${depenseId}/remboursements`, { methode: 'POST', corps, idempotent: true, cleIdempotence })
+export const qualifierOperation = (operationId, corps) =>
+  appelerApi(`/operations/${operationId}/qualification`, { methode: 'POST', corps })
 export const creerAQualifier = (corps, cleIdempotence) =>
   appelerApi('/operations/a-qualifier', { methode: 'POST', corps, idempotent: true, cleIdempotence })
 export const listerAQualifier = (parametres = {}) =>

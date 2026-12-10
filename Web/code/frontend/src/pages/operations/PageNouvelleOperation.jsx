@@ -72,6 +72,10 @@ function FormulaireDepense({ comptes, devises }) {
   const [categorieId, setCategorieId] = useState('')
   const [nature, setNature] = useState('NECESSAIRE')
   const [description, setDescription] = useState('')
+  const [paiementPartiel, setPaiementPartiel] = useState(false)
+  const [paiementMontant, setPaiementMontant] = useState('')
+  const [paiementDevise, setPaiementDevise] = useState('')
+  const [paiementTaux, setPaiementTaux] = useState('')
   const client = useQueryClient()
   const categories = useQuery({ queryKey: ['categories', 'DEPENSE', 'actives'], queryFn: () => listerCategories({ sens: 'DEPENSE', active: true }) })
   const sources = useQuery({
@@ -81,15 +85,26 @@ function FormulaireDepense({ comptes, devises }) {
   })
   const compte = comptes.find((c) => String(c.id) === String(compteId))
   const simulation = useMutation({ mutationFn: () => simulerDepense({ compte_id: Number(compteId), montant, devise }) })
-  const creation = useMutation({ mutationFn: () => creerDepense({
-    compte_id: Number(compteId), montant, devise, categorie_id: Number(categorieId), nature,
-    description: description.trim() || undefined,
-    ...(Object.entries(repartition).filter(([, valeur]) => valeur.trim()).length > 0
-      ? { sources: Object.entries(repartition)
-        .filter(([, valeur]) => valeur.trim())
-        .map(([source_id, valeur]) => ({ source_id: Number(source_id), montant: valeur })) }
-      : {}),
-  }), onSuccess: () => client.invalidateQueries({ queryKey: ['sources'] }) })
+  function corpsDepense(confirmerDoublon) {
+    return {
+      compte_id: Number(compteId), montant, devise, categorie_id: Number(categorieId), nature,
+      description: description.trim() || undefined,
+      ...(confirmerDoublon ? { confirmer_doublon: true } : {}),
+      ...(paiementPartiel && paiementMontant.trim() ? {
+        paiement_initial: {
+          montant: paiementMontant.trim(),
+          ...(paiementDevise ? { devise: paiementDevise } : {}),
+          ...(paiementTaux.trim() ? { taux: paiementTaux.trim() } : {}),
+        },
+      } : {}),
+      ...(Object.entries(repartition).filter(([, valeur]) => valeur.trim()).length > 0
+        ? { sources: Object.entries(repartition)
+          .filter(([, valeur]) => valeur.trim())
+          .map(([source_id, valeur]) => ({ source_id: Number(source_id), montant: valeur })) }
+        : {}),
+    }
+  }
+  const creation = useMutation({ mutationFn: (confirmerDoublon) => creerDepense(corpsDepense(confirmerDoublon)), onSuccess: () => client.invalidateQueries({ queryKey: ['sources'] }) })
 
   function modifierCompte(id) {
     setCompteId(id)
@@ -101,7 +116,7 @@ function FormulaireDepense({ comptes, devises }) {
   function soumettre(e) {
     e.preventDefault()
     creation.reset()
-    creation.mutate()
+    creation.mutate(false)
   }
 
   return (
@@ -111,6 +126,26 @@ function FormulaireDepense({ comptes, devises }) {
       <ListeDevises devises={devises} compte={compte} valeur={devise} onChange={(code) => { setDevise(code); setRepartition({}) }} />
       <Champ libelle="Montant" obligatoire><input value={montant} inputMode="decimal" onChange={(e) => setMontant(e.target.value)} /></Champ>
       <Champ libelle="Description"><input value={description} onChange={(e) => setDescription(e.target.value)} /></Champ>
+      <label className="confirmation__case">
+        <input type="checkbox" checked={paiementPartiel} onChange={(e) => setPaiementPartiel(e.target.checked)} />
+        Régler seulement une partie maintenant (le reste sera payé plus tard)
+      </label>
+      {paiementPartiel && (
+        <>
+          <Champ libelle="Montant réglé maintenant" obligatoire>
+            <input value={paiementMontant} inputMode="decimal" onChange={(e) => setPaiementMontant(e.target.value)} />
+          </Champ>
+          <Champ libelle="Devise du premier paiement" aide="Défaut : devise de la dépense. La répartition des sources ci-dessous finance ce montant.">
+            <select value={paiementDevise} onChange={(e) => setPaiementDevise(e.target.value)}>
+              <option value="">Devise de la dépense</option>
+              {devises.filter((d) => d.active).map((d) => <option key={d.code} value={d.code}>{d.code}</option>)}
+            </select>
+          </Champ>
+          <Champ libelle="Taux (si devise différente)" aide="Laisser vide pour le taux courant.">
+            <input value={paiementTaux} inputMode="decimal" onChange={(e) => setPaiementTaux(e.target.value)} />
+          </Champ>
+        </>
+      )}
       <Champ libelle="Catégorie" obligatoire>
         <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)}>
           <option value="">Choisir une catégorie</option>
@@ -151,7 +186,18 @@ function FormulaireDepense({ comptes, devises }) {
       {simulation.data && <p className={simulation.data.suffisant ? 'legende' : 'champ__erreur'} role="status">{simulation.data.suffisant ? 'Fonds suffisants.' : 'Fonds insuffisants.'}</p>}
       {simulation.isError && <p className="champ__erreur" role="alert">{messageErreur(simulation.error)}</p>}
       {creation.isSuccess && <p className="legende" role="status">Dépense enregistrée.</p>}
-      {creation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
+      {creation.isError && creation.error.code === 'DOUBLON_POTENTIEL' && (
+        <div className="bandeau-erreur" role="alert">
+          <p>
+            Une opération similaire existe déjà sur ce compte{creation.error.details?.description_similaire ? ' (description similaire)' : ''}.
+            Si elle est différente, vous pouvez l’enregistrer quand même.
+          </p>
+          <Bouton variante="secondaire" type="button" disabled={creation.isPending} onClick={() => creation.mutate(true)}>
+            C’est légitime, enregistrer quand même
+          </Bouton>
+        </div>
+      )}
+      {creation.isError && creation.error.code !== 'DOUBLON_POTENTIEL' && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
       <div className="formulaire-actions">
         <Bouton variante="secondaire" type="button" disabled={!compteId || !montant || !devise} onClick={() => { simulation.reset(); simulation.mutate() }}>Simuler</Bouton>
         <Bouton type="submit" disabled={creation.isPending || !compteId || !montant || !devise || !categorieId}>Enregistrer</Bouton>
@@ -169,15 +215,16 @@ function FormulaireRevenu({ comptes, devises }) {
   const [description, setDescription] = useState('')
   const categories = useQuery({ queryKey: ['categories', 'REVENU', 'actives'], queryFn: () => listerCategories({ sens: 'REVENU', active: true }) })
   const compte = comptes.find((c) => String(c.id) === String(compteId))
-  const creation = useMutation({ mutationFn: () => creerRevenu({
+  const creation = useMutation({ mutationFn: (confirmerDoublon) => creerRevenu({
     compte_id: Number(compteId), montant, devise, categorie_id: Number(categorieId), nature, description: description.trim() || undefined,
+    ...(confirmerDoublon ? { confirmer_doublon: true } : {}),
   }) })
   function modifierCompte(id) {
     setCompteId(id)
     setDevise(comptes.find((c) => String(c.id) === String(id))?.devises?.[0]?.devise ?? '')
   }
   return (
-    <form className="formulaire-carte" onSubmit={(e) => { e.preventDefault(); creation.reset(); creation.mutate() }}>
+    <form className="formulaire-carte" onSubmit={(e) => { e.preventDefault(); creation.reset(); creation.mutate(false) }}>
       <h2>Revenu</h2>
       <ListeComptes comptes={comptes} valeur={compteId} onChange={modifierCompte} libelle="Compte" />
       <ListeDevises devises={devises} compte={compte} valeur={devise} onChange={setDevise} />
@@ -197,7 +244,18 @@ function FormulaireRevenu({ comptes, devises }) {
       </Champ>
       <EtatRequete requete={categories} chargement="Chargement des catégories…" />
       {creation.isSuccess && <p className="legende" role="status">Revenu enregistré.</p>}
-      {creation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
+      {creation.isError && creation.error.code === 'DOUBLON_POTENTIEL' && (
+        <div className="bandeau-erreur" role="alert">
+          <p>
+            Une opération similaire existe déjà sur ce compte{creation.error.details?.description_similaire ? ' (description similaire)' : ''}.
+            Si elle est différente, vous pouvez l’enregistrer quand même.
+          </p>
+          <Bouton variante="secondaire" type="button" disabled={creation.isPending} onClick={() => creation.mutate(true)}>
+            C’est légitime, enregistrer quand même
+          </Bouton>
+        </div>
+      )}
+      {creation.isError && creation.error.code !== 'DOUBLON_POTENTIEL' && <p className="bandeau-erreur" role="alert">{messageErreur(creation.error)}</p>}
       <div className="formulaire-actions"><Bouton type="submit" disabled={creation.isPending || !compteId || !montant || !devise || !categorieId}>Enregistrer</Bouton></div>
     </form>
   )

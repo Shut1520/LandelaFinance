@@ -25,7 +25,7 @@ Lot 3 — UC-017 à UC-021. Ce document prépare les quatre écrans du paquet UX
 
 **Adaptation mobile :** le résumé devient un bloc compact avant le formulaire ; chaque paiement est une ligne empilée avec date puis montant/devise. Les champs et actions occupent la largeur disponible.
 
-**Point à résoudre avant validation Figma :** EF-TR-026 et le critère de recette prévoient plusieurs paiements en devises différentes, avec conversion et restant contrôlé en devise de référence. Le corps OPE-05 ne définit actuellement ni devise/taux du paiement ni structure de `sources` (objets génériques) ; la sortie `Paiement` n’expose qu’un montant. Ne pas figer le formulaire multi-devise avant alignement du contrat.
+**Alignement du contrat (10/12/2026, openapi.yaml 1.2.0) :** EF-TR-026 et CA-TR-10 sont couverts — OPE-05 reçoit `devise` et `taux`, `sources` typé ; le contrôle et le restant se font en devise de la dépense (D2), avec `montant_paye` et `conversion` dans la réponse. OPE-02 accepte un `paiement_initial` partiel pour que la dépense puisse être réglée en plusieurs fois (D1).
 
 ## 2. Remboursement d’une dépense — UC-018
 
@@ -42,7 +42,7 @@ Lot 3 — UC-017 à UC-021. Ce document prépare les quatre écrans du paquet UX
 
 **Adaptation mobile :** formulaire en une colonne ; résumé brut/cumulé/net en lignes distinctes ; le compte et sa devise restent visibles avant confirmation.
 
-**Point à résoudre avant validation Figma :** OPE-07 accepte une devise de remboursement qui peut différer de celle de la dépense, mais le contrat ne décrit pas le calcul du restant remboursable converti ni le schéma de réponse de l’excédent. Prévoir visuellement les devises distinctes, sans inventer la conversion ou le parcours de qualification.
+**Alignement du contrat (10/12/2026, openapi.yaml 1.2.0) :** OPE-07 reçoit `taux` et `excedent: REFUSER|QUALIFIER` (comme ENG-04) ; la part appliquée est convertie en devise de la dépense (`montant_applique`) et le refus d’excédent expose `restant_remboursable` et `excedent` dans `details`. `QUALIFIER` crée l’excédent en opération « À qualifier » liée.
 
 ## 3. Opérations « À qualifier » — UC-019 et UC-020
 
@@ -59,7 +59,7 @@ Lot 3 — UC-017 à UC-021. Ce document prépare les quatre écrans du paquet UX
 
 **Adaptation mobile :** file sous forme de cartes compactes ; les détails s’ouvrent sur une vue dédiée ; l’action de qualification demeure explicite et accessible.
 
-**Écart bloquant entre spécifications :** UC-020 et les critères CA-AQ-02/03 autorisent aussi transfert, remboursement, dette ou créance, avec champs associés. OPE-10 ne permet actuellement que `REVENU` ou `DEPENSE` et requiert catégorie/nature. La maquette doit rester limitée aux deux choix réellement exposés par le contrat tant que celui-ci n’est pas aligné avec les cas d’utilisation et règles métier. Les autres natures sont à annoter comme non couvertes, pas à présenter comme fonctionnelles.
+**Alignement du contrat (10/12/2026, openapi.yaml 1.2.0) :** UC-020 et CA-AQ-02/03 sont couverts par un corps `oneOf` à six natures (revenu, dépense, transfert, remboursement de dépense, remboursement d’engagement, engagement initial), avec les champs propres à chacune. Le solde ne bouge pas une seconde fois ; seul le transfert crée le mouvement de contrepartie à la qualification.
 
 ## 4. Doublons potentiels — UC-021
 
@@ -76,10 +76,10 @@ Lot 3 — UC-017 à UC-021. Ce document prépare les quatre écrans du paquet UX
 
 **Adaptation mobile :** comparaison en deux cartes empilées avec intitulés « Opération conservée » et « Opération comparée », puis décisions dans une zone séparée ; confirmer la fusion dans une boîte accessible.
 
-**Écart bloquant entre spécifications :** EF-TR-038 et CA-AQ-07 demandent le report de champs complémentaires sur l’originale. Le corps OPE-12 n’accepte que les identifiants des deux opérations et la décision. Le parcours de fusion avec choix des champs nécessite une évolution du contrat avant d’être présenté comme réalisable.
+**Alignement du contrat (10/12/2026, openapi.yaml 1.2.0) :** EF-TR-038 et CA-AQ-07 sont couverts par `champs_a_reporter` (NOTE, DESCRIPTION, CATEGORIE, NATURE) sur OPE-12, lus sur l’opération annulée et reportés sur l’originale ; le montant de l’originale ne change jamais.
 
 ## État du paquet
 
 - Spécification locale des quatre écrans rédigée à partir des sources projet.
 - Non terminé : wireframes et maquettes ordinateur/téléphone dans Figma, puis validation visuelle.
-- Figma n’a pas été modifié dans cette session : l’outil de conception n’a pas pu négocier sa capacité de skill. Les trois écarts de contrat ci-dessus doivent aussi être arbitrés avant la validation des parcours concernés.
+- Figma n’a pas été modifié dans cette session : l’outil de conception n’a pas pu négocier sa capacité de skill. Les écarts de contrat des §1 à §4 ont été alignés le 10/12/2026 (openapi.yaml 1.2.0, décisions D1–D7 consignées dans `incoherences.md`).

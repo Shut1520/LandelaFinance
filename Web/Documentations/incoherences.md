@@ -47,10 +47,11 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-19 | API / Analyses | Pourcentage exigé par EF-AN-001 absent du schéma `LigneAnalyse` | Moyenne | Ouvert (contourné dans l’interface) |
 | INC-20 | API / Analyses | EF-AN-003 « plus forte hausse » sur ANA-01, qui ne compare qu’une période | Basse | Décidé |
 | INC-21 | Règles / Indicateurs | §12.11 : totaux de période au taux de chaque opération, alors que les services utilisent le taux courant | Moyenne | Ouvert (contourné pour rester cohérent avec les indicateurs existants) |
-| INC-22 | Base / Analyses | `v_depense_nette` soustrait un remboursement sans convertir s’il est dans une autre devise | Moyenne | Ouvert (aucun remboursement de dépense implémenté) |
-| INC-23 | API / Saisie avancée | `A_QUALIFIER` dans le contrat contre `INCONNU` en base, et sens absent du schéma `Operation` | Moyenne | Résolu dans le code (mapping + champ additif `sens` sur OPE-09) |
-| INC-24 | API / Saisie avancée | OPE-11 ne définit ni critères de détection ni tolérance | Moyenne | Ouvert (contourné selon les règles métier §12.3) |
-| INC-25 | API / Saisie avancée | OPE-12 n’accepte pas le report de champs complémentaires exigé par EF-TR-038 | Moyenne | Ouvert (fusion sans report) |
+| INC-22 | Base / Analyses | `v_depense_nette` soustrait un remboursement sans convertir s’il est dans une autre devise | Moyenne | Résolu (contrat 1.2.0 + migration 004, `montant_applique`) |
+| INC-23 | API / Saisie avancée | `A_QUALIFIER` dans le contrat contre `INCONNU` en base, et sens absent du schéma `Operation` | Moyenne | Résolu dans le code et le contrat (`OperationAQualifier`) |
+| INC-24 | API / Saisie avancée | OPE-11 ne définit ni critères de détection ni tolérance | Moyenne | Résolu dans le contrat 1.2.0 (critères §12.3 + `description_similaire`) |
+| INC-25 | API / Saisie avancée | OPE-12 n’accepte pas le report de champs complémentaires exigé par EF-TR-038 | Moyenne | Résolu dans le contrat 1.2.0 (`champs_a_reporter` implémenté) |
+| INC-26 | API / Saisie avancée | Modèle de règlement d’une dépense non défini (paiement initial, devise de contrôle, mouvements) | Moyenne | Résolu dans le contrat 1.2.0 + code (D1, D2) |
 
 ## Détail
 
@@ -252,7 +253,8 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** la vue soustrait des unités mineures de deux opérations sans vérifier leur devise. Un remboursement en CDF sur une dépense en USD produirait un net faux. ANA-01 utilise cette vue pour son mode `net=true` par défaut.
 - **Décision de réalisation (L2-AN) :** la vue existante est utilisée telle quelle ; aucun remboursement de dépense n’est encore implémenté, donc le défaut est latent. ANA-01 n’ajoute aucune conversion implicite.
 - **Proposition :** avant OPE-07, convertir chaque remboursement au taux qui lui est appliqué vers la devise de la dépense, ou exposer le net par devise ; puis couvrir le cas par un test.
-- **Statut :** Ouvert (aucun remboursement de dépense implémenté)
+- **Décision d’alignement (contrat 1.2.0, 10/12/2026) :** OPE-07 reçoit `taux` et `excedent: REFUSER|QUALIFIER` ; chaque remboursement stocke `montant_applique_mineur` (en devise de la dépense) et `conversion_id` (migration 004), et `v_depense_nette` somme les montants appliqués. `QUALIFIER` scinde l’excédent en opération « À qualifier » liée (`EXCEDENT_DE`) avec son propre mouvement ; le refus expose `restant_remboursable` et `excedent` dans `details`. Couvert par des tests (remboursement mono-devises, excédent qualifié, autre devise convertie).
+- **Statut :** Résolu dans le contrat et le code
 
 ### INC-23 — `A_QUALIFIER` (contrat) contre `INCONNU` (base), et sens absent de `Operation`
 
@@ -260,7 +262,8 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** le contrat expose les opérations provisoires sous le type `A_QUALIFIER`, alors que la base les stocke sous `INCONNU`. Le schéma `Operation` n’expose par ailleurs aucun sens, alors que la file de traitement (UC-020) doit distinguer une entrée d’une sortie d’argent.
 - **Décision de réalisation (L3-TR) :** le stockage `INCONNU` est inchangé (triggers D-03/D-04, vue `v_a_qualifier`, excédents de remboursement des dettes) ; le mapping vers `A_QUALIFIER` se fait à la frontière de l’API (OPE-08, OPE-09 et lecture HIS-01/HIS-02, y compris le filtre `type_operation=A_QUALIFIER`). Le sens, déduit du signe du mouvement de compte, est ajouté en champ additif uniquement à la réponse OPE-09.
 - **Proposition :** aligner le contrat et la base sur un même code, et ajouter le sens au schéma `Operation` si la file de qualification doit l’afficher partout.
-- **Statut :** Résolu dans le code (mapping + champ additif `sens` sur OPE-09)
+- **Décision d’alignement (contrat 1.2.0, 10/12/2026) :** le stockage `INCONNU` reste inchangé et documenté comme tel ; OPE-09 référence le nouveau schéma `OperationAQualifier` (`Operation` + `sens` requis), conforme au champ additif déjà servi. OPE-10 documente le même mapping.
+- **Statut :** Résolu dans le contrat et le code (mapping + `OperationAQualifier`)
 
 ### INC-24 — OPE-11 ne définit ni critères de détection ni tolérance
 
@@ -268,7 +271,8 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** le contrat ne précise ni les critères qui font deux opérations « ressemblantes », ni la tolérance de date réglable. La description similaire « renforce le signalement » (EF-TR-036), mais aucun champ de `Doublon` ne permet de l’exposer.
 - **Décision de réalisation (L3-TR) :** critères des règles métier §12.3 appliqués — même type, même compte, même devise, même montant, écart de dates au plus égal à `tolerance_doublon_jours` (défaut 1 jour, bornes 0 à 30) ; sont exclues les paires déjà décidées et celles issues de deux prévisions distinctes. La similarité de description n’est pas utilisée comme critère, faute de pouvoir l’exposer ou la justifier côté contrat.
 - **Proposition :** définir les critères et la tolérance dans le contrat (paramètre et/ou schéma), et un champ d’évaluation si la similarité de description doit être présentée.
-- **Statut :** Ouvert (contourné selon les règles métier §12.3)
+- **Décision d’alignement (contrat 1.2.0, 10/12/2026) :** OPE-11 documente les critères du §12.3 et la tolérance `tolerance_doublon_jours` (défaut 1, bornes 0–30) ; le schéma `Doublon` gagne `description_similaire` (booléen requis, normalisation casse/accents/ponctuation, égalité ou inclusion). Le signalement à la saisie (409 `DOUBLON_POTENTIEL` d’OPE-01/OPE-02, `details.operation_existante`/`description_similaire`, contournement par `confirmer_doublon=true`) est documenté et implémenté ; la fusion reste réservée à OPE-12.
+- **Statut :** Résolu dans le contrat et le code
 
 ### INC-25 — OPE-12 n’accepte pas le report de champs complémentaires
 
@@ -276,7 +280,15 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** EF-TR-038 demande que, lors d’une fusion, les informations complémentaires de la copie (note, catégorie, nature, description) puissent être reportées sur l’opération d’origine, sans modifier son montant. Le corps OPE-12 ne prévoit aucun champ pour ce report.
 - **Décision de réalisation (L3-TR) :** `FUSIONNEE` conserve l’opération d’origine, annule la copie avec un lien `DOUBLON_DE` et un motif explicite, sans report de champs ; l’interface signale cette limite au moment de la confirmation plutôt que de laisser croire à une fusion complète.
 - **Proposition :** étendre le corps OPE-12 (champs à reporter) avant de présenter la fusion comme complète.
-- **Statut :** Ouvert (fusion sans report)
+- **Décision d’alignement (contrat 1.2.0, 10/12/2026) :** le corps OPE-12 reçoit `champs_a_reporter` (NOTE, DESCRIPTION, CATEGORIE, NATURE), valide uniquement avec `FUSIONNEE` ; les valeurs sont lues sur l’opération annulée (jamais envoyées par le client), un champ vide sur la copie ou une catégorie/nature entre types différents donne 422, chaque report est journalisé et le montant de l’originale ne change jamais.
+- **Statut :** Résolu dans le contrat et le code
+
+### INC-26 — Modèle de règlement d’une dépense : paiement initial, devise de contrôle et mouvements
+
+- **Sources :** `openapi.yaml` 1.1.0, OPE-02/OPE-05 (aucun paiement initial, `sources` générique, `Paiement.montant` seul) ; EF-TR-026 (« devise de référence ») ; CA-TR-10 (60 USD puis 40 000 CDF, restant 20 USD) ; MCD (`PAIEMENT.montant` en devise de la dépense, `ALLOCATION` avec conversion, `MOUVEMENT_COMPTE.allocation_id`) ; `schema.sql` (triggers CI-06, D-03/D-04, CI-05).
+- **Constat :** la création d’une dépense débitaient le montant total et créait un paiement du montant total, donc OPE-05 ne pouvait jamais ajouter un paiement (plafond CI-06) ; la formulation « devise de référence » d’EF-TR-026 ne disait pas quelle devise contrôle le total.
+- **Décisions D1/D2 (contrat 1.2.0, 10/12/2026) :** OPE-02 accepte un `paiement_initial` (montant, devise, taux, date) qui finance le premier règlement — absent, la dépense est réglée en totalité ; le solde n’est débité que du montant réellement payé, par un mouvement de compte par allocation (en devise du paiement, `allocation_id`), la part imputée étant convertie en devise de la dépense et contrôlée contre son montant (nouveau code 422 `EXCEDENT_PAIEMENT`). La devise de contrôle est la devise de la dépense (MCD, CA-TR-10), non la devise de référence des indicateurs. Au passage, deux défauts latents du code de saisie ont été corrigés et prouvés par test : `SaisieRepository.compte()` retournait les noms de colonnes (`tuple(RowMapping)`), ce qui rendait `COMPTE_INACTIF` inopérant sur ce chemin, et la devise de base des conversions insérées valait la devise source au lieu de la devise de base de la paire (USD), ce qui faisait échouer le trigger CI-05 en CDF→USD.
+- **Statut :** Résolu dans le contrat et le code
 
 ## Historique du registre
 
@@ -288,3 +300,5 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 05/12/2026 | Module Comptes et devises : ajout de INC-14 à INC-17 |
 | 08/12/2026 | Module Analyses (L2-AN) : ajout de INC-18 à INC-22 ; synthèse complétée avec INC-14 à INC-17 |
 | 10/12/2026 | Module Saisie avancée (L3-TR, sous-ensemble non bloqué) : ajout de INC-23 à INC-25 ; synthèse complétée avec INC-18 à INC-22 |
+| 10/12/2026 | Alignement du contrat API 1.2.0 (décisions D1–D7) : OPE-02 `paiement_initial`, OPE-05 multi-devises, OPE-07 `taux`/`excedent`, OPE-09 `OperationAQualifier`, OPE-10 six natures, OPE-11 critères + `description_similaire`, OPE-12 `champs_a_reporter` ; INC-22 à INC-25 résolus, ajout de INC-26 |
+| 11/12/2026 | Implémentation L3-TR complète (OPE-05, OPE-07, OPE-10, report OPE-12) : migration 004, suites backend et frontend vertes |

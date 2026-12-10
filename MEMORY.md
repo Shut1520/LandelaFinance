@@ -102,7 +102,8 @@ L’export CSV du lot 4 est une action filtrable selon la période et les critè
 - INC-07 : texte de récupération lisible.
 - INC-12 : fond papier sur le téléphone de l'écran Connexion.
 - INC-14 à INC-17 : décisions de réalisation à reporter ou aligner dans certains contrats/documents.
-- INC-18 à INC-22 : analyses (libellé de groupe, pourcentage dérivé par l’interface, « plus forte hausse » reportée à ANA-03), conversion des totaux de période au taux courant plutôt qu’au taux de chaque opération (§12.11) et conversion des remboursements dans `v_depense_nette`.
+- INC-18 à INC-22 : analyses (libellé de groupe, pourcentage dérivé par l’interface, « plus forte hausse » reportée à ANA-03), conversion des totaux de période au taux courant plutôt qu’au taux de chaque opération (§12.11) et conversion des remboursements dans `v_depense_nette` (INC-22 résolu par la migration 004).
+- INC-23 à INC-26 : saisie avancée — mapping `A_QUALIFIER`/`INCONNU` et `OperationAQualifier`, critères et `description_similaire` des doublons, report de champs OPE-12, modèle de paiement initial et devise de contrôle (tous résolus dans le contrat 1.2.0 et le code).
 
 ## Décisions prioritaires
 
@@ -132,6 +133,7 @@ L’export CSV du lot 4 est une action filtrable selon la période et les critè
 - Budgets (UC-040 à UC-043) : budgets globaux ou par catégorie, versions, suivi des dépenses, projection, seuil d’alerte et clôture.
 - Alertes et paramètres (UC-044 à UC-046) : seuil d’alerte, évaluation des budgets, évolution des alertes, résolution automatique et paramètres configurables.
 - Analyses (UC-052) : ANA-01, analyse des dépenses par catégorie, nature, compte ou mois, nette des remboursements, conversion en devise de référence et page responsive.
+- Saisie avancée (L3-TR, UC-017 à UC-021) terminée le 11/12/2026 : contrat `openapi.yaml` aligné en 1.2.0 (décisions D1–D7, commit `cbe68f2`), puis paiement initial partiel (OPE-02), paiements partiels multi-devises (OPE-05), remboursements de dépense avec excédent qualifiable (OPE-07, migration 004), qualification complète de six natures (OPE-10), doublons avec `description_similaire` et report de champs à la fusion (OPE-11/OPE-12). Validations : 262 tests backend, 119 tests frontend (21 fichiers), lint et build réussis, YAML valide. Incidents INC-22 à INC-26 consignés ; les écrans sont réalisés en React (Figma abandonné, paquet UX conservé `partiel`).
 
 ## Règles Git
 
@@ -140,4 +142,4 @@ L’export CSV du lot 4 est une action filtrable selon la période et les critè
 
 ## État actuel
 
-Le lot 1 est terminé. Les modules Épargne, Dettes et créances, Budgets, Alertes et paramètres puis Analyses sont livrés dans le lot 2 ; le lot 2 est donc fonctionnellement complet, même si ses maquettes Figma restent à dessiner. La Saisie avancée (L3-TR) est en cours : le sous-ensemble non bloqué par le contrat est implémenté et testé — liste des paiements d’une dépense (OPE-06), création et liste des opérations « À qualifier » (OPE-08/OPE-09, sans l’action de qualification), détection et décision des doublons (OPE-11/OPE-12, sans report de champs). Restent à arbitrer avant implémentation : les paiements partiels en devises différentes (OPE-05/EF-TR-026), les remboursements de dépense (OPE-07), les types de qualification (OPE-10/UC-020) et le report de champs lors d’une fusion (OPE-12/EF-TR-038) ; les écarts sont consignés dans `Web/Documentations/incoherences.md` (INC-23 à INC-25) et dans `Web/Documentations/05_UI_UX/1_WireFrame/L3-TR-UX.md`. Les maquettes Figma ne sont plus produites : le développement se fait directement à partir du contrat et des spécifications locales. Après la clôture de L3-TR, le prochain module prévu est Prévisions et récurrences (L3-PV).
+Le lot 1 est terminé. Les modules Épargne, Dettes et créances, Budgets, Alertes et paramètres puis Analyses sont livrés dans le lot 2 ; le lot 2 est donc fonctionnellement complet, même si ses maquettes Figma restent à dessiner. La Saisie avancée (L3-TR) est terminée : le contrat `openapi.yaml` 1.2.0 a été aligné avant implémentation (décisions D1–D7 confirmées, commit `cbe68f2`), puis OPE-02 (paiement initial), OPE-05, OPE-07, OPE-10 et le report de champs d’OPE-12 ont été implémentés et testés avec le reste du module (262 tests backend, 119 tests frontend, lint et build validés) ; les écarts sont consignés dans `Web/Documentations/incoherences.md` (INC-22 à INC-26 résolus) et dans `Web/Documentations/05_UI_UX/1_WireFrame/L3-TR-UX.md`. Les maquettes Figma ne sont plus produites : le développement se fait directement à partir du contrat et des spécifications locales. Le prochain module prévu est Prévisions et récurrences (L3-PV).

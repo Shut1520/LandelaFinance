@@ -27,6 +27,7 @@ export default function PageDoublons() {
   useTitrePage('Doublons potentiels')
   const client = useQueryClient()
   const [aFusionner, setAFusionner] = useState(null)
+  const [champsReportes, setChampsReportes] = useState([])
   const doublons = useQuery({ queryKey: CLES_SAISIE_AVANCEE.doublons(), queryFn: listerDoublons })
   const decision = useMutation({
     mutationFn: (corps) => deciderDoublon(corps),
@@ -38,12 +39,19 @@ export default function PageDoublons() {
     },
   })
 
-  function decider(paire, valeur) {
+  function decider(paire, valeur, champs = []) {
     decision.mutate({
       operation_a_id: paire.operation_a.id,
       operation_b_id: paire.operation_b.id,
       decision: valeur,
+      ...(valeur === 'FUSIONNEE' && champs.length > 0 ? { champs_a_reporter: champs } : {}),
     })
+  }
+
+  function basculerChamp(champ, coche) {
+    setChampsReportes((actuels) => (coche
+      ? [...new Set([...actuels, champ])]
+      : actuels.filter((c) => c !== champ)))
   }
 
   return (
@@ -62,6 +70,9 @@ export default function PageDoublons() {
       {doublons.data?.map((paire) => (
         <article className="doublon-carte" key={`${paire.operation_a.id}-${paire.operation_b.id}`}>
           <h2>Doublon potentiel</h2>
+          {paire.description_similaire && (
+            <p className="legende">Description similaire : le signalement est renforcé.</p>
+          )}
           <div className="doublon-comparaison">
             <OperationComparee operation={paire.operation_a} titre="Opération conservée" />
             <OperationComparee operation={paire.operation_b} titre="Opération comparée" />
@@ -74,7 +85,7 @@ export default function PageDoublons() {
             >
               C’est légitime
             </Bouton>
-            <Bouton disabled={decision.isPending} onClick={() => setAFusionner(paire)}>
+            <Bouton disabled={decision.isPending} onClick={() => { setChampsReportes([]); setAFusionner(paire) }}>
               Fusionner
             </Bouton>
           </div>
@@ -87,12 +98,52 @@ export default function PageDoublons() {
         libelleConfirmer="Fusionner"
         enCours={decision.isPending}
         onAnnuler={() => setAFusionner(null)}
-        onConfirmer={() => aFusionner && decider(aFusionner, 'FUSIONNEE')}
+        onConfirmer={() => aFusionner && decider(aFusionner, 'FUSIONNEE', champsReportes)}
       >
         <p>
           L’opération comparée sera annulée et marquée comme doublon de l’opération conservée.
           L’opération conservée ne change pas, notamment son montant. Cette annulation est traçable dans l’historique.
         </p>
+        {aFusionner && (
+          <fieldset className="doublon-report">
+            <legend>Informations de l’opération comparée à reporter sur l’opération conservée</legend>
+            <label className="confirmation__case">
+              <input
+                type="checkbox"
+                checked={champsReportes.includes('NOTE')}
+                onChange={(e) => basculerChamp('NOTE', e.target.checked)}
+              /> Note
+            </label>
+            {aFusionner.operation_b.description && (
+              <label className="confirmation__case">
+                <input
+                  type="checkbox"
+                  checked={champsReportes.includes('DESCRIPTION')}
+                  onChange={(e) => basculerChamp('DESCRIPTION', e.target.checked)}
+                /> Description
+              </label>
+            )}
+            {aFusionner.operation_b.categorie && (
+              <label className="confirmation__case">
+                <input
+                  type="checkbox"
+                  checked={champsReportes.includes('CATEGORIE')}
+                  onChange={(e) => basculerChamp('CATEGORIE', e.target.checked)}
+                /> Catégorie
+              </label>
+            )}
+            {aFusionner.operation_b.nature && (
+              <label className="confirmation__case">
+                <input
+                  type="checkbox"
+                  checked={champsReportes.includes('NATURE')}
+                  onChange={(e) => basculerChamp('NATURE', e.target.checked)}
+                /> Nature
+              </label>
+            )}
+            <p className="legende">Seuls les champs remplis sur l’opération comparée peuvent être reportés.</p>
+          </fieldset>
+        )}
         {decision.isError && <p className="bandeau-erreur" role="alert">{messageErreur(decision.error)}</p>}
       </ConfirmDialog>
     </section>

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinTrack API
-  version: 1.2.0
+  version: 1.3.0
   description: API locale de FinTrack. Voir le document « Spécification de l’API V1.1 ». Montants en texte décimal, dates
     ISO 8601 UTC, aucune suppression de données financières.
 servers:
@@ -5090,18 +5090,26 @@ paths:
         required: false
         schema:
           type: string
+          enum:
+          - PREVUE
+          - REALISEE
+          - ANNULEE
+          - REPORTEE
+          - EN_RETARD
       - name: du
         in: query
         required: false
         schema:
           type: string
           format: date
+        description: Borne basse sur la date effective (date_report, sinon date ajustée, sinon échéance).
       - name: au
         in: query
         required: false
         schema:
           type: string
           format: date
+        description: Borne haute sur la date effective.
       - name: limite
         in: query
         required: false
@@ -5148,7 +5156,7 @@ paths:
       tags:
       - previsions
       summary: Créer une prévision ou une récurrence
-      description: 'Les occurrences d’une récurrence ne sont pas stockées d’avance : elles sont calculées à la demande.
+      description: 'La première occurrence est écrite à la création ; les suivantes sont matérialisées à la demande par PRV-10, dans une fenêtre bornée (366 jours, 500 occurrences au plus), jamais toutes en avance. Si `recurrence` est présent, `date_echeance` est dérivée de la première occurrence théorique calculée à partir de `recurrence.date_debut`.
 
 
         Cas d’utilisation : pv_creer. Exigences : EF-PV-001, EF-PV-006, EF-PV-009. Lot 3.'
@@ -5169,10 +5177,14 @@ paths:
               properties:
                 libelle:
                   type: string
-                montant_estime:
+                montant:
                   type: string
                   pattern: ^[0-9]+(\.[0-9]{1,4})?$
                   example: '12.50'
+                estimation:
+                  type: boolean
+                  default: false
+                  description: Vrai si le montant est une estimation (signalée comme telle), faux s’il est exact.
                 devise:
                   type: string
                   pattern: ^[A-Z]{3}$
@@ -5180,20 +5192,65 @@ paths:
                 categorie_id:
                   type: integer
                   minimum: 1
+                compte_suggere_id:
+                  type: integer
+                  minimum: 1
+                  description: Compte proposé par défaut à la réalisation ; jamais débité avant confirmation.
                 date_echeance:
                   type: string
                   format: date
                 recurrence:
                   type: object
-                  description: '{frequence, jour_du_mois, regle_jour_absent, regle_jour_non_ouvre, date_debut, date_fin?}'
+                  description: 'Règle de répétition. `jour_du_mois` (1 à 31) vaut pour MENSUELLE (défaut : jour de `date_debut`) ; `regle_jour_absent` vaut pour MENSUELLE et ANNUELLE (défaut DERNIER_JOUR) ; `regle_jour_non_ouvre` défaut AUCUNE. Si présent, `date_echeance` est dérivée de la première occurrence théorique.'
+                  properties:
+                    frequence:
+                      type: string
+                      enum:
+                      - HEBDOMADAIRE
+                      - MENSUELLE
+                      - ANNUELLE
+                    jour_du_mois:
+                      type: integer
+                      minimum: 1
+                      maximum: 31
+                    regle_jour_absent:
+                      type: string
+                      enum:
+                      - DERNIER_JOUR
+                      - OMISSION
+                    regle_jour_non_ouvre:
+                      type: string
+                      enum:
+                      - AUCUNE
+                      - AVANT
+                      - APRES
+                    date_debut:
+                      type: string
+                      format: date
+                    date_fin:
+                      type: string
+                      format: date
+                  required:
+                  - frequence
+                  - date_debut
                 frais_prevus:
                   type: array
                   items:
                     type: object
-                  description: '[{libelle, montant}]'
+                    properties:
+                      libelle:
+                        type: string
+                      montant:
+                        type: string
+                        pattern: ^[0-9]+(\.[0-9]{1,4})?$
+                        example: '2.50'
+                    required:
+                    - libelle
+                    - montant
+                  description: 'Frais annexes prévus, dans la devise de la prévision : [{libelle, montant}]'
               required:
               - libelle
-              - montant_estime
+              - montant
               - devise
               - categorie_id
               - date_echeance
@@ -5260,7 +5317,9 @@ paths:
       tags:
       - previsions
       summary: Modifier une prévision
-      description: 'Cas d’utilisation : pv_modifier. Exigences : EF-PV-005, EF-PV-008. Lot 3.'
+      description: 'Par défaut, seule cette occurrence est modifiée. Avec `portee` = LES_SUIVANTES (récurrence requise), la modification vaut pour cette occurrence et les suivantes matérialisées ; un objet `recurrence` y remplace alors la règle à partir de cette occurrence. `date_echeance` n’est modifiable qu’avec CETTE_OCCURRENCE. Aucune dépense réelle passée n’est modifiée.
+
+        Cas d’utilisation : pv_modifier. Exigences : EF-PV-005, EF-PV-008. Lot 3.'
       parameters:
       - name: id
         in: path
@@ -5277,16 +5336,64 @@ paths:
               properties:
                 libelle:
                   type: string
-                montant_estime:
+                montant:
                   type: string
                   pattern: ^[0-9]+(\.[0-9]{1,4})?$
                   example: '12.50'
+                estimation:
+                  type: boolean
+                  description: Vrai si le montant devient une estimation.
                 categorie_id:
                   type: integer
                   minimum: 1
+                compte_suggere_id:
+                  anyOf:
+                  - type: integer
+                    minimum: 1
+                  - type: 'null'
+                  description: Nouveau compte suggéré ; null pour l’effacer.
                 date_echeance:
                   type: string
                   format: date
+                portee:
+                  type: string
+                  enum:
+                  - CETTE_OCCURRENCE
+                  - LES_SUIVANTES
+                  default: CETTE_OCCURRENCE
+                recurrence:
+                  type: object
+                  description: 'Nouvelle règle, uniquement avec portee LES_SUIVANTES : {frequence, jour_du_mois?, regle_jour_absent?, regle_jour_non_ouvre?, date_debut (défaut : date théorique de cette occurrence), date_fin?}'
+                  properties:
+                    frequence:
+                      type: string
+                      enum:
+                      - HEBDOMADAIRE
+                      - MENSUELLE
+                      - ANNUELLE
+                    jour_du_mois:
+                      type: integer
+                      minimum: 1
+                      maximum: 31
+                    regle_jour_absent:
+                      type: string
+                      enum:
+                      - DERNIER_JOUR
+                      - OMISSION
+                    regle_jour_non_ouvre:
+                      type: string
+                      enum:
+                      - AUCUNE
+                      - AVANT
+                      - APRES
+                    date_debut:
+                      type: string
+                      format: date
+                    date_fin:
+                      type: string
+                      format: date
+                  required:
+                  - frequence
       responses:
         '200':
           description: Succès
@@ -5330,7 +5437,9 @@ paths:
       tags:
       - previsions
       summary: Reporter une prévision
-      description: 'Cas d’utilisation : pv_modifier. Exigences : EF-PV-005, EF-PV-008. Lot 3.'
+      description: 'La date d’origine est conservée ; `date_report` devient la date effective et l’état passe à `REPORTEE`. `date_report` doit être postérieure à la date effective actuelle. Une prévision déjà réalisée ou annulée ne peut pas être reportée (409 ETAT_INVALIDE).
+
+        Cas d’utilisation : pv_modifier. Exigences : EF-PV-005, EF-PV-008. Lot 3.'
       parameters:
       - name: id
         in: path
@@ -5483,7 +5592,9 @@ paths:
       tags:
       - previsions
       summary: Annuler une prévision
-      description: 'Cas d’utilisation : pv_modifier. Exigences : EF-PV-005, EF-PV-008. Lot 3.'
+      description: 'Avec `portee` = LES_SUIVANTES (récurrence requise), cette occurrence et les suivantes matérialisées passent à `ANNULEE` et la récurrence est arrêtée (aucune génération future). Les paiements réels déjà enregistrés ne sont pas effacés. Annuler une prévision déjà `REALISEE` est refusé (409 ETAT_INVALIDE).
+
+        Cas d’utilisation : pv_modifier. Exigences : EF-PV-005, EF-PV-008. Lot 3.'
       parameters:
       - name: id
         in: path
@@ -5500,6 +5611,12 @@ paths:
               properties:
                 motif:
                   type: string
+                portee:
+                  type: string
+                  enum:
+                  - CETTE_OCCURRENCE
+                  - LES_SUIVANTES
+                  default: CETTE_OCCURRENCE
       responses:
         '200':
           description: Succès
@@ -5543,8 +5660,7 @@ paths:
       tags:
       - previsions
       summary: Réaliser une prévision
-      description: 'Crée la dépense réelle, rattachée à la prévision, et passe celle-ci à `REALISEE`.
-
+      description: 'Crée la dépense réelle du montant réellement payé maintenant, rattachée à la prévision, et enregistre un règlement de prévision. La prévision passe à `REALISEE` seulement quand le total réglé (converti dans sa devise) atteint le montant prévu ; un paiement partiel la laisse ouverte avec son montant restant, un dépassement est suivi dans `depassement` sans forcer l’égalité.
 
         Cas d’utilisation : pv_realiser. Exigences : EF-PV-002, EF-PV-003, EF-PV-004, EF-PV-007. Lot 3.'
       parameters:
@@ -5575,6 +5691,15 @@ paths:
                   type: string
                   pattern: ^[0-9]+(\.[0-9]{1,4})?$
                   example: '12.50'
+                devise:
+                  type: string
+                  pattern: ^[A-Z]{3}$
+                  example: USD
+                  description: Devise réellement débitée sur le compte.
+                taux:
+                  type: string
+                  maxLength: 24
+                  description: Taux ponctuel pour cette réalisation ; à défaut, le taux courant est utilisé pour convertir vers la devise de la prévision.
                 date_operation:
                   type: string
                   format: date-time
@@ -5589,7 +5714,17 @@ paths:
                   type: array
                   items:
                     type: object
-                  description: '[{libelle, montant_reel}]'
+                    properties:
+                      libelle:
+                        type: string
+                      montant_reel:
+                        type: string
+                        pattern: ^[0-9]+(\.[0-9]{1,4})?$
+                        example: '2.50'
+                    required:
+                    - libelle
+                    - montant_reel
+                  description: 'Frais réels constatés à la réalisation, dans la devise débitée : [{libelle, montant_reel}]. Ils sont rapprochés des frais prévus de même libellé ; sans correspondance, ils sont ajoutés.'
                 sources:
                   type: array
                   items:
@@ -5597,6 +5732,7 @@ paths:
               required:
               - compte_id
               - montant_reel
+              - devise
               - nature
       responses:
         '201':
@@ -5641,7 +5777,9 @@ paths:
       tags:
       - previsions
       summary: Calculer les occurrences à venir
-      description: 'Cas d’utilisation : pv_generer. Exigences : EF-PV-001, EF-PV-009. Lot 3.'
+      description: 'Matérialise à la demande les occurrences des récurrences actives dans [du, au] (fenêtre de 366 jours et 500 occurrences nouvelles au plus, sinon 422 VALIDATION), puis renvoie les prévisions matérialisées dont la date théorique est dans la fenêtre, triées par date théorique. Une ré-émission dans la même fenêtre ne crée aucun doublon. Aucune dépense n’est créée.
+
+        Cas d’utilisation : pv_generer. Exigences : EF-PV-001, EF-PV-009. Lot 3.'
       parameters:
       - name: du
         in: query
@@ -5663,7 +5801,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/Prevision'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -5693,6 +5831,12 @@ paths:
             application/json:
               schema:
                 type: object
+                properties:
+                  mises_a_jour:
+                    type: integer
+                    description: Nombre de prévisions passées à EN_RETARD par cet appel.
+                required:
+                - mises_a_jour
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -6737,6 +6881,11 @@ components:
           items:
             $ref: '#/components/schemas/RemboursementDepense'
           description: Remboursements actifs liés à la dépense, pour une dépense.
+        previsions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prevision'
+          description: Prévisions liées mises à jour par cette opération (PRV-09, ou OPE-02/OPE-05/OPE-10 avec prevision_id) ; présent uniquement quand une prévision est concernée.
       required:
       - operation
       - mouvements
@@ -7278,6 +7427,86 @@ components:
       - creee_le
       - statut
       description: Alerte et son niveau.
+    Recurrence:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        frequence:
+          type: string
+          enum:
+          - HEBDOMADAIRE
+          - MENSUELLE
+          - ANNUELLE
+        jour_du_mois:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 31
+          - type: 'null'
+          description: Jour du mois visé pour MENSUELLE ; null sinon.
+        regle_jour_absent:
+          anyOf:
+          - type: string
+            enum:
+            - DERNIER_JOUR
+            - OMISSION
+          - type: 'null'
+          description: Que faire quand le mois (ou l’année) n’a pas ce jour ; null pour HEBDOMADAIRE.
+        regle_jour_non_ouvre:
+          type: string
+          enum:
+          - AUCUNE
+          - AVANT
+          - APRES
+        date_debut:
+          type: string
+          format: date
+        date_fin:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+        etat:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDUE
+          - ANNULEE
+      required:
+      - id
+      - frequence
+      - regle_jour_non_ouvre
+      - date_debut
+      - etat
+      description: 'Règle de répétition d’une prévision. Les occurrences futures ne sont pas stockées d’avance : elles sont matérialisées à la demande par PRV-10.'
+    FraisPrevu:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        libelle:
+          type: string
+        montant_prevu:
+          $ref: '#/components/schemas/Montant'
+        montant_reel:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Montant réel constaté à la réalisation ; null tant qu’il est inconnu.
+        depense_id:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+          description: Dépense qui a réglé ce frais, une fois réalisé.
+      required:
+      - id
+      - libelle
+      - montant_prevu
+      description: Frais annexe prévu d’une prévision et, une fois connu, son montant réel.
     Prevision:
       type: object
       properties:
@@ -7286,16 +7515,41 @@ components:
           minimum: 1
         libelle:
           type: string
-        montant_estime:
+        montant:
           allOf:
           - $ref: '#/components/schemas/Montant'
-          description: Montant estimé.
+          description: Montant prévu, dans `devise`.
+        estimation:
+          type: boolean
+          description: Vrai si le montant est une estimation, faux s’il est exact.
+        devise:
+          type: string
+          pattern: ^[A-Z]{3}$
+          example: USD
         categorie_id:
           type: integer
           minimum: 1
+        compte_suggere_id:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
         date_echeance:
           type: string
           format: date
+          description: Date théorique de référence de l’occurrence.
+        date_theorique:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          description: Date calculée par la règle de récurrence, avant ajustement de jour non ouvré.
+        date_ajustee:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          description: Date théorique après application de la règle de jour non ouvré.
         etat:
           type: string
           enum:
@@ -7305,25 +7559,42 @@ components:
           - REPORTEE
           - EN_RETARD
         date_report:
-          type: string
-          format: date
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          description: Nouvelle échéance en cas de report ; la date effective devient date_report.
+        montant_paye:
+          $ref: '#/components/schemas/Montant'
+          description: Total réglé, dans la devise de la prévision (règlements de prévision).
+        montant_restant:
+          $ref: '#/components/schemas/Montant'
+          description: Montant prévu moins montant réglé, jamais négatif.
+        depassement:
+          $ref: '#/components/schemas/Montant'
+          description: Montant réglé au-delà du prévu, jamais négatif ; suivi sans forcer l’égalité prévu/réel.
         recurrence:
-          type: object
-          description: Fréquence, jour du mois, règles de jour absent et non ouvré, état.
+          anyOf:
+          - $ref: '#/components/schemas/Recurrence'
+          - type: 'null'
         frais_prevus:
           type: array
           items:
-            type: object
-          description: Frais annexes prévus.
+            $ref: '#/components/schemas/FraisPrevu'
       required:
       - id
       - libelle
-      - montant_estime
+      - montant
+      - estimation
+      - devise
       - categorie_id
       - date_echeance
       - etat
+      - montant_paye
+      - montant_restant
+      - depassement
       - frais_prevus
-      description: Dépense prévue, ponctuelle ou issue d’une récurrence.
+      description: Dépense prévue, ponctuelle ou issue d’une récurrence. Une prévision ne modifie aucun solde tant qu’une dépense réelle ne la réalise pas.
     Parametre:
       type: object
       properties:

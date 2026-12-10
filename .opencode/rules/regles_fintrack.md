@@ -72,3 +72,11 @@ Ordre de priorité :
 27. **Maintenir `MEMORY.md`** (décisions, état d'avancement, blocages, prochain module), `suivie.md`
     et la colonne `etat` de `paquets_de_travail.csv` après chaque jalon.
 28. **Ne pas supprimer ni réécrire l'historique des documents** : ajouter des entrées datées.
+
+## 8. Choix du modèle avant réalisation
+
+29. **Après la planification d'une tâche et avant sa réalisation**, indiquer explicitement le modèle
+    le plus adapté parmi ceux réellement exposés par OpenCode, avec le modèle et la variante
+    recommandés, puis justifier le choix (capacité de code, raisonnement, contexte, statut stable
+    ou non). Ne pas inventer de benchmark ni de caractéristique non vérifiée.
+30. **Attendre l'accord de l'utilisateur** sur le modèle avant de lancer la réalisation.

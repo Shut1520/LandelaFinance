@@ -15,6 +15,10 @@ export const DEFINITIONS_PARAMETRES = {
   tolerance_doublon_jours: { libelle: 'Écart de dates pour repérer un doublon', unite: 'jours', min: 0, max: 30 },
   seuil_alerte_budget_pct: { libelle: 'Seuil d’alerte des budgets', unite: '%', min: 1, max: 100 },
   sauvegarde_auto_frequence: { libelle: 'Sauvegarde automatique', options: enOptions(FREQUENCES_SAUVEGARDE) },
+  seuil_petite_depense: {
+    libelle: 'Seuil des petites dépenses',
+    aide: 'Montant en devise de référence : une dépense nette inférieure ou égale est « petite » dans les analyses d’habitudes (ANA-02).',
+  },
 }
 
 export const ORDRE_PARAMETRES = Object.keys(DEFINITIONS_PARAMETRES)

@@ -88,4 +88,21 @@ describe('Analyses (ANA-01)', () => {
     await utilisateur.selectOptions(await screen.findByLabelText('Période'), 'PERSONNALISEE')
     expect(screen.getByText('Choisissez les deux dates de la période.')).toBeInTheDocument()
   })
+
+  it('affiche le pourcentage renvoyé par le serveur (contrat 1.4.0)', async () => {
+    simulerApi({
+      'GET /analyses/depenses': () => [200, {
+        periode: PERIODE,
+        lignes: [
+          { ...ligne({ id: 1, categorie: 'Alimentation', montant: { montant: '45.00', devise: 'USD' } }), groupe: 'CATEGORIE', libelle: 'Alimentation', pourcentage: '75.00' },
+          { ...ligne({ id: 2, categorie: 'Transport', montant: { montant: '15.00', devise: 'USD' } }), groupe: 'CATEGORIE', libelle: 'Transport', pourcentage: '25.00' },
+        ],
+        total: { montant: '60.00', devise: 'USD' },
+      }],
+    })
+    rendreAvecFournisseurs(<PageAnalyses />)
+
+    expect(await screen.findByText('75,00 % du total')).toBeInTheDocument()
+    expect(screen.getByText('25,00 % du total')).toBeInTheDocument()
+  })
 })

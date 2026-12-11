@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import ChoixPeriode from '../../components/ChoixPeriode.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
 import Montant from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import { CLES_ANALYSES, lireAnalyseDepenses } from '../../services/analyses.js'
-import { libelle, NATURES_DEPENSE } from '../../utils/libelles.js'
+import { formaterPourcentageServeur, libelle, NATURES_DEPENSE } from '../../utils/libelles.js'
 import { parametresPeriode, PERIODE_PAR_DEFAUT } from '../../utils/periodes.js'
 import './Analyses.css'
 
@@ -48,6 +50,7 @@ function formaterPourcentage(valeur) {
 
 export default function PageAnalyses() {
   useTitrePage('Analyses')
+  const naviguer = useNavigate()
   const [periode, setPeriode] = useState(PERIODE_PAR_DEFAUT)
   const [groupe, setGroupe] = useState('CATEGORIE')
   const [net, setNet] = useState(true)
@@ -65,6 +68,9 @@ export default function PageAnalyses() {
     <section className="analyses">
       <div className="entete-page">
         <h1>Analyses</h1>
+        <Bouton variante="secondaire" onClick={() => naviguer('/analyses/habitudes')}>
+          Habitudes et comparaison
+        </Bouton>
       </div>
 
       <div className="analyses__filtres">
@@ -118,7 +124,11 @@ export default function PageAnalyses() {
           ) : (
             <ol className="analyses__liste">
               {analyse.data.lignes.map((ligne, index) => {
-                const part = pourcentageDe(ligne, analyse.data.total)
+                // Pourcentage du serveur (contrat 1.4.0) ; repli local pour d'anciennes réponses.
+                const partServeur = ligne.pourcentage != null ? Number(ligne.pourcentage) : null
+                const part = partServeur !== null && Number.isFinite(partServeur)
+                  ? Math.min(100, Math.max(0, partServeur))
+                  : pourcentageDe(ligne, analyse.data.total)
                 const texte = libelleGroupe(ligne, groupe)
                 return (
                   <li className="analyses__ligne" key={`${cleLigne(ligne, groupe)}-${index}`}>
@@ -132,7 +142,11 @@ export default function PageAnalyses() {
                       <span className="analyses__jauge-remplie" style={{ width: `${part ?? 0}%` }} />
                     </div>
                     {part !== null && (
-                      <span className="legende">{formaterPourcentage(part)} du total</span>
+                      <span className="legende">
+                        {ligne.pourcentage != null
+                          ? `${formaterPourcentageServeur(ligne.pourcentage)} du total`
+                          : `${formaterPourcentage(part)} du total`}
+                      </span>
                     )}
                   </li>
                 )

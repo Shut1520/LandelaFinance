@@ -14,6 +14,7 @@ export const NAVIGATION_LOT1 = [
   { chemin: '/previsions', libelle: 'Prévisions' },
   { chemin: '/alertes', libelle: 'Alertes' },
   { chemin: '/analyses', libelle: 'Analyses' },
+  { chemin: '/rapports/mensuel', libelle: 'Rapports' },
   { chemin: '/parametres', libelle: 'Paramètres' },
 ]
 

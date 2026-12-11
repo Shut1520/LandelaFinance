@@ -13,6 +13,28 @@
 .analyses__jauge { height: 8px; background: var(--trait-pale); overflow: hidden; margin-bottom: 6px; }
 .analyses__jauge-remplie { display: block; height: 100%; background: var(--encre-bleue); }
 
+/* Blocs partagés des analyses avancées et des rapports (L3-AN). */
+.an-bloc { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px 24px; margin-bottom: 16px; }
+.an-bloc > h2 { margin-top: 0; font-size: 20px; }
+.an-cartes { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.an-carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 16px 20px; min-width: 200px; flex: 1 1 200px; }
+.an-carte > .legende { display: block; margin-bottom: 6px; }
+.an-carte .legende { display: block; margin-top: 6px; }
+.an-table-wrap { overflow-x: auto; }
+.an-table { border-collapse: collapse; width: 100%; min-width: 560px; }
+.an-table caption { text-align: left; font-weight: bold; padding-bottom: 8px; }
+.an-table th, .an-table td { border-bottom: 1px solid var(--trait-pale); padding: 8px 10px; text-align: left; vertical-align: top; }
+.an-table thead th { color: var(--graphite-doux); font-weight: normal; }
+.an-badge { display: inline-block; border: 1px solid var(--trait-pale); padding: 1px 8px; font-size: 12px; }
+.an-badge--hausse { border-color: var(--encre-bleue); color: var(--encre-bleue); }
+.an-badge--bon { border-color: var(--trait-fonce, var(--graphite-doux)); }
+.an-constats { list-style: none; padding: 0; margin: 12px 0 0; }
+.an-constat { border-left: 3px solid var(--encre-bleue); padding: 4px 0 4px 12px; margin-bottom: 12px; }
+.an-constat p { margin: 4px 0 0; color: var(--graphite-doux); }
+.an-depassement-ligne { display: block; margin-top: 4px; }
+.an-dates { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+.an-actions { margin-top: 12px; }
+
 @media (max-width: 900px) {
   .analyses__periode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

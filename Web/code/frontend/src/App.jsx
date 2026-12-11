@@ -21,6 +21,9 @@ import PageDettes from './pages/dettes/PageDettes.jsx'
 import PageBudgets from './pages/budgets/PageBudgets.jsx'
 import PageAlertes from './pages/alertes/PageAlertes.jsx'
 import PageAnalyses from './pages/analyses/PageAnalyses.jsx'
+import PageHabitudes from './pages/analyses/PageHabitudes.jsx'
+import PageRapportMensuel from './pages/rapports/PageRapportMensuel.jsx'
+import PageSyntheseAnnuelle from './pages/rapports/PageSyntheseAnnuelle.jsx'
 import PageAQualifier from './pages/aqualifier/PageAQualifier.jsx'
 import PageDoublons from './pages/doublons/PageDoublons.jsx'
 import PagePrevisions from './pages/previsions/PagePrevisions.jsx'
@@ -51,6 +54,10 @@ export function Routage() {
         <Route path="previsions/:id/modifier" element={<PagePrevision />} />
         <Route path="alertes" element={<PageAlertes />} />
         <Route path="analyses" element={<PageAnalyses />} />
+        <Route path="analyses/habitudes" element={<PageHabitudes />} />
+        <Route path="rapports" element={<Navigate to="/rapports/mensuel" replace />} />
+        <Route path="rapports/mensuel" element={<PageRapportMensuel />} />
+        <Route path="rapports/annuel" element={<PageSyntheseAnnuelle />} />
         <Route path="parametres" element={<PageParametres />} />
         <Route path="plus" element={<PagePlus />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -8,3 +8,50 @@ export function parametresPeriode({ periode, debut, fin }) {
   if (periode !== 'PERSONNALISEE') return { periode: periode || undefined }
   return debut && fin ? { periode, debut, fin } : null
 }
+
+function versDate(texte) {
+  const [annee, mois, jour] = texte.split('-').map(Number)
+  return new Date(Date.UTC(annee, mois - 1, jour))
+}
+
+function versTexte(date) {
+  const annee = date.getUTCFullYear()
+  const mois = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const jour = String(date.getUTCDate()).padStart(2, '0')
+  return `${annee}-${mois}-${jour}`
+}
+
+/** Nécessaire pour proposer la période de référence équivalente (EF-AN-006). */
+export function periodeEquivalentePrecedente(debut, fin) {
+  if (!debut || !fin) return null
+  const d = versDate(debut)
+  const f = versDate(fin)
+  if (Number.isNaN(d.getTime()) || Number.isNaN(f.getTime()) || f < d) return null
+  const dureeJours = Math.round((f - d) / 86400000) + 1
+  const finPrecedente = new Date(d.getTime() - 86400000)
+  const debutPrecedent = new Date(finPrecedente.getTime() - (dureeJours - 1) * 86400000)
+  return { debut: versTexte(debutPrecedent), fin: versTexte(finPrecedente) }
+}
+
+/** Bornes incluses du mois civil d'une date (AAAA-MM-JJ). */
+export function bornesDuMois(texte) {
+  const source = texte ? versDate(texte) : new Date()
+  const debut = new Date(Date.UTC(source.getUTCFullYear(), source.getUTCMonth(), 1))
+  const fin = new Date(Date.UTC(source.getUTCFullYear(), source.getUTCMonth() + 1, 0))
+  return { debut: versTexte(debut), fin: versTexte(fin) }
+}
+
+/** Bornes du mois civil précédent celui d'une date. */
+export function bornesDuMoisPrecedent(texte) {
+  const source = texte ? versDate(texte) : new Date()
+  const debut = new Date(Date.UTC(source.getUTCFullYear(), source.getUTCMonth() - 1, 1))
+  const fin = new Date(Date.UTC(source.getUTCFullYear(), source.getUTCMonth(), 0))
+  return { debut: versTexte(debut), fin: versTexte(fin) }
+}
+
+/** Mois courant au format AAAA-MM (sélecteur de mois des rapports). */
+export function moisCourant() {
+  const maintenant = new Date()
+  const mois = String(maintenant.getMonth() + 1).padStart(2, '0')
+  return `${maintenant.getFullYear()}-${mois}`
+}

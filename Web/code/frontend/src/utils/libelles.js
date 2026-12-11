@@ -128,6 +128,14 @@ export function formaterDate(texte) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(texte)
 }
 
+/** Pourcentage du serveur ("75.00") affiché en français ("75,00 %") ; "—" si absent. */
+export function formaterPourcentageServeur(texte) {
+  if (texte === null || texte === undefined) return '—'
+  const valeur = Number(texte)
+  if (!Number.isFinite(valeur)) return '—'
+  return `${valeur.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`
+}
+
 /** Message lisible d'une ErreurApi : texte propre au code s'il existe, sinon celui du serveur. */
 export function messageErreur(erreur) {
   return MESSAGES_ERREUR[erreur?.code] ?? erreur?.message ?? MESSAGES_ERREUR.INTERNE

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinTrack API
-  version: 1.3.0
+  version: 1.4.0
   description: API locale de FinTrack. Voir le document « Spécification de l’API V1.1 ». Montants en texte décimal, dates
     ISO 8601 UTC, aucune suppression de données financières.
 servers:
@@ -5855,7 +5855,7 @@ paths:
       tags:
       - analyses
       summary: Analyser les dépenses
-      description: 'Cas d’utilisation : an_depenses. Exigences : EF-AN-001, EF-AN-002, EF-AN-003, EF-TR-014. Lot 2.'
+      description: 'Cas d’utilisation : an_depenses. Exigences : EF-AN-001, EF-AN-002, EF-AN-003, EF-TR-014. Lot 2. Chaque ligne porte son groupe, son libellé et son pourcentage du total (EF-AN-001) ; null lorsque le total est indisponible faute de taux.'
       parameters:
       - name: periode
         in: query
@@ -5922,7 +5922,7 @@ paths:
       tags:
       - analyses
       summary: Détecter petites dépenses et dépenses répétitives
-      description: 'Cas d’utilisation : an_habitudes. Exigences : EF-AN-004, EF-AN-005. Lot 3.'
+      description: 'Cas d’utilisation : an_habitudes. Exigences : EF-AN-004, EF-AN-005. Lot 3. Règles : une dépense nette convertie dans la devise de référence est petite si elle est inférieure ou égale au seuil ; le cumul est significatif à partir de 3 petites dépenses et d''un total égal à au moins 5 % des dépenses nettes de la période. Une dépense répétitive est un groupe (catégorie, description normalisée) d''au moins 3 occurrences dont tous les montants sont à moins de 20 % de la médiane ; les dépenses sans description ne sont pas regroupées. Les dépenses non convertibles sont comptées dans non_converties, jamais valorisées à zéro.'
       parameters:
       - name: periode
         in: query
@@ -5955,13 +5955,14 @@ paths:
           type: string
           pattern: ^[0-9]+(\.[0-9]{1,4})?$
           example: '12.50'
+        description: 'Montant en devise de référence, strictement positif. Défaut : paramètre seuil_petite_depense.'
       responses:
         '200':
           description: Succès
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Analyse'
+                $ref: '#/components/schemas/AnalyseHabitudes'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -5981,7 +5982,7 @@ paths:
       - analyses
       summary: Comparer deux périodes
       description: 'Cas d’utilisation : an_comparer. Exigences : EF-AN-006, EF-AN-007, EF-AN-008, EF-AN-009, EF-AN-010. Lot
-        3.'
+        3. A est la période de référence, B la période comparée ; variation = B - A, pourcentage null si A est nul ou non convertible. Ventilation calculée sur B : réelles = dépenses nettes ; planifiées = liées à une prévision ou en catégorie budgétée ; non planifiées = réelles sans prévision ni limite de budget (indicateur non calculé sans budget ni prévision sur la période) ; prévisionnelles = restant à payer des prévisions non réalisées ni annulées de la période. La période équivalente de référence est proposée par l''interface et modifiable.'
       parameters:
       - name: debut_a
         in: query
@@ -6016,13 +6017,14 @@ paths:
           - CATEGORIE
           - NATURE
           - COMPTE
+        description: 'Défaut : CATEGORIE.'
       responses:
         '200':
           description: Succès
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Analyse'
+                $ref: '#/components/schemas/ComparaisonPeriodes'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -6041,13 +6043,15 @@ paths:
       tags:
       - analyses
       summary: Consulter le bilan mensuel
-      description: 'Cas d’utilisation : an_mensuel. Exigences : EF-RA-001. Lot 3.'
+      description: 'Cas d’utilisation : an_mensuel. Exigences : EF-RA-001. Lot 3. Mois civil ; dépenses nettes des remboursements ; taux d''épargne = épargne / revenus × 100, null si les revenus sont nuls ou non convertibles. Les chiffres sont identiques à ceux du tableau de bord pour la même période (CA-RA-01).'
       parameters:
       - name: mois
         in: query
         required: true
         schema:
           type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+          example: '2026-12'
         description: Format AAAA-MM.
       responses:
         '200':
@@ -6055,7 +6059,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Analyse'
+                $ref: '#/components/schemas/RapportMensuel'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -6074,20 +6078,23 @@ paths:
       tags:
       - analyses
       summary: Consulter la synthèse annuelle
-      description: 'Cas d’utilisation : an_annuel. Exigences : EF-RA-002. Lot 3.'
+      description: 'Cas d’utilisation : an_annuel. Exigences : EF-RA-002. Lot 3. Année civile : douze lignes mensuelles, totaux annuels et comparaison avec l''année précédente. Les budgets et dépassements annuels ne sont pas proratisés : ils figurent dans le bilan mensuel.'
       parameters:
       - name: annee
         in: query
         required: true
         schema:
           type: integer
+          minimum: 1
+          maximum: 9999
+          example: 2026
       responses:
         '200':
           description: Succès
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Analyse'
+                $ref: '#/components/schemas/SyntheseAnnuelle'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -7691,6 +7698,27 @@ components:
     LigneAnalyse:
       type: object
       properties:
+        groupe:
+          anyOf:
+          - type: string
+            enum:
+            - CATEGORIE
+            - NATURE
+            - COMPTE
+            - MOIS
+          - type: 'null'
+          description: Groupement de la ligne lorsque le serveur le connaît.
+        libelle:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Nom lisible du groupe (catégorie, nature, compte ou mois) ; même valeur que categorie pour ANA-01.
+        pourcentage:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+          description: Part de la ligne dans le total du groupe, en pourcentage (ex. "75.00") ; null si le total est indisponible ou nul.
         categorie_id:
           anyOf:
           - type: integer
@@ -7716,6 +7744,707 @@ components:
           - $ref: '#/components/schemas/Montant'
           - type: 'null'
       description: Valeurs null lorsque la conversion du groupe est indisponible faute de taux.
+    PeriodeAnalyse:
+      type: object
+      properties:
+        periode:
+          type: string
+        debut:
+          type: string
+          format: date
+        fin:
+          type: string
+          format: date
+      required:
+      - periode
+      - debut
+      - fin
+      description: Bornes incluses d''une période d''analyse.
+    Constat:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Code stable de l''indicateur (par ex. PETITES_DEPENSES, DEPENSE_REPETITIVE, PLUS_FORTE_HAUSSE, DEPASSEMENT_BUDGET, TAUX_EPARGNE).
+        libelle:
+          type: string
+        justification:
+          type: string
+          description: Phrase factuelle avec les chiffres qui fondent l''indicateur, sans jugement automatique (EF-AN-010).
+        montant:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        pourcentage:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+      required:
+      - code
+      - libelle
+      - justification
+      description: Indicateur présenté comme un constat justifié.
+    GroupePetitesDepenses:
+      type: object
+      properties:
+        categorie_id:
+          type: integer
+        categorie:
+          type: string
+        nombre:
+          type: integer
+        montant_total:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        pourcentage_total:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+        significatif:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: Vrai si au moins 3 dépenses et un total d''au moins 5 % des dépenses nettes de la période ; null si le total de période est indisponible.
+      required:
+      - categorie_id
+      - categorie
+      - nombre
+      - montant_total
+      - pourcentage_total
+      - significatif
+      description: Cumul des petites dépenses d''une catégorie dans la période.
+    GroupeDepenseRepetitive:
+      type: object
+      properties:
+        categorie_id:
+          type: integer
+        categorie:
+          type: string
+        description:
+          type: string
+          description: Description normalisée retenue pour le regroupement.
+        nombre:
+          type: integer
+        montant_total:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        montant_moyen:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        ecart_moyen_jours:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9])?$
+          - type: 'null'
+          description: Écart moyen entre occurrences consécutives, en jours, une décimale.
+        premiere_date:
+          type: string
+          format: date
+        derniere_date:
+          type: string
+          format: date
+      required:
+      - categorie_id
+      - categorie
+      - description
+      - nombre
+      - montant_total
+      - montant_moyen
+      - ecart_moyen_jours
+      - premiere_date
+      - derniere_date
+      description: Groupe de dépenses répétitives détecté (au moins 3 occurrences, montants à moins de 20 % de la médiane).
+    AnalyseHabitudes:
+      type: object
+      properties:
+        periode:
+          $ref: '#/components/schemas/PeriodeAnalyse'
+        seuil_utilise:
+          $ref: '#/components/schemas/Montant'
+          description: Seuil appliqué, en devise de référence.
+        regle_significativite:
+          type: string
+          example: 'Cumul significatif : au moins 3 petites dépenses et au moins 5 % des dépenses nettes de la période.'
+        total_depenses:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Dépenses nettes totales de la période en devise de référence ; null si une conversion est indisponible.
+        nombre_petites_depenses:
+          type: integer
+        total_petites_depenses:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        cumul_significatif:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+        petites_depenses:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupePetitesDepenses'
+        depenses_repetitives:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupeDepenseRepetitive'
+        non_converties:
+          type: integer
+          description: Nombre de dépenses exclues faute de taux de change applicable.
+        constats:
+          type: array
+          items:
+            $ref: '#/components/schemas/Constat'
+      required:
+      - periode
+      - seuil_utilise
+      - regle_significativite
+      - total_depenses
+      - nombre_petites_depenses
+      - total_petites_depenses
+      - cumul_significatif
+      - petites_depenses
+      - depenses_repetitives
+      - non_converties
+      - constats
+      description: Petites dépenses, dépenses répétitives et constats d''habitudes sur une période (ANA-02).
+    LigneComparaison:
+      type: object
+      properties:
+        categorie_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        libelle:
+          type: string
+        montant_a:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Montant de la période de référence A ; zéro si le groupe est absent de A.
+        montant_b:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Montant de la période comparée B ; zéro si le groupe est absent de B.
+        variation:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: B - A ; null si A ou B est non convertible.
+        variation_pct:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+          description: (B - A) / A × 100 ; null si A est nul ou non convertible.
+        classe:
+          type: string
+          enum:
+          - HAUSSE
+          - BAISSE
+          - STABLE
+          - INDETERMINE
+        classement:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Rang par montant B décroissant, à partir de 1 ; null si B est non convertible.
+        plus_forte_hausse:
+          type: boolean
+        depassement:
+          anyOf:
+          - $ref: '#/components/schemas/DepassementBudget'
+          - type: 'null'
+          description: Dépassement du groupe en période B lorsqu''un budget par catégorie le couvre.
+      required:
+      - categorie_id
+      - libelle
+      - montant_a
+      - montant_b
+      - variation
+      - variation_pct
+      - classe
+      - classement
+      - plus_forte_hausse
+      - depassement
+      description: Ligne d''une comparaison entre deux périodes (ANA-03).
+    VentilationDepenses:
+      type: object
+      properties:
+        depenses_reelles:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        depenses_planifiees:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Dépenses réelles liées à une prévision ou en catégorie couverte par une limite de budget de la période.
+        depenses_non_planifiees:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Dépenses réelles sans prévision ni limite de budget ; incluses dans depenses_reelles. Null si l''indicateur n''est pas calculé.
+        depenses_previsionnelles:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Restant à payer des prévisions non réalisées ni annulées dont la date tombe dans la période ; informatif, hors dépenses réelles.
+        indicateur_non_planifiees_calcule:
+          type: boolean
+          description: Faux sans aucun budget applicable ni aucune prévision sur la période (CA-AN-03).
+        justification:
+          type: string
+      required:
+      - depenses_reelles
+      - depenses_planifiees
+      - depenses_non_planifiees
+      - depenses_previsionnelles
+      - indicateur_non_planifiees_calcule
+      - justification
+      description: Ventilation des dépenses réelles, planifiées, non planifiées et prévisionnelles (EF-AN-009).
+    DepassementBudget:
+      type: object
+      properties:
+        budget_id:
+          type: integer
+        budget_libelle:
+          type: string
+        categorie_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        categorie:
+          anyOf:
+          - type: string
+          - type: 'null'
+        limite:
+          $ref: '#/components/schemas/Montant'
+        depense:
+          $ref: '#/components/schemas/Montant'
+        depassement:
+          $ref: '#/components/schemas/Montant'
+        recurrent:
+          type: boolean
+          description: Vrai si la même catégorie dépasse aussi un budget sur la période de référence ou le mois précédent.
+      required:
+      - budget_id
+      - budget_libelle
+      - categorie_id
+      - categorie
+      - limite
+      - depense
+      - depassement
+      - recurrent
+      description: Dépassement d''un budget, global ou par catégorie.
+    ComparaisonPeriodes:
+      type: object
+      properties:
+        periode_a:
+          $ref: '#/components/schemas/PeriodeAnalyse'
+        periode_b:
+          $ref: '#/components/schemas/PeriodeAnalyse'
+        groupe:
+          type: string
+          enum:
+          - CATEGORIE
+          - NATURE
+          - COMPTE
+        lignes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneComparaison'
+        total_a:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        total_b:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation_pct:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+        plus_forte_hausse:
+          anyOf:
+          - $ref: '#/components/schemas/LigneComparaison'
+          - type: 'null'
+        nombre_en_hausse:
+          type: integer
+        ventilation:
+          $ref: '#/components/schemas/VentilationDepenses'
+        depassements:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepassementBudget'
+        constats:
+          type: array
+          items:
+            $ref: '#/components/schemas/Constat'
+      required:
+      - periode_a
+      - periode_b
+      - groupe
+      - lignes
+      - total_a
+      - total_b
+      - variation
+      - variation_pct
+      - plus_forte_hausse
+      - nombre_en_hausse
+      - ventilation
+      - depassements
+      - constats
+      description: Comparaison de deux périodes (ANA-03) et socle des comparaisons des rapports.
+    LigneBudgetRapport:
+      type: object
+      properties:
+        categorie_id:
+          type: integer
+        categorie:
+          type: string
+        limite:
+          $ref: '#/components/schemas/Montant'
+        depense:
+          $ref: '#/components/schemas/Montant'
+        reste:
+          $ref: '#/components/schemas/Montant'
+        consommation_pct:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+        depassement:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+      required:
+      - categorie_id
+      - categorie
+      - limite
+      - depense
+      - reste
+      - consommation_pct
+      - depassement
+      description: Consommation d''une limite par catégorie sur la période du rapport.
+    BudgetRapport:
+      type: object
+      properties:
+        budget_id:
+          type: integer
+        libelle:
+          type: string
+        portee:
+          type: string
+          enum:
+          - GLOBAL
+          - PAR_CATEGORIE
+        devise:
+          type: string
+        periode_debut:
+          type: string
+          format: date
+        periode_fin:
+          type: string
+          format: date
+        limite:
+          $ref: '#/components/schemas/Montant'
+        depense:
+          $ref: '#/components/schemas/Montant'
+        reste:
+          $ref: '#/components/schemas/Montant'
+        consommation_pct:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+        depassement:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        par_categorie:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneBudgetRapport'
+      required:
+      - budget_id
+      - libelle
+      - portee
+      - devise
+      - periode_debut
+      - periode_fin
+      - limite
+      - depense
+      - reste
+      - consommation_pct
+      - depassement
+      - par_categorie
+      description: Suivi d''un budget applicable à la période du rapport, dans sa devise.
+    ComparaisonTotaux:
+      type: object
+      properties:
+        periode_a:
+          $ref: '#/components/schemas/PeriodeAnalyse'
+        periode_b:
+          $ref: '#/components/schemas/PeriodeAnalyse'
+        revenus_a:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        revenus_b:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation_revenus:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation_revenus_pct:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+        depenses_a:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        depenses_b:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation_depenses:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation_depenses_pct:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+        epargne_a:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        epargne_b:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation_epargne:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        variation_epargne_pct:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+        lignes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneComparaison'
+        constats:
+          type: array
+          items:
+            $ref: '#/components/schemas/Constat'
+      required:
+      - periode_a
+      - periode_b
+      - revenus_a
+      - revenus_b
+      - variation_revenus
+      - variation_revenus_pct
+      - depenses_a
+      - depenses_b
+      - variation_depenses
+      - variation_depenses_pct
+      - epargne_a
+      - epargne_b
+      - variation_epargne
+      - variation_epargne_pct
+      - lignes
+      - constats
+      description: Comparaison des totaux et des catégories entre la période précédente et la période du rapport.
+    RapportMensuel:
+      type: object
+      properties:
+        mois:
+          type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+        periode:
+          $ref: '#/components/schemas/PeriodeAnalyse'
+        revenus:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        depenses:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Dépenses nettes des remboursements, identiques à depenses_nettes du tableau de bord.
+        epargne:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        solde:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+          description: Revenus moins dépenses nettes.
+        taux_epargne:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+          description: Épargne / revenus × 100 ; null si les revenus sont nuls ou non convertibles.
+        depenses_par_categorie:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneAnalyse'
+        depenses_par_nature:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneAnalyse'
+        budgets:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetRapport'
+        depassements:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepassementBudget'
+        comparaison:
+          $ref: '#/components/schemas/ComparaisonTotaux'
+        constats:
+          type: array
+          items:
+            $ref: '#/components/schemas/Constat'
+      required:
+      - mois
+      - periode
+      - revenus
+      - depenses
+      - epargne
+      - solde
+      - taux_epargne
+      - depenses_par_categorie
+      - depenses_par_nature
+      - budgets
+      - depassements
+      - comparaison
+      - constats
+      description: Bilan mensuel complet (RAP-01).
+    SyntheseMois:
+      type: object
+      properties:
+        mois:
+          type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+        revenus:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        depenses:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        epargne:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        solde:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        taux_epargne:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+      required:
+      - mois
+      - revenus
+      - depenses
+      - epargne
+      - solde
+      - taux_epargne
+      description: Ligne mensuelle d''une synthèse annuelle.
+    TotauxRapport:
+      type: object
+      properties:
+        revenus:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        depenses:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        epargne:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        solde:
+          anyOf:
+          - $ref: '#/components/schemas/Montant'
+          - type: 'null'
+        taux_epargne:
+          anyOf:
+          - type: string
+            pattern: ^-?[0-9]+(\.[0-9]{1,2})?$
+          - type: 'null'
+      required:
+      - revenus
+      - depenses
+      - epargne
+      - solde
+      - taux_epargne
+      description: Totaux d''un rapport sur sa période.
+    SyntheseAnnuelle:
+      type: object
+      properties:
+        annee:
+          type: integer
+        periode:
+          $ref: '#/components/schemas/PeriodeAnalyse'
+        mois:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyntheseMois'
+          description: Douze lignes, de janvier à décembre.
+        totaux:
+          $ref: '#/components/schemas/TotauxRapport'
+        depenses_par_categorie:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneAnalyse'
+        depenses_par_nature:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneAnalyse'
+        comparaison:
+          $ref: '#/components/schemas/ComparaisonTotaux'
+        constats:
+          type: array
+          items:
+            $ref: '#/components/schemas/Constat'
+      required:
+      - annee
+      - periode
+      - mois
+      - totaux
+      - depenses_par_categorie
+      - depenses_par_nature
+      - comparaison
+      - constats
+      description: Synthèse annuelle (RAP-02), sans budgets proratisés.
     TableauDeBord:
       type: object
       properties:

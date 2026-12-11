@@ -86,6 +86,39 @@ class AnalysesRepository:
             for cle, montant in agregat.items()
         ]
 
+    def depenses_detaillees(self, debut: str, fin: str) -> list[dict]:
+        """Dépenses actives nettes de la période, une ligne par opération (ANA-02, ANA-03)."""
+        return [dict(r) for r in self.s.execute(text(
+            "SELECT o.id AS operation_id, substr(o.date_operation,1,10) AS date, "
+            "o.description, o.devise_code, d.categorie_id, c.nom AS categorie, "
+            "d.nature, d.prevision_id, vdn.net_mineur "
+            "FROM operation o JOIN depense d ON d.operation_id=o.id "
+            "JOIN categorie c ON c.id=d.categorie_id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
+            "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
+            "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
+            "ORDER BY o.date_operation, o.id"
+        ), {"debut": debut, "fin": fin}).mappings()]
+
+    def previsions_periode(self, debut: str, fin: str) -> list[dict]:
+        """Prévisions non réalisées ni annulées de la période, avec leur restant à payer.
+
+        Le restant est dans la devise de la prévision (montant_mineur moins les
+        règlements imputés, prevision_reglement). La date retenue est la date
+        effective de L3-PV : report, sinon date ajustée, sinon échéance.
+        """
+        date_effective = "COALESCE(p.date_report, p.date_ajustee, p.date_theorique, p.date_echeance)"
+        return [dict(r) for r in self.s.execute(text(
+            f"SELECT p.id, p.libelle, p.categorie_id, c.nom AS categorie, p.devise_code, "
+            f"p.montant_mineur, {date_effective} AS date_effective, "
+            "COALESCE((SELECT SUM(pr.montant_applique_mineur) FROM prevision_reglement pr "
+            "WHERE pr.prevision_id=p.id), 0) AS montant_paye_mineur "
+            "FROM prevision p JOIN categorie c ON c.id=p.categorie_id "
+            "WHERE p.etat IN ('PREVUE','REPORTEE','EN_RETARD') "
+            f"AND substr({date_effective},1,10)>=:debut AND substr({date_effective},1,10)<=:fin "
+            "ORDER BY date_effective, p.id"
+        ), {"debut": debut, "fin": fin}).mappings()]
+
     @staticmethod
     def _repartir(total: int, montants: list[int]) -> list[int]:
         """Répartit `total` au prorata de `montants`, au plus fort reste."""

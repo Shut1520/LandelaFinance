@@ -14,7 +14,7 @@ def test_lister(connecte: TestClient) -> None:
     assert valeurs == {
         "devise_reference": "USD", "periode_defaut": "MOIS_COURANT", "tolerance_doublon_jours": "1",
         "seuil_alerte_budget_pct": "80", "inactivite_minutes": "15", "sauvegarde_auto_frequence": "QUOTIDIENNE",
-        "jours_non_ouvres": "6,7",
+        "jours_non_ouvres": "6,7", "seuil_petite_depense": "5.00",
     }
     assert all(p["modifie_le"].endswith("Z") for p in r.json())
 
@@ -23,6 +23,7 @@ def test_lister(connecte: TestClient) -> None:
     ("devise_reference", "CDF", "CDF"), ("periode_defaut", "ANNEE", "ANNEE"), ("tolerance_doublon_jours", "03", "3"),
     ("seuil_alerte_budget_pct", "100", "100"), ("inactivite_minutes", "30", "30"),
     ("sauvegarde_auto_frequence", "HEBDOMADAIRE", "HEBDOMADAIRE"),
+    ("seuil_petite_depense", "7.50", "7.50"),
 ])
 def test_modifier(connecte: TestClient, cle: str, valeur: str, attendu: str) -> None:
     r = connecte.put(f"/api/v1/parametres/{cle}", json={"valeur": valeur})
@@ -34,6 +35,7 @@ def test_modifier(connecte: TestClient, cle: str, valeur: str, attendu: str) -> 
     ("devise_reference", "EUR"), ("periode_defaut", "PERSONNALISEE"), ("tolerance_doublon_jours", "-1"),
     ("seuil_alerte_budget_pct", "0"), ("seuil_alerte_budget_pct", "101"), ("inactivite_minutes", "abc"),
     ("inactivite_minutes", "0"), ("sauvegarde_auto_frequence", "JAMAIS"),
+    ("seuil_petite_depense", "0"), ("seuil_petite_depense", "-3"), ("seuil_petite_depense", "abc"),
 ])
 def test_valeur_refusee(connecte: TestClient, cle: str, valeur: str) -> None:
     r = connecte.put(f"/api/v1/parametres/{cle}", json={"valeur": valeur})

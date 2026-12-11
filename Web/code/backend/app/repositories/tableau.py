@@ -31,9 +31,12 @@ class TableauRepository:
         ), {"debut": debut, "fin": fin}).mappings()]
 
     def depenses(self, debut: str, fin: str) -> list[tuple[str, int]]:
+        # Dépenses nettes des remboursements (EF-RE-006, décision D-AN-5) :
+        # le champ exposé s'appelle depenses_nettes, comme ANA-01/RAP-01.
         return [(r.devise_code, int(r.total)) for r in self.s.execute(text(
-            "SELECT o.devise_code, SUM(o.montant_mineur) AS total "
+            "SELECT o.devise_code, SUM(vdn.net_mineur) AS total "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
             "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
             "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
             "GROUP BY o.devise_code"
@@ -42,9 +45,10 @@ class TableauRepository:
     def repartition(self, debut: str, fin: str) -> list[dict]:
         return [dict(r) for r in self.s.execute(text(
             "SELECT c.id AS categorie_id, c.nom AS categorie, o.devise_code, "
-            "SUM(o.montant_mineur) AS montant_mineur "
+            "SUM(vdn.net_mineur) AS montant_mineur "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
             "JOIN categorie c ON c.id=d.categorie_id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
             "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
             "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
             "GROUP BY c.id,c.nom,o.devise_code "
@@ -54,8 +58,11 @@ class TableauRepository:
     def evolution(self, debut: str, fin: str) -> list[dict]:
         return [dict(r) for r in self.s.execute(text(
             "SELECT substr(o.date_operation,1,10) AS date, "
-            "o.devise_code, o.type_operation, SUM(o.montant_mineur) AS montant_mineur "
+            "o.devise_code, o.type_operation, "
+            "SUM(CASE WHEN o.type_operation='DEPENSE' THEN vdn.net_mineur ELSE o.montant_mineur END) AS montant_mineur "
             "FROM operation o "
+            "LEFT JOIN depense d ON d.operation_id=o.id "
+            "LEFT JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
             "WHERE o.statut='ACTIVE' AND o.type_operation IN ('REVENU','DEPENSE') "
             "AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin "
             "GROUP BY date,o.devise_code,o.type_operation "

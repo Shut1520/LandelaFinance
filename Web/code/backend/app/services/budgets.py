@@ -277,6 +277,66 @@ class ServiceBudgets:
             )
             return self._sortie(s, depot.lire(budget_id), historique=True)
 
+    def _suivi_periode(
+        self, s: Session, budget: dict, debut_req: date, fin_req: date,
+    ) -> dict:
+        """Limite, dépense nette et détail par catégorie d'un budget sur une période.
+
+        La période demandée est intersectée avec celle du budget et avec la
+        validité de chaque version (même règle que le suivi BUD-06). La limite
+        affichée est celle de la version courante. Partagé avec les rapports
+        (RAP-01) et la comparaison (ANA-03), qui réutilisent l'écran Budgets.
+        """
+        depot = BudgetsRepository(s)
+        budget_id = int(budget["id"])
+        debut = max(debut_req, date.fromisoformat(budget["periode_debut"]))
+        fin = min(fin_req, date.fromisoformat(budget["periode_fin"]))
+        depense = 0
+        if debut <= fin:
+            for version in depot.versions(budget_id):
+                v_debut = max(debut, date.fromisoformat(version["valide_du"]))
+                v_fin = fin if version["valide_au"] is None else min(fin, date.fromisoformat(version["valide_au"]))
+                if v_debut <= v_fin:
+                    depense += depot.depenses_periode(
+                        budget["devise_code"], v_debut.isoformat(), v_fin.isoformat(),
+                    )
+        courante = depot.version_courante(budget_id)
+        if courante is None:
+            versions = depot.versions(budget_id)
+            if not versions:
+                raise ErreurMetier("INTERNE", "Ce budget n’a aucune version.")
+            courante = versions[0]
+        limite = int(courante["montant_global_mineur"] or 0)
+        par_categorie: list[dict] = []
+        if budget["portee"] == "PAR_CATEGORIE":
+            limite = 0
+            for ligne in depot.limites(int(courante["id"])):
+                montant_limite = int(ligne["montant_limite_mineur"])
+                montant_depense = 0
+                if debut <= fin:
+                    for version in depot.versions(budget_id):
+                        limites = {
+                            int(l["categorie_id"]): int(l["montant_limite_mineur"])
+                            for l in depot.limites(int(version["id"]))
+                        }
+                        if int(ligne["categorie_id"]) not in limites:
+                            continue
+                        v_debut = max(debut, date.fromisoformat(version["valide_du"]))
+                        v_fin = fin if version["valide_au"] is None else min(fin, date.fromisoformat(version["valide_au"]))
+                        if v_debut <= v_fin:
+                            montant_depense += depot.depenses_periode(
+                                budget["devise_code"], v_debut.isoformat(), v_fin.isoformat(),
+                                int(ligne["categorie_id"]),
+                            )
+                limite += montant_limite
+                par_categorie.append({
+                    "categorie_id": int(ligne["categorie_id"]),
+                    "categorie": ligne["categorie"],
+                    "limite_mineur": montant_limite,
+                    "depense_mineur": montant_depense,
+                })
+        return {"limite_mineur": limite, "depense_mineur": depense, "par_categorie": par_categorie}
+
     def suivi(self, budget_id: int) -> SuiviBudget:
         with self.db.lecture() as s:
             depot = BudgetsRepository(s)
@@ -286,66 +346,34 @@ class ServiceBudgets:
             decimales = self._decimales(s, budget["devise_code"])
             debut = date.fromisoformat(budget["periode_debut"])
             fin = date.fromisoformat(budget["periode_fin"])
-
-            depense = 0
-            for version in depot.versions(budget_id):
-                v_debut = max(debut, date.fromisoformat(version["valide_du"]))
-                v_fin = fin if version["valide_au"] is None else min(fin, date.fromisoformat(version["valide_au"]))
-                if v_debut <= v_fin:
-                    depense += depot.depenses_periode(
-                        budget["devise_code"], v_debut.isoformat(), v_fin.isoformat(),
-                    )
-
-            courante = depot.version_courante(budget_id)
-            if courante is None:
-                versions = depot.versions(budget_id)
-                if not versions:
-                    raise ErreurMetier("INTERNE", "Ce budget n’a aucune version.")
-                courante = versions[0]
-            limite = int(courante["montant_global_mineur"] or 0)
+            calcul = self._suivi_periode(s, budget, debut, fin)
+            depense = calcul["depense_mineur"]
+            limite = calcul["limite_mineur"]
             par_categorie: list[SuiviCategorieSortie] = []
-            if budget["portee"] == "PAR_CATEGORIE":
-                limite = 0
-                for ligne in depot.limites(int(courante["id"])):
-                    montant_limite = int(ligne["montant_limite_mineur"])
-                    montant_depense = 0
-                    for version in depot.versions(budget_id):
-                        limites = {
-                            int(l["categorie_id"]): int(l["montant_limite_mineur"])
-                            for l in depot.limites(int(version["id"]))
-                        }
-                        limite_version = limites.get(int(ligne["categorie_id"]))
-                        if limite_version is None:
-                            continue
-                        v_debut = max(debut, date.fromisoformat(version["valide_du"]))
-                        v_fin = fin if version["valide_au"] is None else min(fin, date.fromisoformat(version["valide_au"]))
-                        if v_debut <= v_fin:
-                            montant_depense += depot.depenses_periode(
-                                budget["devise_code"], v_debut.isoformat(), v_fin.isoformat(),
-                                int(ligne["categorie_id"]),
-                            )
-                    limite += montant_limite
-                    reste_cat = max(0, montant_limite - montant_depense)
-                    pct_cat = (
-                        Decimal(montant_depense) * Decimal(100) / Decimal(montant_limite)
-                    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                    par_categorie.append(SuiviCategorieSortie(
-                        categorie_id=int(ligne["categorie_id"]),
-                        categorie=ligne["categorie"],
-                        depense=Montant(
-                            montant=ecrire_montant(montant_depense, decimales),
-                            devise=budget["devise_code"],
-                        ),
-                        limite=Montant(
-                            montant=ecrire_montant(montant_limite, decimales),
-                            devise=budget["devise_code"],
-                        ),
-                        reste=Montant(
-                            montant=ecrire_montant(reste_cat, decimales),
-                            devise=budget["devise_code"],
-                        ),
-                        consommation_pct=format(pct_cat, "f"),
-                    ))
+            for ligne in calcul["par_categorie"]:
+                montant_limite = ligne["limite_mineur"]
+                montant_depense = ligne["depense_mineur"]
+                reste_cat = max(0, montant_limite - montant_depense)
+                pct_cat = (
+                    Decimal(montant_depense) * Decimal(100) / Decimal(montant_limite)
+                ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                par_categorie.append(SuiviCategorieSortie(
+                    categorie_id=ligne["categorie_id"],
+                    categorie=ligne["categorie"],
+                    depense=Montant(
+                        montant=ecrire_montant(montant_depense, decimales),
+                        devise=budget["devise_code"],
+                    ),
+                    limite=Montant(
+                        montant=ecrire_montant(montant_limite, decimales),
+                        devise=budget["devise_code"],
+                    ),
+                    reste=Montant(
+                        montant=ecrire_montant(reste_cat, decimales),
+                        devise=budget["devise_code"],
+                    ),
+                    consommation_pct=format(pct_cat, "f"),
+                ))
 
             reste = max(0, limite - depense)
             pct = Decimal(0) if limite == 0 else (

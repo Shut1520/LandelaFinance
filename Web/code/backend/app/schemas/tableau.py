@@ -38,6 +38,9 @@ class TableauDeBord(BaseModel):
 
 
 class LigneAnalyse(BaseModel):
+    groupe: str | None = None
+    libelle: str | None = None
+    pourcentage: str | None = None
     categorie_id: int | None = None
     categorie: str | None = None
     periode: str | None = None
@@ -48,5 +51,5 @@ class LigneAnalyse(BaseModel):
 
 class Analyse(BaseModel):
     periode: PeriodeSortie
-    lignes: list[dict]
+    lignes: list[LigneAnalyse]
     total: Montant | None

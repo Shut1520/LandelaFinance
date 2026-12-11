@@ -739,4 +739,6 @@ INSERT INTO parametre (cle, valeur, description) VALUES
  ('tolerance_doublon_jours', '1', 'Écart de dates toléré pour la détection de doublons'),
  ('seuil_alerte_budget_pct', '80', 'Seuil d’alerte budgétaire par défaut (valeur provisoire)'),
  ('inactivite_minutes', '15', 'Durée d’inactivité avant fermeture de session (valeur provisoire)'),
- ('sauvegarde_auto_frequence', 'QUOTIDIENNE', 'Fréquence de la sauvegarde automatique (valeur provisoire)');
+ ('sauvegarde_auto_frequence', 'QUOTIDIENNE', 'Fréquence de la sauvegarde automatique (valeur provisoire)'),
+ ('seuil_petite_depense', '5.00', 'Seuil des petites dépenses en devise de référence (ANA-02, décision D-AN-2)'),
+ ('jours_non_ouvres', '6,7', 'Jours de la semaine non ouvrés pour les récurrences (1=lundi, 7=dimanche), séparés par des virgules');

@@ -126,11 +126,33 @@ class BudgetsRepository:
             condition = " AND d.categorie_id=:categorie"
             params["categorie"] = categorie_id
         r = self.s.execute(text(
-            "SELECT COALESCE(SUM(o.montant_mineur),0) "
+            "SELECT COALESCE(SUM(vdn.net_mineur),0) "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
+            "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
             "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
             "AND o.devise_code=:devise "
             "AND substr(o.date_operation,1,10)>=:debut "
             "AND substr(o.date_operation,1,10)<=:fin" + condition
         ), params).scalar_one()
         return int(r)
+
+    def chevauchant(self, debut: str, fin: str) -> list[dict]:
+        """Budgets actifs dont la période chevauche [debut, fin] (analyses et rapports)."""
+        return [dict(r) for r in self.s.execute(text(
+            "SELECT id, libelle, portee, devise_code, periode_debut, periode_fin, "
+            "seuil_alerte_pct, statut FROM budget "
+            "WHERE statut='ACTIF' AND periode_debut<=:fin AND periode_fin>=:debut "
+            "ORDER BY libelle, id"
+        ), {"debut": debut, "fin": fin}).mappings()]
+
+    def categories_budgedes(self, debut: str, fin: str) -> set[int]:
+        """Catégories ayant une limite dans un budget applicable à la période (EF-AN-009)."""
+        lignes = self.s.execute(text(
+            "SELECT DISTINCT l.categorie_id AS categorie_id "
+            "FROM limite_categorie l "
+            "JOIN budget_version bv ON bv.id=l.budget_version_id "
+            "JOIN budget b ON b.id=bv.budget_id "
+            "WHERE b.statut='ACTIF' AND b.periode_debut<=:fin AND b.periode_fin>=:debut "
+            "AND bv.valide_du<=:fin AND (bv.valide_au IS NULL OR bv.valide_au>=:debut)"
+        ), {"debut": debut, "fin": fin}).mappings()
+        return {int(r["categorie_id"]) for r in lignes}

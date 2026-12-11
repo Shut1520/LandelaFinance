@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+import re
+from decimal import Decimal, InvalidOperation
+
 from app.core.database import Database
 from app.core.errors import non_trouve, validation
 from app.models.referentiel import Parametre
@@ -53,7 +56,24 @@ def _jours_non_ouvres(valeur: str, _s: object) -> str:
     return ",".join(str(j) for j in sorted(jours))
 
 
+_SEUIL_RE = re.compile(r"^[0-9]+(\.[0-9]{1,4})?$", re.ASCII)
+
+
+def _seuil_petite_depense(valeur: str, _s: object) -> str:
+    """Seuil strictement positif en devise de référence, au plus 4 décimales (contrat ANA-02)."""
+    if not _SEUIL_RE.match(valeur):
+        raise validation("Seuil attendu : un montant décimal positif, par exemple \"5.00\".", "valeur")
+    try:
+        nombre = Decimal(valeur)
+    except InvalidOperation:
+        raise validation("Seuil attendu : un montant décimal positif, par exemple \"5.00\".", "valeur") from None
+    if nombre <= 0:
+        raise validation("Le seuil doit être strictement positif.", "valeur")
+    return valeur
+
+
 VALIDATEURS: dict[str, Callable] = {
+    "seuil_petite_depense": _seuil_petite_depense,
     "devise_reference": _devise_active,
     "periode_defaut": _parmi(PERIODES),
     "sauvegarde_auto_frequence": _parmi(FREQUENCES_SAUVEGARDE),

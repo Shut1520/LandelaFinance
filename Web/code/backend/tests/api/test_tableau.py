@@ -155,7 +155,11 @@ def test_totaux_convertis_indisponibles_sans_taux(connecte: TestClient) -> None:
 
     evolution = connecte.get("/api/v1/tableau-de-bord/evolution", params={**params, "pas": "JOUR"}).json()
     assert evolution["total"] is None
-    assert evolution["lignes"] == [
+    # Les lignes portent aussi groupe/libelle/pourcentage (contrat 1.4.0), nulls hors ANA-01.
+    assert [
+        {cle: ligne[cle] for cle in ("periode", "revenus", "depenses", "montant")}
+        for ligne in evolution["lignes"]
+    ] == [
         {
             "periode": "2026-12-01",
             "revenus": {"montant": "20.00", "devise": "USD"},

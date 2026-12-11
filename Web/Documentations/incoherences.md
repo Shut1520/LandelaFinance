@@ -44,8 +44,8 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-16 | API / Comptes | CPT-09 : format des lignes du relevé non défini | Moyenne | Résolu dans le code |
 | INC-17 | API / Comptes | `DEVISE_NON_TENUE` listé sur CPT-05 mais pas sur CPT-09 | Basse | Ouvert |
 | INC-18 | API / Analyses | Aucun champ dédié pour nommer un groupe NATURE ou COMPTE | Moyenne | Résolu dans le code |
-| INC-19 | API / Analyses | Pourcentage exigé par EF-AN-001 absent du schéma `LigneAnalyse` | Moyenne | Ouvert (contourné dans l’interface) |
-| INC-20 | API / Analyses | EF-AN-003 « plus forte hausse » sur ANA-01, qui ne compare qu’une période | Basse | Décidé |
+| INC-19 | API / Analyses | Pourcentage exigé par EF-AN-001 absent du schéma `LigneAnalyse` | Moyenne | Résolu dans le contrat 1.4.0 (champs `groupe`/`libelle`/`pourcentage`, ANA-01 et rapports) |
+| INC-20 | API / Analyses | EF-AN-003 « plus forte hausse » sur ANA-01, qui ne compare qu’une période | Basse | Résolu dans le contrat 1.4.0 (ANA-03 `plus_forte_hausse`, l’interface ne la calcule plus) |
 | INC-21 | Règles / Indicateurs | §12.11 : totaux de période au taux de chaque opération, alors que les services utilisent le taux courant | Moyenne | Ouvert (contourné pour rester cohérent avec les indicateurs existants) |
 | INC-22 | Base / Analyses | `v_depense_nette` soustrait un remboursement sans convertir s’il est dans une autre devise | Moyenne | Résolu (contrat 1.2.0 + migration 004, `montant_applique`) |
 | INC-23 | API / Saisie avancée | `A_QUALIFIER` dans le contrat contre `INCONNU` en base, et sens absent du schéma `Operation` | Moyenne | Résolu dans le code et le contrat (`OperationAQualifier`) |
@@ -57,6 +57,11 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-29 | Règles / Prévisions | Fréquences quotidienne et personnalisée des règles V1.3 §6 absentes du MCD, du dictionnaire et du schéma | Basse | Différé (trois fréquences retenues) |
 | INC-30 | API / Prévisions | EF-PV-003 : une dépense répartie entre plusieurs prévisions, alors que `depense.prevision_id` est unique | Moyenne | Différé (modèle `prevision_reglement` prêt pour l’évolution) |
 | INC-31 | Règles / Prévisions | « Jours non ouvrés » non définis (jours fériés ?) pour la règle de calendrier EF-PV-009 | Basse | Décidé (samedi/dimanche, paramètre `jours_non_ouvres`) |
+| INC-32 | API / Analyses et rapports | Schéma générique `Analyse` insuffisant pour ANA-02/ANA-03/RAP-01/RAP-02 (habitudes, ventilation, budgets de rapport, taux d’épargne) | Moyenne | Résolu dans le contrat 1.4.0 (schémas dédiés, réponses ANA-02/03 et RAP-01/02 remplacées) |
+| INC-33 | Base / Indicateurs | Tableau de bord (`depenses_nettes`, répartition, évolution) et suivi budgétaire en brut, alors qu’ANA-01 est en net | Moyenne | Corrigé en L3-AN (net partout, test croisé CA-RA-01) |
+| INC-34 | Règles / Analyses | « Petite dépense », « cumul significatif » et « dépense répétitive » non définis par EF-AN-004/005 | Moyenne | Décidé en L3-AN (D-AN-2/D-AN-3, règles écrites dans le contrat 1.4.0) |
+| INC-35 | API / Budgets | La consommation budgétaire ne compte que les dépenses dans la devise du budget | Basse | Différé (limite consignée, comportements BUD-06 et rapports alignés) |
+| INC-36 | Règles / Analyses | « Dépenses prévisionnelles » (EF-AN-009) : montant prévu ou restant à payer, et partition ou sous-ensembles | Moyenne | Décidé en L3-AN (D-AN-4 : restant à payer ; non planifiées incluses dans les réelles, CA-AN-03) |
 
 ## Détail
 
@@ -235,14 +240,16 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** la réponse ne contient aucun champ de pourcentage. Le pourcentage ne peut donc pas être fourni par le serveur sans modifier le contrat.
 - **Décision de réalisation (L2-AN) :** l’interface calcule un simple ratio d’affichage entre deux montants déjà fournis par le serveur (`depenses`/`montant` de la ligne et `total`), dans la même devise de référence. Aucun montant financier, aucune conversion et aucun arrondi monétaire ne sont faits côté interface ; le ratio vaut `null` si le total est `null`.
 - **Proposition :** ajouter `pourcentage` (texte décimal) à `LigneAnalyse`, ou acter explicitement que cet indicateur est dérivé par l’interface.
-- **Statut :** Ouvert (contourné dans l’interface)
+- **Résolution (L3-AN, contrat 1.4.0) :** `pourcentage` (avec `groupe` et `libelle`) est servi par ANA-01 et les rapports ; l’interface l’affiche tel quel et ne garde le ratio local qu’en repli d’anciennes réponses.
+- **Statut :** Résolu dans le contrat 1.4.0
 
 ### INC-20 — ANA-01 : « plus forte hausse » suppose une comparaison de périodes
 
 - **Sources :** exigences V2.4, EF-AN-003 (« classer les catégories selon les montants dépensés et identifier la plus forte hausse ») ; `openapi.yaml`, ANA-01 (une seule période) et ANA-03 (comparaison de deux périodes, lot 3).
 - **Constat :** ANA-01 ne reçoit qu’une période : elle peut classer les catégories par montant, mais pas calculer une hausse par rapport à une période de référence.
 - **Décision de réalisation (L2-AN) :** ANA-01 fournit le classement par montant décroissant (EF-AN-001, EF-AN-002, RB-AN-003). La « plus forte hausse » est portée par ANA-03 au lot 3, avec deux périodes.
-- **Statut :** Décidé
+- **Résolution (L3-AN, contrat 1.4.0) :** ANA-03 expose `plus_forte_hausse`, `classement` et `variation_pct` par ligne ; les rapports réutilisent le même calcul.
+- **Statut :** Résolu dans le contrat 1.4.0
 
 ### INC-21 — §12.11 : conversion des totaux de période au taux de chaque opération
 
@@ -330,6 +337,41 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Décision de réalisation (L3-PV) :** les jours non ouvrés sont les samedis et dimanches par défaut, réglables par le paramètre `jours_non_ouvres` (1 = lundi … 7 = dimanche, séparés par des virgules, validé comme les autres paramètres) ; il n’y a pas de jours fériés en V1. La date théorique et la date ajustée sont conservées sur chaque occurrence.
 - **Statut :** Décidé et implémenté
 
+### INC-19 — Pourcentage dans `LigneAnalyse` (contrat 1.4.0)
+
+- **Constat :** EF-AN-001 exige montant **et pourcentage** par catégorie ; le schéma ne portait que le montant et l’interface recalculait la part.
+- **Décision (L3-AN, D-AN-1) :** `LigneAnalyse` gagne `groupe`, `libelle` et `pourcentage` (texte décimal à deux décimales, `null` si total indisponible ou nul) ; ANA-01 et les rapports les remplissent, l’interface les affiche sans recalculer (repli local uniquement pour d’anciennes réponses).
+
+### INC-20 — Plus forte hausse portée par ANA-03 (contrat 1.4.0)
+
+- **Constat :** « plus forte hausse » (EF-AN-003) suppose deux périodes, alors qu’ANA-01 n’en décrit qu’une.
+- **Décision (L3-AN, D-AN-1/D-AN-4) :** ANA-03 calcule `plus_forte_hausse` (plus grande variation positive) et le classement par montant de la période comparée ; l’interface affiche ces champs sans les redériver.
+
+### INC-32 — Schémas dédiés pour ANA-02/03 et RAP-01/02 (contrat 1.4.0)
+
+- **Constat :** ANA-02, ANA-03, RAP-01 et RAP-02 renvoyaient le schéma générique `Analyse`, qui ne peut exprimer ni habitudes, ni ventilation, ni budgets de rapport, ni taux d’épargne (EF-AN-004/005/009/010, EF-RA-001/002).
+- **Décision (L3-AN) :** nouveaux schémas `AnalyseHabitudes`, `ComparaisonPeriodes`, `RapportMensuel`, `SyntheseAnnuelle` (+ `Constat`, `VentilationDepenses`, `DepassementBudget`, `BudgetRapport`, `ComparaisonTotaux`) ; les réponses des quatre opérations sont remplacées en version mineure du contrat, sans rupture pour ANA-01/TDB.
+
+### INC-33 — Net partout : tableau de bord et budgets alignés sur les analyses
+
+- **Constat :** `TableauRepository.depenses()`/`repartition()`/`evolution()` et `BudgetsRepository.depenses_periode()` sommaient le brut `operation.montant_mineur`, alors que le champ s’appelle `depenses_nettes` et qu’ANA-01 utilise `v_depense_nette` ; CA-RA-01 (bilan identique au tableau de bord) était donc faux dès qu’un remboursement existait.
+- **Décision (L3-AN, D-AN-5) :** les quatre requêtes somment `v_depense_nette.net_mineur` ; un test croisé vérifie TDB = ANA-01 = suivi budgétaire = bilan mensuel après remboursement partiel.
+
+### INC-34 — Règles des petites dépenses et des répétitives (D-AN-2, D-AN-3)
+
+- **Constat :** EF-AN-004/005 et CA-AN-01 nomment « petite dépense », « cumul significatif » et « dépense répétitive » sans seuil ni règle (« lorsque les données sont suffisantes », RB-AN-004).
+- **Décision (L3-AN) :** seuil `seuil_petite_depense` en devise de référence (défaut 5,00, paramètre modifiable) ; cumul significatif = au moins 3 dépenses et au moins 5 % des dépenses nettes de la période ; répétitive = groupe (catégorie, description normalisée) d’au moins 3 occurrences dont tous les montants sont à moins de 20 % de la médiane. Les dépenses sans description ne sont jamais regroupées (limite assumée : la détection dépend de la description saisie). Les règles sont écrites dans les descriptions du contrat 1.4.0 et rappelées dans chaque réponse (`regle_significativite`).
+
+### INC-35 — Consommation budgétaire limitée à la devise du budget (différé)
+
+- **Constat :** `depenses_periode` ne compte que les dépenses dans la devise du budget ; un budget USD ignore les dépenses CDF même convertibles.
+- **Décision (L3-AN) :** comportement conservé et partagé entre l’écran Budgets et les rapports (le calcul de suivi est factorisé dans `ServiceBudgets._suivi_periode`) ; convertir les dépenses dans la devise du budget changerait BUD-06 et doit être tranché globalement.
+
+### INC-36 — Sémantique des dépenses prévisionnelles (D-AN-4)
+
+- **Constat :** EF-AN-009 distingue réelles / non planifiées / prévisionnelles sans dire si les prévisionnelles sont le montant prévu ou le restant, ni si les trois forment une partition ; CA-AN-03 précise seulement qu’une non planifiée est une dépense réelle sans prévision ni limite de budget.
+- **Décision (L3-AN) :** `depenses_reelles` = net total ; `depenses_planifiees` = réelles liées à une prévision ou en catégorie budgétée ; `depenses_non_planifiees` = réelles ni liées ni budgétées (sous-ensemble des réelles, `null` sans budget ni prévision) ; `depenses_previsionnelles` = restant à payer des prévisions non réalisées/annulées à date effective dans la période. L’interface libelle « Dont planifiées / Dont non planifiées » pour ne pas suggérer une partition.
+
 ## Historique du registre
 
 | Date | Modification |
@@ -343,3 +385,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 10/12/2026 | Alignement du contrat API 1.2.0 (décisions D1–D7) : OPE-02 `paiement_initial`, OPE-05 multi-devises, OPE-07 `taux`/`excedent`, OPE-09 `OperationAQualifier`, OPE-10 six natures, OPE-11 critères + `description_similaire`, OPE-12 `champs_a_reporter` ; INC-22 à INC-25 résolus, ajout de INC-26 |
 | 11/12/2026 | Implémentation L3-TR complète (OPE-05, OPE-07, OPE-10, report OPE-12) : migration 004, suites backend et frontend vertes |
 | 11/12/2026 | Alignement du contrat API 1.3.0 + L3-PV (PRV-01 à PRV-11) : occurrences matérialisées bornées, `prevision_reglement`, migration 005, planificateur S-06 ; ajout de INC-27 à INC-31 |
+| 11/12/2026 | Contrat 1.4.0 + L3-AN (ANA-02/03, RAP-01/02) : schémas dédiés, pourcentage ANA-01, règles D-AN-2 à D-AN-5, migration 006 ; INC-19/INC-20 résolus, INC-33 corrigé, ajout de INC-32 à INC-36 (INC-21 toujours ouvert, différé) |

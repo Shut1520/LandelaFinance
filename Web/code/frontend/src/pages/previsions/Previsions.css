@@ -1,0 +1,38 @@
+.previsions__filtres { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 16px 0; }
+.previsions__occurrences { margin: 24px 0; padding: 16px 20px; background: var(--feuille); border: 1px solid var(--trait-pale); }
+.previsions__occurrences-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
+.previsions__occurrences-liste { padding-left: 20px; }
+.previsions__liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.previsions__carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
+.previsions__carte header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.previsions__carte h2 { margin: 0 0 8px; }
+.previsions__statut { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.previsions__statut--prevue { background: var(--surligneur); }
+.previsions__statut--realisee { background: #e8f4eb; }
+.previsions__statut--annulee { background: #eceae6; }
+.previsions__statut--reportee { background: #e3ecf7; }
+.previsions__statut--en_retard { background: #f9e8e3; }
+.previsions__estimation { display: inline-block; margin-left: 8px; font-size: 13px; font-style: italic; }
+.previsions__echeance { margin: 0; text-align: right; }
+.previsions__frais { padding-left: 20px; }
+.previsions__actions { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; margin-top: 16px; }
+.previsions__sous-formulaire { flex: 1 1 240px; border: 1px solid var(--trait-pale); padding: 10px; }
+.previsions__sous-formulaire summary { cursor: pointer; font-weight: 600; }
+.previsions__sous-formulaire form { display: grid; gap: 10px; margin-top: 12px; }
+.previsions__formulaire { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; max-width: 900px; margin: 24px 0; padding: 20px; background: var(--feuille); border: 1px solid var(--trait-pale); }
+.previsions__formulaire > [role="alert"] { grid-column: 1 / -1; }
+.previsions__recurrence { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; border: 1px solid var(--trait-pale); padding: 12px; }
+.previsions__frais-champs { border: 1px solid var(--trait-pale); padding: 10px; display: grid; gap: 10px; }
+.previsions__frais-ligne { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+
+@media (max-width: 800px) {
+  .previsions__liste { grid-template-columns: 1fr; }
+  .previsions__formulaire { grid-template-columns: 1fr 1fr; }
+  .previsions__recurrence { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  .previsions__formulaire, .previsions__recurrence { grid-template-columns: 1fr; }
+  .previsions__carte header { flex-direction: column; }
+  .previsions__echeance { text-align: left; }
+}

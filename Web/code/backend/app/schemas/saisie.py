@@ -90,3 +90,6 @@ class OperationDetailSortie(BaseModel):
     restant_a_payer: Montant | None = None
     depense_nette: Montant | None = None
     remboursements: list[dict] = []
+    # Prévisions liées mises à jour (L3-PV : PRV-09, OPE-02/OPE-05/OPE-10 avec
+    # prevision_id) ; vide quand aucune prévision n'est concernée.
+    previsions: list[dict] = []

@@ -471,12 +471,16 @@ erDiagram
 
 Une prévision ne produit aucun mouvement : seule la dépense réelle qui la réalise modifie les soldes.
 
+La première occurrence d’une récurrence est écrite à la création ; les suivantes sont matérialisées à la demande, dans une fenêtre bornée (PRV-10, 366 jours et 500 occurrences au plus — INC-27). Chaque règlement d’une dépense liée est enregistré dans `PREVISION_REGLEMENT`, avec le montant appliqué dans la devise de la prévision ; le restant et le dépassement s’en déduisent (INC-28).
+
 ```mermaid
 erDiagram
   RECURRENCE ||--o{ PREVISION : "sert de modèle à"
   CATEGORIE ||--o{ PREVISION : "classe"
   PREVISION ||--o{ FRAIS_PREVU : "comprend"
   PREVISION |o--o{ DEPENSE : "est réalisée par"
+  PREVISION ||--o{ PREVISION_REGLEMENT : "est réglée par"
+  PAIEMENT ||--|| PREVISION_REGLEMENT : "donne lieu à"
   FRAIS_PREVU }o--o| DEPENSE : "est réglé par"
   RECURRENCE {
     int id PK
@@ -495,7 +499,10 @@ erDiagram
     boolean montant_estime
     string devise_code FK
     int categorie_id FK
+    int compte_suggere_id FK "optionnel"
     date date_echeance
+    date date_theorique "optionnel"
+    date date_ajustee "optionnel"
     string etat "PREVUE, REALISEE, ANNULEE, REPORTEE, EN_RETARD"
     date date_report
     int recurrence_id FK "optionnel"
@@ -506,7 +513,16 @@ erDiagram
     string libelle
     decimal montant_prevu
     decimal montant_reel
+    string devise_code FK
     int depense_id FK "optionnel"
+  }
+  PREVISION_REGLEMENT {
+    int id PK
+    int prevision_id FK
+    int paiement_id FK "unique"
+    int depense_id FK
+    decimal montant_applique "devise de la prévision"
+    int conversion_id FK "optionnel"
   }
   DEPENSE {
     int operation_id PK, FK

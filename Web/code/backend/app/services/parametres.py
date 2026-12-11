@@ -43,10 +43,21 @@ def _devise_active(valeur: str, s) -> str:  # noqa: ANN001
     return valeur
 
 
+def _jours_non_ouvres(valeur: str, _s: object) -> str:
+    try:
+        jours = {int(mot.strip()) for mot in valeur.split(",") if mot.strip()}
+    except ValueError:
+        jours = set()
+    if not jours or not jours <= set(range(1, 8)):
+        raise validation("Jours non ouvrés attendus : entiers de 1 (lundi) à 7 (dimanche), séparés par des virgules.", "valeur")
+    return ",".join(str(j) for j in sorted(jours))
+
+
 VALIDATEURS: dict[str, Callable] = {
     "devise_reference": _devise_active,
     "periode_defaut": _parmi(PERIODES),
     "sauvegarde_auto_frequence": _parmi(FREQUENCES_SAUVEGARDE),
+    "jours_non_ouvres": _jours_non_ouvres,
     **{cle: _entier_borne(cle) for cle in BORNES_ENTIERES},
 }
 

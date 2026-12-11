@@ -31,6 +31,7 @@ from app.schemas.saisie_avancee import (
 )
 from app.services.historique_operations import ServiceHistoriqueOperations
 from app.services.saisie import ServiceSaisie, descriptions_similaires, detail_paiements
+from app.services.reglements import appliquer_reglement, verifier_ligable
 from app.services.taux import convertir_montant
 from app.utils.temps import iso_utc
 
@@ -131,6 +132,14 @@ class ServiceSaisieAvancee:
                 "AUTRE", "paiement", paiement_id,
                 nouvelle={"paiement_id": paiement_id, "depense_id": depense_id,
                           "montant_impute_mineur": impute, "devise_depense": ligne["devise_code"]})
+            prevision_id = s.execute(text(
+                "SELECT prevision_id FROM depense WHERE operation_id = :id"
+            ), {"id": depense_id}).scalar_one()
+            if prevision_id is not None:
+                appliquer_reglement(
+                    s, prevision_id=int(prevision_id), paiement_id=paiement_id,
+                    depense_id=depense_id, montant_impute=impute,
+                    devise_imputee=ligne["devise_code"], taux_texte=entree.taux)
             lignes, _, _ = detail_paiements(s, depense_id, ligne["devise_code"])
             return PaiementSortie(**next(l for l in lignes if l["id"] == paiement_id))
 
@@ -352,18 +361,22 @@ class ServiceSaisieAvancee:
                 if entree.nature not in ("NECESSAIRE", "UTILE", "EVITABLE", "IMPULSIVE"):
                     raise validation("Nature de dépense invalide.", "nature")
                 saisie._categorie(s, entree.categorie_id, "DEPENSE")
-                if entree.prevision_id is not None and s.execute(text(
-                        "SELECT 1 FROM prevision WHERE id = :id"), {"id": entree.prevision_id}).first() is None:
-                    raise non_trouve("Prévision", entree.prevision_id)
+                if entree.prevision_id is not None:
+                    verifier_ligable(s, entree.prevision_id)
                 s.execute(text(
                     "INSERT INTO depense (operation_id, categorie_id, nature, prevision_id) "
                     "VALUES (:op, :cat, :nature, :prevision)"
                 ), {"op": operation_id, "cat": entree.categorie_id,
                     "nature": entree.nature, "prevision": entree.prevision_id})
                 solde_actuel = SaisieRepository(s).solde(compte_op, devise_op)
-                saisie._creer_paiement(
+                paiement_id, impute = saisie._creer_paiement(
                     s, operation_id, compte_op, devise_op, montant_op, devise_op, montant_op,
                     None, date_op, None, solde_actuel + montant_op, montant_op, mouvements=False)
+                if entree.prevision_id is not None:
+                    appliquer_reglement(
+                        s, prevision_id=entree.prevision_id, paiement_id=paiement_id,
+                        depense_id=operation_id, montant_impute=impute,
+                        devise_imputee=devise_op, taux_texte=entree.taux)
 
             elif type_cible == "TRANSFERT":
                 contrepartie = saisie._compte(s, entree.compte_contrepartie_id)

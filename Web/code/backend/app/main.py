@@ -17,6 +17,7 @@ from app.core.gestion_erreurs import installer_gestion_erreurs
 from app.core.idempotence import MagasinIdempotence
 from app.core.logging import configurer_journaux
 from app.core.securite import installer_securite
+from app.services.planificateur import Planificateur
 from app.utils.temps import maintenant_utc
 
 VERSION_API = "1.1.0"
@@ -32,6 +33,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         db = Database(config.db_path)
         db.initialiser()
         app.state.db = db
+        # S-06 : les échéances dépassées passent en retard dès le démarrage (PRV-11).
+        Planificateur(db, app.state.horloge).executer_sans_echo()
         try:
             yield
         finally:

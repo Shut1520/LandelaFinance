@@ -83,6 +83,37 @@ export const NATURES_DEPENSE = {
   IMPULSIVE: 'Impulsive',
 }
 
+// Prévisions et récurrences (PRV-01 à PRV-11).
+export const ETATS_PREVISION = {
+  PREVUE: 'Prévue',
+  REALISEE: 'Réalisée',
+  ANNULEE: 'Annulée',
+  REPORTEE: 'Reportée',
+  EN_RETARD: 'En retard',
+}
+
+export const FREQUENCES_RECURRENCE = {
+  HEBDOMADAIRE: 'Hebdomadaire',
+  MENSUELLE: 'Mensuelle',
+  ANNUELLE: 'Annuelle',
+}
+
+export const REGLES_JOUR_ABSENT = {
+  DERNIER_JOUR: 'Dernier jour du mois',
+  OMISSION: 'Omettre le mois',
+}
+
+export const REGLES_JOUR_NON_OUVRE = {
+  AUCUNE: 'Aucun ajustement',
+  AVANT: 'Jour ouvré précédent',
+  APRES: 'Jour ouvré suivant',
+}
+
+export const PORTES_PREVISION = {
+  CETTE_OCCURRENCE: 'Cette occurrence',
+  LES_SUIVANTES: 'Cette occurrence et les suivantes',
+}
+
 export const TYPES_SOURCE_FINANCEMENT = {
   REVENU: 'Revenu',
   EPARGNE: 'Épargne',

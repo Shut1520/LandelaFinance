@@ -14,6 +14,7 @@ def test_lister(connecte: TestClient) -> None:
     assert valeurs == {
         "devise_reference": "USD", "periode_defaut": "MOIS_COURANT", "tolerance_doublon_jours": "1",
         "seuil_alerte_budget_pct": "80", "inactivite_minutes": "15", "sauvegarde_auto_frequence": "QUOTIDIENNE",
+        "jours_non_ouvres": "6,7",
     }
     assert all(p["modifie_le"].endswith("Z") for p in r.json())
 

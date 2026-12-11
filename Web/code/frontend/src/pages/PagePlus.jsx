@@ -16,6 +16,7 @@ export default function PagePlus() {
         <li><Link to="/epargne">Épargne</Link></li>
         <li><Link to="/dettes">Dettes et créances</Link></li>
         <li><Link to="/budgets">Budgets</Link></li>
+        <li><Link to="/previsions">Prévisions</Link></li>
         <li><Link to="/alertes">Alertes</Link></li>
         <li><Link to="/analyses">Analyses</Link></li>
         <li><Link to="/parametres">Paramètres</Link></li>

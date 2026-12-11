@@ -12,6 +12,7 @@ from app.models.taux import TauxChange
 from app.repositories.epargne import EpargneRepository
 from app.repositories.parametres import DeviseRepository, ParametreRepository
 from app.repositories.tableau import TableauRepository
+from app.services.planificateur import Planificateur
 from app.services.taux import convertir_montant, vers_sortie
 from app.schemas.communs import Montant
 from app.schemas.tableau import Analyse, PatrimoineSortie, PeriodeSortie, TableauDeBord
@@ -53,6 +54,8 @@ class ServiceTableau:
         return Montant(montant=ecrire_montant(total, devises[reference].decimales), devise=reference), taux
 
     def synthese(self, periode: str | None, debut: date | None, fin: date | None) -> TableauDeBord:
+        # PRV-11 / S-06 : les états des prévisions sont à jour à chaque ouverture.
+        Planificateur(self.db, self.horloge).executer_sans_echo()
         with self.db.lecture() as s:
             choisie, debut_iso, fin_iso, _, _ = self._periode(s, periode, debut, fin)
             depot = TableauRepository(s)

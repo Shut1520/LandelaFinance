@@ -18,6 +18,7 @@ from app.repositories.saisie import SaisieRepository
 from app.repositories.sources import SourceFinancementRepository
 from app.repositories.epargne import EpargneRepository
 from app.services.taux import convertir_montant
+from app.services.reglements import appliquer_reglement, verifier_ligable
 from app.schemas.saisie import (
     DepenseEntree, OperationDetailSortie, OperationSortie, RevenuEntree,
     SimulationEntree, TransfertEntree,
@@ -487,63 +488,77 @@ class ServiceSaisie:
 
     def depense(self, entree: DepenseEntree) -> OperationDetailSortie:
         with self.db.ecriture() as s:
-            self._compte(s, entree.compte_id)
-            devise_op = DeviseRepository(s).toutes().get(entree.devise)
-            if devise_op is None or not devise_op.active:
-                raise validation("Devise inconnue ou inactive.", "devise")
-            montant_op = lire_montant(entree.montant, devise_op.decimales)
-            self._categorie(s, entree.categorie_id, "DEPENSE")
+            return self._sortie(s, self.depense_dans_session(s, entree))
 
-            # Paiement initial : réglé à la création (partiel ou total), dans sa
-            # devise ; le solde n'est débité que de ce montant réellement payé.
-            initial = entree.paiement_initial
-            devise_paiement = (initial.devise if initial and initial.devise else entree.devise)
-            infos_paiement = self._devise_tenue(s, entree.compte_id, devise_paiement)
-            montant_paye = (lire_montant(initial.montant, infos_paiement["decimales"])
-                            if initial else montant_op)
-            taux_texte = (initial.taux if initial and initial.taux else entree.taux)
+    def depense_dans_session(self, s: Session, entree: DepenseEntree) -> int:
+        """Crée la dépense (et son paiement initial) dans la transaction ouverte ;
+        retourne l'identifiant de l'opération. Préfixe « dans_session » comme
+        `transfert_dans_session` : permet à PRV-09 de rattacher la réalisation
+        d'une prévision à la même transaction."""
+        self._compte(s, entree.compte_id)
+        devise_op = DeviseRepository(s).toutes().get(entree.devise)
+        if devise_op is None or not devise_op.active:
+            raise validation("Devise inconnue ou inactive.", "devise")
+        montant_op = lire_montant(entree.montant, devise_op.decimales)
+        self._categorie(s, entree.categorie_id, "DEPENSE")
+        if entree.prevision_id is not None:
+            verifier_ligable(s, entree.prevision_id)
 
-            date = entree.date_operation or iso_utc(self.horloge())
-            date_paiement = (initial.date_paiement if initial and initial.date_paiement else date)
-            if not entree.confirmer_doublon:
-                similaire = self._doublon_potentiel(s, "DEPENSE", entree.compte_id, entree.devise,
-                                                    montant_op, date, entree.description,
-                                                    entree.prevision_id)
-                if similaire is not None:
-                    raise ErreurMetier("DOUBLON_POTENTIEL",
-                                       "Une opération similaire existe déjà sur ce compte.", similaire)
+        # Paiement initial : réglé à la création (partiel ou total), dans sa
+        # devise ; le solde n'est débité que de ce montant réellement payé.
+        initial = entree.paiement_initial
+        devise_paiement = (initial.devise if initial and initial.devise else entree.devise)
+        infos_paiement = self._devise_tenue(s, entree.compte_id, devise_paiement)
+        montant_paye = (lire_montant(initial.montant, infos_paiement["decimales"])
+                        if initial else montant_op)
+        taux_texte = (initial.taux if initial and initial.taux else entree.taux)
 
-            solde = SaisieRepository(s).solde(entree.compte_id, devise_paiement)
-            if solde < montant_paye:
-                s.execute(text(
-                    "INSERT INTO action_refusee (type_operation, compte_id, montant_mineur, devise_code, motif_refus) "
-                    "VALUES ('DEPENSE', :compte, :montant, :devise, 'FONDS_INSUFFISANTS')"
-                ), {"compte": entree.compte_id, "montant": montant_paye, "devise": devise_paiement})
-                s.commit()
-                raise ErreurMetier("FONDS_INSUFFISANTS", "Fonds insuffisants pour cette dépense.",
-                                   {"compte_id": entree.compte_id, "devise": devise_paiement,
-                                    "disponible": ecrire_montant(solde, infos_paiement["decimales"]),
-                                    "demande": ecrire_montant(montant_paye, infos_paiement["decimales"])})
+        date = entree.date_operation or iso_utc(self.horloge())
+        date_paiement = (initial.date_paiement if initial and initial.date_paiement else date)
+        if not entree.confirmer_doublon:
+            similaire = self._doublon_potentiel(s, "DEPENSE", entree.compte_id, entree.devise,
+                                                montant_op, date, entree.description,
+                                                entree.prevision_id)
+            if similaire is not None:
+                raise ErreurMetier("DOUBLON_POTENTIEL",
+                                   "Une opération similaire existe déjà sur ce compte.", similaire)
 
-            result = s.execute(text(
-                "INSERT INTO operation (type_operation, date_operation, description, note, montant_mineur, devise_code) "
-                "VALUES ('DEPENSE', :date, :description, :note, :montant, :devise)"
-            ), {"date": date, "description": entree.description, "note": entree.note,
-                "montant": montant_op, "devise": entree.devise})
-            operation_id = int(result.lastrowid)
+        solde = SaisieRepository(s).solde(entree.compte_id, devise_paiement)
+        if solde < montant_paye:
             s.execute(text(
-                "INSERT INTO depense (operation_id, categorie_id, nature, prevision_id) "
-                "VALUES (:operation, :categorie, :nature, :prevision)"
-            ), {"operation": operation_id, "categorie": entree.categorie_id,
-                "nature": entree.nature, "prevision": entree.prevision_id})
+                "INSERT INTO action_refusee (type_operation, compte_id, montant_mineur, devise_code, motif_refus) "
+                "VALUES ('DEPENSE', :compte, :montant, :devise, 'FONDS_INSUFFISANTS')"
+            ), {"compte": entree.compte_id, "montant": montant_paye, "devise": devise_paiement})
+            s.commit()
+            raise ErreurMetier("FONDS_INSUFFISANTS", "Fonds insuffisants pour cette dépense.",
+                               {"compte_id": entree.compte_id, "devise": devise_paiement,
+                                "disponible": ecrire_montant(solde, infos_paiement["decimales"]),
+                                "demande": ecrire_montant(montant_paye, infos_paiement["decimales"])})
 
-            self._creer_paiement(
-                s, operation_id, entree.compte_id, entree.devise, montant_op,
-                devise_paiement, montant_paye, taux_texte, date_paiement,
-                entree.sources, solde, montant_op, mouvements=True)
-            HistoriqueRepository(s).journaliser("AUTRE", "depense", operation_id,
-                                                nouvelle={"operation_id": operation_id, "montant_mineur": montant_op})
-            return self._sortie(s, operation_id)
+        result = s.execute(text(
+            "INSERT INTO operation (type_operation, date_operation, description, note, montant_mineur, devise_code) "
+            "VALUES ('DEPENSE', :date, :description, :note, :montant, :devise)"
+        ), {"date": date, "description": entree.description, "note": entree.note,
+            "montant": montant_op, "devise": entree.devise})
+        operation_id = int(result.lastrowid)
+        s.execute(text(
+            "INSERT INTO depense (operation_id, categorie_id, nature, prevision_id) "
+            "VALUES (:operation, :categorie, :nature, :prevision)"
+        ), {"operation": operation_id, "categorie": entree.categorie_id,
+            "nature": entree.nature, "prevision": entree.prevision_id})
+
+        paiement_id, impute = self._creer_paiement(
+            s, operation_id, entree.compte_id, entree.devise, montant_op,
+            devise_paiement, montant_paye, taux_texte, date_paiement,
+            entree.sources, solde, montant_op, mouvements=True)
+        if entree.prevision_id is not None:
+            appliquer_reglement(
+                s, prevision_id=entree.prevision_id, paiement_id=paiement_id,
+                depense_id=operation_id, montant_impute=impute,
+                devise_imputee=entree.devise, taux_texte=taux_texte)
+        HistoriqueRepository(s).journaliser("AUTRE", "depense", operation_id,
+                                            nouvelle={"operation_id": operation_id, "montant_mineur": montant_op})
+        return operation_id
 
     def transfert(self, entree: TransfertEntree) -> OperationDetailSortie:
         with self.db.ecriture() as s:

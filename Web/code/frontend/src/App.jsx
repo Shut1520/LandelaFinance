@@ -23,6 +23,8 @@ import PageAlertes from './pages/alertes/PageAlertes.jsx'
 import PageAnalyses from './pages/analyses/PageAnalyses.jsx'
 import PageAQualifier from './pages/aqualifier/PageAQualifier.jsx'
 import PageDoublons from './pages/doublons/PageDoublons.jsx'
+import PagePrevisions from './pages/previsions/PagePrevisions.jsx'
+import PagePrevision from './pages/previsions/PagePrevision.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -44,6 +46,9 @@ export function Routage() {
         <Route path="epargne" element={<PageEpargne />} />
         <Route path="dettes" element={<PageDettes />} />
         <Route path="budgets" element={<PageBudgets />} />
+        <Route path="previsions" element={<PagePrevisions />} />
+        <Route path="previsions/nouvelle" element={<PagePrevision />} />
+        <Route path="previsions/:id/modifier" element={<PagePrevision />} />
         <Route path="alertes" element={<PageAlertes />} />
         <Route path="analyses" element={<PageAnalyses />} />
         <Route path="parametres" element={<PageParametres />} />

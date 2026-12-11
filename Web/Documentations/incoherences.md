@@ -52,6 +52,11 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-24 | API / Saisie avancée | OPE-11 ne définit ni critères de détection ni tolérance | Moyenne | Résolu dans le contrat 1.2.0 (critères §12.3 + `description_similaire`) |
 | INC-25 | API / Saisie avancée | OPE-12 n’accepte pas le report de champs complémentaires exigé par EF-TR-038 | Moyenne | Résolu dans le contrat 1.2.0 (`champs_a_reporter` implémenté) |
 | INC-26 | API / Saisie avancée | Modèle de règlement d’une dépense non défini (paiement initial, devise de contrôle, mouvements) | Moyenne | Résolu dans le contrat 1.2.0 + code (D1, D2) |
+| INC-27 | API / Prévisions | PRV-10 calcule des occurrences sans `id`, mais PRV-09 exige une prévision identifiée ; D-15 interdit de stocker les occurrences futures | Moyenne | Résolu dans le contrat 1.3.0 (matérialisation bornée par PRV-10, migration 005) |
+| INC-28 | API / Prévisions | Paiements partiels et devises d’une prévision non modélisés (montant restant, conversion, dépassement) | Moyenne | Résolu dans le contrat 1.3.0 + code (`prevision_reglement`, migration 005) |
+| INC-29 | Règles / Prévisions | Fréquences quotidienne et personnalisée des règles V1.3 §6 absentes du MCD, du dictionnaire et du schéma | Basse | Différé (trois fréquences retenues) |
+| INC-30 | API / Prévisions | EF-PV-003 : une dépense répartie entre plusieurs prévisions, alors que `depense.prevision_id` est unique | Moyenne | Différé (modèle `prevision_reglement` prêt pour l’évolution) |
+| INC-31 | Règles / Prévisions | « Jours non ouvrés » non définis (jours fériés ?) pour la règle de calendrier EF-PV-009 | Basse | Décidé (samedi/dimanche, paramètre `jours_non_ouvres`) |
 
 ## Détail
 
@@ -290,6 +295,41 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Décisions D1/D2 (contrat 1.2.0, 10/12/2026) :** OPE-02 accepte un `paiement_initial` (montant, devise, taux, date) qui finance le premier règlement — absent, la dépense est réglée en totalité ; le solde n’est débité que du montant réellement payé, par un mouvement de compte par allocation (en devise du paiement, `allocation_id`), la part imputée étant convertie en devise de la dépense et contrôlée contre son montant (nouveau code 422 `EXCEDENT_PAIEMENT`). La devise de contrôle est la devise de la dépense (MCD, CA-TR-10), non la devise de référence des indicateurs. Au passage, deux défauts latents du code de saisie ont été corrigés et prouvés par test : `SaisieRepository.compte()` retournait les noms de colonnes (`tuple(RowMapping)`), ce qui rendait `COMPTE_INACTIF` inopérant sur ce chemin, et la devise de base des conversions insérées valait la devise source au lieu de la devise de base de la paire (USD), ce qui faisait échouer le trigger CI-05 en CDF→USD.
 - **Statut :** Résolu dans le contrat et le code
 
+### INC-27 — Occurrences de récurrence : calculées sans identité, mais PRV-09 exige un `id`
+
+- **Sources :** `openapi.yaml` 1.2.0, PRV-10 (liste d’objets non typés) et PRV-09 (réalisation par identifiant de prévision) ; décision D-15/V-06 du MCD (« une prévision n’est écrite que lorsqu’une occurrence est saisie, réalisée, reportée ou annulée ») ; EF-PV-005 (modifier « cette occurrence ou les suivantes »).
+- **Constat :** si les occurrences futures ne sont jamais stockées, l’utilisateur ne peut ni réaliser, ni reporter, ni annuler une occurrence à venir identifiée par PRV-10, et la portée « cette occurrence » est inapplicable.
+- **Décision d’alignement (contrat 1.3.0, 11/12/2026) :** PRV-10 matérialise à la demande les occurrences des récurrences actives dans la fenêtre demandée — bornée à 366 jours et 500 occurrences nouvelles (422 sinon) — avec un index unique `(recurrence_id, date_theorique)` qui rend la génération idempotente ; la première occurrence est écrite dès la création (PRV-02). Les occurrences ne sont donc pas stockées « toutes en avance », mais chacune devient une prévision ordinaire dès qu’elle est générée, saisie, réalisée, reportée ou annulée, ce qui précise D-15 sans la contredire dans son principe.
+- **Statut :** Résolu dans le contrat et le code
+
+### INC-28 — Règlements partiels d’une prévision : restant, conversion et dépassement non modélisés
+
+- **Sources :** EF-PV-003/004 et CA-PV-04 (plusieurs paiements partiels, montant restant, clôture avec solde impayé, dépassement) ; `openapi.yaml` 1.2.0, PRV-09 (`montant_reel` sans `devise`) et schéma `Prevision` (`montant_estime` confondant montant et estimation) ; `schema.sql` (aucune table de règlement de prévision).
+- **Constat :** rien ne permettait de suivre le total réglé d’une prévision, de convertir un paiement dans une autre devise vers la devise prévue, ni de nommer l’indicateur d’estimation (`PREVISION.montant_estime` est un booléen en base, alors que le contrat l’employait pour le montant).
+- **Décision d’alignement (contrat 1.3.0, 11/12/2026) :** le contrat expose `montant` + `estimation` (booléen), `compte_suggere_id`, `date_theorique`/`date_ajustee` et les totaux `montant_paye`/`montant_restant`/`depassement` ; PRV-09 reçoit la `devise` réellement débitée et un `taux` ponctuel facultatif. La migration 005 crée `prevision_reglement` (un paiement, un montant appliqué dans la devise de la prévision, `conversion_id` si conversion) ; chaque réalisation, liaison manuelle (OPE-02), paiement ultérieur (OPE-05) ou qualification (OPE-10) y enregistre un règlement dans la même transaction. La prévision passe à `REALISEE` quand le total réglé atteint le montant prévu ; le dépassement est exposé, jamais absorbé.
+- **Statut :** Résolu dans le contrat et le code
+
+### INC-29 — Fréquences quotidienne et personnalisée absentes du modèle retenu
+
+- **Sources :** règles métier V1.3 consolidée, §6 (« fréquence quotidienne, hebdomadaire, mensuelle, annuelle ou personnalisée ») ; MCD, dictionnaire des données et `schema.sql` (`frequence` limitée à HEBDOMADAIRE, MENSUELLE, ANNUELLE).
+- **Constat :** la fréquence quotidienne et la fréquence personnalisée (intervalle libre) n’ont aucun support dans le schéma ni dans le contrat.
+- **Décision de réalisation (L3-PV) :** les trois fréquences modélisées sont implémentées ; les deux autres sont différées et devront être ajoutées au schéma (champs d’intervalle) avant d’être exposées. Le rapprochement des frais réels se fait par libellé, à défaut de création d’une ligne de frais sans prévision correspondante.
+- **Statut :** Différé (couvert partiellement : 3 fréquences sur 5)
+
+### INC-30 — Une dépense répartie entre plusieurs prévisions n’est pas supportée
+
+- **Sources :** EF-PV-003 (« Une dépense réelle existante peut être associée à une ou plusieurs prévisions ») et UC-050 ; `schema.sql` (`depense.prevision_id` unique) ; `openapi.yaml` 1.2.0 (OPE-02 et PRV-09 ne portent qu’un seul `prevision_id`).
+- **Constat :** une dépense ne peut être rattachée qu’à une seule prévision ; la répartition d’une même dépense entre plusieurs prévisions est impossible.
+- **Décision de réalisation (L3-PV) :** comportement actuel conservé et signalé ; la table `prevision_reglement` (uniquement contrainte par `paiement_id` unique) prépare l’évolution vers une répartition explicite par montants, sans changement de structure majeur.
+- **Statut :** Différé
+
+### INC-31 — Jours non ouvrés : samedi et dimanche par défaut, sans jours fériés
+
+- **Sources :** EF-PV-009 et règles V1.3, §6 (conserver, avancer ou reporter la date tombant un jour non ouvré) ; aucun calendrier de jours fériés dans le projet.
+- **Constat :** la notion de jour non ouvré n’est définie nulle part ; les jours fériés locaux varieraient selon le lieu et l’année.
+- **Décision de réalisation (L3-PV) :** les jours non ouvrés sont les samedis et dimanches par défaut, réglables par le paramètre `jours_non_ouvres` (1 = lundi … 7 = dimanche, séparés par des virgules, validé comme les autres paramètres) ; il n’y a pas de jours fériés en V1. La date théorique et la date ajustée sont conservées sur chaque occurrence.
+- **Statut :** Décidé et implémenté
+
 ## Historique du registre
 
 | Date | Modification |
@@ -302,3 +342,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 10/12/2026 | Module Saisie avancée (L3-TR, sous-ensemble non bloqué) : ajout de INC-23 à INC-25 ; synthèse complétée avec INC-18 à INC-22 |
 | 10/12/2026 | Alignement du contrat API 1.2.0 (décisions D1–D7) : OPE-02 `paiement_initial`, OPE-05 multi-devises, OPE-07 `taux`/`excedent`, OPE-09 `OperationAQualifier`, OPE-10 six natures, OPE-11 critères + `description_similaire`, OPE-12 `champs_a_reporter` ; INC-22 à INC-25 résolus, ajout de INC-26 |
 | 11/12/2026 | Implémentation L3-TR complète (OPE-05, OPE-07, OPE-10, report OPE-12) : migration 004, suites backend et frontend vertes |
+| 11/12/2026 | Alignement du contrat API 1.3.0 + L3-PV (PRV-01 à PRV-11) : occurrences matérialisées bornées, `prevision_reglement`, migration 005, planificateur S-06 ; ajout de INC-27 à INC-31 |

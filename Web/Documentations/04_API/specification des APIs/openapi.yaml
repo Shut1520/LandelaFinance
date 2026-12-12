@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinTrack API
-  version: 1.4.0
+  version: 1.5.0
   description: API locale de FinTrack. Voir le document « Spécification de l’API V1.1 ». Montants en texte décimal, dates
     ISO 8601 UTC, aucune suppression de données financières.
 servers:
@@ -6251,7 +6251,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/ExecutionSauvegardeAutomatique'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -6280,17 +6280,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                sauvegarde_id:
-                  type: integer
-                  minimum: 1
-                confirmation:
-                  type: boolean
-                  description: Doit être vrai.
-              required:
-              - sauvegarde_id
-              - confirmation
+              $ref: '#/components/schemas/RestaurationEntree'
       responses:
         '201':
           description: Succès
@@ -6306,6 +6296,12 @@ paths:
                 $ref: '#/components/schemas/Erreur'
         '403':
           description: 'Codes : REQUETE_REFUSEE'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+        '404':
+          description: 'Codes : NON_TROUVE'
           content:
             application/json:
               schema:
@@ -6376,7 +6372,7 @@ paths:
       tags:
       - sauvegardes
       summary: Exporter les transactions en CSV
-      description: 'Montants en texte décimal ; une colonne par champ du dictionnaire de données utile.
+      description: 'Montants en texte décimal ; colonnes id, date_operation, type_operation, statut, description, compte, categorie, nature, tiers, montant, devise. Séparateur ";" avec BOM UTF-8 et CRLF. Opérations annulées incluses sauf filtre statut ; type_operation=A_QUALIFIER = opérations en attente de qualification.
 
 
         Cas d’utilisation : sa_csv. Exigences : EF-RA-003, EF-SV-006. Lot 4.'
@@ -6427,6 +6423,9 @@ paths:
         required: false
         schema:
           type: string
+          enum:
+          - ACTIVE
+          - ANNULEE
       responses:
         '200':
           description: Flux `text/csv` UTF-8, mêmes filtres que la recherche.
@@ -7652,6 +7651,33 @@ components:
       - version_schema
       - taille_octets
       description: Sauvegarde de la base.
+    ExecutionSauvegardeAutomatique:
+      type: object
+      properties:
+        executee:
+          type: boolean
+          description: Vrai si une sauvegarde automatique a été créée par cet appel.
+        sauvegarde:
+          anyOf:
+          - $ref: '#/components/schemas/Sauvegarde'
+          - type: 'null'
+      required:
+      - executee
+      - sauvegarde
+      description: Résultat d''une exécution de sauvegarde automatique (SAV-04).
+    RestaurationEntree:
+      type: object
+      properties:
+        sauvegarde_id:
+          type: integer
+          minimum: 1
+        confirmation:
+          type: boolean
+          description: Doit être vrai ; sinon CONFIRMATION_REQUISE et rien ne change.
+      required:
+      - sauvegarde_id
+      - confirmation
+      description: Demande de restauration (SAV-05).
     Restauration:
       type: object
       properties:

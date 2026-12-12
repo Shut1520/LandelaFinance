@@ -38,7 +38,12 @@ export function simulerApi(routes) {
     }
     const corps = options.body ? JSON.parse(options.body) : undefined
     const [statut, json] = gestionnaire(corps)
-    return { ok: statut < 400, status: statut, json: async () => json }
+    return {
+      ok: statut < 400,
+      status: statut,
+      json: async () => json,
+      blob: async () => new Blob([JSON.stringify(json ?? {})]),
+    }
   })
   vi.stubGlobal('fetch', espion)
   return espion

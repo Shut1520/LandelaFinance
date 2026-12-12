@@ -39,10 +39,14 @@ export default function MiseEnPage() {
               <li key={e.chemin}><NavLink to={e.chemin} end={e.fin} className={classeLien}>{e.libelle}</NavLink></li>
             ))}
           </ul>
-          <p className="nav__groupe" id="nav-prochainement">Prochainement</p>
-          <ul className="nav__liste nav__liste--inactive" aria-labelledby="nav-prochainement">
-            {PROCHAINEMENT.map((libelle) => <li key={libelle}>{libelle}</li>)}
-          </ul>
+          {PROCHAINEMENT.length > 0 && (
+            <>
+              <p className="nav__groupe" id="nav-prochainement">Prochainement</p>
+              <ul className="nav__liste nav__liste--inactive" aria-labelledby="nav-prochainement">
+                {PROCHAINEMENT.map((libelle) => <li key={libelle}>{libelle}</li>)}
+              </ul>
+            </>
+          )}
         </nav>
         <div className="nav__pied"><BoutonDeconnexion className="nav__deconnexion" /></div>
       </div>

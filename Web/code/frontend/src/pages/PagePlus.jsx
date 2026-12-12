@@ -21,6 +21,7 @@ export default function PagePlus() {
         <li><Link to="/analyses">Analyses</Link></li>
         <li><Link to="/analyses/habitudes">Habitudes et comparaison</Link></li>
         <li><Link to="/rapports/mensuel">Rapports</Link></li>
+        <li><Link to="/sauvegardes">Sauvegardes</Link></li>
         <li><Link to="/parametres">Paramètres</Link></li>
       </ul>
       <BoutonDeconnexion className="bouton bouton--secondaire" />

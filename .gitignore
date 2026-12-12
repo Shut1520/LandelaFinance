@@ -33,6 +33,9 @@ coverage/
 *.db-wal
 *.db-shm
 sauvegardes/
+# Exception : les écrans Sauvegardes du frontend ne sont pas des données.
+!Web/code/frontend/src/pages/sauvegardes/
+!Web/code/frontend/src/pages/sauvegardes/**
 # Dossier de données du backend en développement (AR-18) : base, sauvegardes, journaux
 Web/code/backend/data/
 

@@ -1,0 +1,112 @@
+"""Routes SAV-01 à SAV-06 et EXP-01 (sauvegardes, restaurations, export CSV)."""
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+from app.api import idempotence
+from app.api.deps import get_config, get_db, get_idempotence
+from app.core.config import Config
+from app.core.database import Database
+from app.core.idempotence import MagasinIdempotence
+from app.core.pagination import ENTIER_MAX
+from app.schemas.sauvegardes import (
+    ExecutionSauvegardeAutomatique,
+    ListeRestaurations,
+    ListeSauvegardes,
+    RestaurationEntree,
+    RestaurationSortie,
+    SauvegardeSortie,
+)
+from app.services.sauvegardes import ServiceSauvegardes
+
+router = APIRouter(prefix="/sauvegardes", tags=["sauvegardes"])
+restaurations_router = APIRouter(prefix="/restaurations", tags=["sauvegardes"])
+export_router = APIRouter(prefix="/export", tags=["sauvegardes"])
+
+IdSauvegarde = Annotated[int, Path(ge=1, le=ENTIER_MAX)]
+Periode = Literal["MOIS_COURANT", "MOIS_PRECEDENT", "SEMAINE", "ANNEE", "PERSONNALISEE"]
+Magasin = Annotated[MagasinIdempotence, Depends(get_idempotence)]
+
+
+def service(
+    request: Request,
+    db: Database = Depends(get_db),
+    config: Config = Depends(get_config),
+) -> ServiceSauvegardes:
+    return ServiceSauvegardes(db, request.app.state.horloge, config.sauvegardes_dir)
+
+
+Service = Annotated[ServiceSauvegardes, Depends(service)]
+
+
+@router.get("", response_model=ListeSauvegardes)
+def lister(
+    s: Service,
+    limite: int | None = None,
+    curseur: Annotated[str | None, Query(max_length=512)] = None,
+) -> ListeSauvegardes:
+    return s.lister(limite, curseur)
+
+
+@router.post("", status_code=201, response_model=SauvegardeSortie, response_model_exclude_none=True)
+def creer(
+    s: Service,
+    magasin: Magasin,
+    cle: idempotence.CleIdempotence = None,
+) -> JSONResponse:
+    return idempotence.creer(magasin, "SAV-02", cle, (), lambda: s.creer("MANUELLE"))
+
+
+@router.get("/{sauvegarde_id}/fichier")
+def fichier(s: Service, sauvegarde_id: IdSauvegarde) -> FileResponse:
+    chemin, fiche = s.chemin_verifie(sauvegarde_id)
+    return FileResponse(
+        chemin,
+        media_type="application/octet-stream",
+        filename=fiche.nom_fichier,
+        headers={"X-Empreinte-SHA256": fiche.empreinte},
+    )
+
+
+@router.post("/automatique/execution", response_model=ExecutionSauvegardeAutomatique)
+def automatique(s: Service) -> ExecutionSauvegardeAutomatique:
+    return s.executer_automatique()
+
+
+@restaurations_router.post("", status_code=201, response_model=RestaurationSortie)
+def restaurer(corps: RestaurationEntree, s: Service) -> RestaurationSortie:
+    return s.restaurer(corps.sauvegarde_id, corps.confirmation)
+
+
+@restaurations_router.get("", response_model=ListeRestaurations)
+def journal(
+    s: Service,
+    limite: int | None = None,
+    curseur: Annotated[str | None, Query(max_length=512)] = None,
+) -> ListeRestaurations:
+    return s.restaurations(limite, curseur)
+
+
+@export_router.get("/transactions.csv")
+def exporter_transactions(
+    s: Service,
+    periode: Periode | None = None,
+    debut: date | None = None,
+    fin: date | None = None,
+    compte_id: int | None = None,
+    categorie_id: int | None = None,
+    type_operation: str | None = None,
+    statut: str | None = None,
+) -> Response:
+    contenu = s.exporter_csv(
+        periode, debut, fin, compte_id, categorie_id, type_operation, statut,
+    )
+    return Response(
+        content=contenu,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="transactions.csv"'},
+    )

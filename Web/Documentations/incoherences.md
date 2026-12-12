@@ -62,6 +62,9 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-34 | Règles / Analyses | « Petite dépense », « cumul significatif » et « dépense répétitive » non définis par EF-AN-004/005 | Moyenne | Décidé en L3-AN (D-AN-2/D-AN-3, règles écrites dans le contrat 1.4.0) |
 | INC-35 | API / Budgets | La consommation budgétaire ne compte que les dépenses dans la devise du budget | Basse | Différé (limite consignée, comportements BUD-06 et rapports alignés) |
 | INC-36 | Règles / Analyses | « Dépenses prévisionnelles » (EF-AN-009) : montant prévu ou restant à payer, et partition ou sous-ensembles | Moyenne | Décidé en L3-AN (D-AN-4 : restant à payer ; non planifiées incluses dans les réelles, CA-AN-03) |
+| INC-37 | Base / Sauvegardes | `taille_octets` exigé par le schéma `Sauvegarde` mais absent de la table `sauvegarde` | Basse | Résolu en L4-SA (migration 007, contrat 1.5.0) |
+| INC-38 | API / Sauvegardes | SAV-04 sans schéma de réponse typé, SAV-05 sans 404 pour un identifiant inconnu, `statut` d’EXP-01 sans énumération | Basse | Résolu dans le contrat 1.5.0 |
+| INC-39 | Règles / Sauvegardes | Restauration : session courante et fiches absentes du cliché restauré (la fiche d’une sauvegarde est postérieure au fichier sauvegardé) | Moyenne | Décidé en L4-SA (D-SV-3 : réinscription des fiches cible+sécurité, session possiblement expirée après restauration, reconnexion) |
 
 ## Détail
 
@@ -372,6 +375,21 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** EF-AN-009 distingue réelles / non planifiées / prévisionnelles sans dire si les prévisionnelles sont le montant prévu ou le restant, ni si les trois forment une partition ; CA-AN-03 précise seulement qu’une non planifiée est une dépense réelle sans prévision ni limite de budget.
 - **Décision (L3-AN) :** `depenses_reelles` = net total ; `depenses_planifiees` = réelles liées à une prévision ou en catégorie budgétée ; `depenses_non_planifiees` = réelles ni liées ni budgétées (sous-ensemble des réelles, `null` sans budget ni prévision) ; `depenses_previsionnelles` = restant à payer des prévisions non réalisées/annulées à date effective dans la période. L’interface libelle « Dont planifiées / Dont non planifiées » pour ne pas suggérer une partition.
 
+### INC-37 — `taille_octets` absent de la table `sauvegarde`
+
+- **Constat :** le schéma `Sauvegarde` du contrat exige `taille_octets`, mais la table ne stocke que nom, dates, type, empreinte et version.
+- **Décision (L4-SA, D-SV-1) :** migration 007 ajoutant la colonne (remplie à la création), `schema.sql` inchangé — les migrations portent les évolutions de colonnes, comme en 005.
+
+### INC-38 — SAV-04/SAV-05/EXP-01 incomplets dans le contrat
+
+- **Constat :** SAV-04 renvoyait un objet libre sans propriétés, SAV-05 ne déclarait pas le 404 pour un identifiant inconnu, et le filtre `statut` d’EXP-01 n’était pas énuméré alors que HIS-01 l’est (`ACTIVE`/`ANNULEE`).
+- **Décision (L4-SA, contrat 1.5.0) :** schéma `ExecutionSauvegardeAutomatique` typé, 404 ajouté à SAV-05, entrée nommée `RestaurationEntree`, énumération de `statut` alignée sur HIS-01.
+
+### INC-39 — Restauration : session et fiches du cliché restauré
+
+- **Constat :** le cliché d’une sauvegarde précède l’insertion de sa propre fiche (le fichier est copié, puis la fiche est écrite) : la base restaurée ne contient ni la fiche de la sauvegarde restaurée, ni celle de la sauvegarde de sécurité créée juste avant. La session courante, postérieure au cliché, peut aussi ne plus exister après restauration.
+- **Décision (L4-SA, D-SV-3) :** après remplacement et réouverture, les fiches de la cible et de la sécurité sont réinscrites si absentes (mêmes nom, empreinte, version, taille et dates), puis la fiche de restauration `REUSSIE` ; une fiche `ECHEC` est journalisée avant tout remplacement refusé. L’utilisateur peut devoir se reconnecter après une restauration : l’interface retombe sur l’écran de connexion via le garde de session existant.
+
 ## Historique du registre
 
 | Date | Modification |
@@ -386,3 +404,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 11/12/2026 | Implémentation L3-TR complète (OPE-05, OPE-07, OPE-10, report OPE-12) : migration 004, suites backend et frontend vertes |
 | 11/12/2026 | Alignement du contrat API 1.3.0 + L3-PV (PRV-01 à PRV-11) : occurrences matérialisées bornées, `prevision_reglement`, migration 005, planificateur S-06 ; ajout de INC-27 à INC-31 |
 | 11/12/2026 | Contrat 1.4.0 + L3-AN (ANA-02/03, RAP-01/02) : schémas dédiés, pourcentage ANA-01, règles D-AN-2 à D-AN-5, migration 006 ; INC-19/INC-20 résolus, INC-33 corrigé, ajout de INC-32 à INC-36 (INC-21 toujours ouvert, différé) |
+| 13/12/2026 | Contrat 1.5.0 + L4-SA (SAV-01 à SAV-06, EXP-01) : restauration atomique en 5 temps, sauvegarde automatique par S-06, CSV tableur, migration 007 ; ajout de INC-37 à INC-39 |

@@ -65,6 +65,8 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-37 | Base / Sauvegardes | `taille_octets` exigé par le schéma `Sauvegarde` mais absent de la table `sauvegarde` | Basse | Résolu en L4-SA (migration 007, contrat 1.5.0) |
 | INC-38 | API / Sauvegardes | SAV-04 sans schéma de réponse typé, SAV-05 sans 404 pour un identifiant inconnu, `statut` d’EXP-01 sans énumération | Basse | Résolu dans le contrat 1.5.0 |
 | INC-39 | Règles / Sauvegardes | Restauration : session courante et fiches absentes du cliché restauré (la fiche d’une sauvegarde est postérieure au fichier sauvegardé) | Moyenne | Décidé en L4-SA (D-SV-3 : réinscription des fiches cible+sécurité, session possiblement expirée après restauration, reconnexion) |
+| INC-40 | API / Exports | EXP-02 limité à `mois`/`annee` : aucun filtre pour `rapport=TRANSACTIONS`, alors qu’EXP-01 en expose | Basse | Résolu dans le contrat 1.6.0 (filtres EXP-01 ajoutés à EXP-02, utilisés pour TRANSACTIONS) |
+| INC-41 | Règles / Alertes | ALE-04/ALE-05 non typés et envoi externe impossible dans l’installation locale (aucun connecteur) | Moyenne | Décidé en L5-AL (D-L5-4/5 : schémas typés contrat 1.6.0, configuration persistée, journal NON_ENVOYEE sans connecteur ; migration 008) |
 
 ## Détail
 
@@ -390,6 +392,16 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** le cliché d’une sauvegarde précède l’insertion de sa propre fiche (le fichier est copié, puis la fiche est écrite) : la base restaurée ne contient ni la fiche de la sauvegarde restaurée, ni celle de la sauvegarde de sécurité créée juste avant. La session courante, postérieure au cliché, peut aussi ne plus exister après restauration.
 - **Décision (L4-SA, D-SV-3) :** après remplacement et réouverture, les fiches de la cible et de la sécurité sont réinscrites si absentes (mêmes nom, empreinte, version, taille et dates), puis la fiche de restauration `REUSSIE` ; une fiche `ECHEC` est journalisée avant tout remplacement refusé. L’utilisateur peut devoir se reconnecter après une restauration : l’interface retombe sur l’écran de connexion via le garde de session existant.
 
+### INC-40 — EXP-02 sans filtres pour les transactions
+
+- **Constat :** EXP-02 ne portait que `rapport`, `format`, `mois` et `annee` : exporter les transactions en Excel/PDF revenait à la période par défaut sans aucun des filtres d’EXP-01.
+- **Décision (L5-SA, contrat 1.6.0) :** les filtres d’EXP-01 (`periode`, `debut`, `fin`, `compte_id`, `categorie_id`, `type_operation`, `statut`) sont ajoutés à EXP-02, utilisés seulement pour `rapport=TRANSACTIONS` ; `mois` reste requis pour MENSUEL et `annee` pour ANNUEL.
+
+### INC-41 — Notifications externes : contrat non typé, aucun connecteur local
+
+- **Constat :** ALE-04/ALE-05 répondaient par un objet libre ; et l’application locale n’a aucun moyen d’envoyer un e-mail ou un message (EF-AL-005 : notifications facultatives).
+- **Décision (L5-AL, D-L5-4/D-L5-5, contrat 1.6.0) :** schémas `NotificationExterneEntree`, `NotificationExterne` et `NotificationExterneVue` typés ; configuration persistée (migration 008, désactivée par défaut) ; sans connecteur configuré (`envoi_actif=false`), chaque nouvelle alerte est journalisée `NON_ENVOYEE` avec une raison explicite, dans la même transaction que l’évaluation, sans répétition. Un connecteur futur branchera les statuts EN_ATTENTE/ENVOYEE.
+
 ## Historique du registre
 
 | Date | Modification |
@@ -405,3 +417,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 11/12/2026 | Alignement du contrat API 1.3.0 + L3-PV (PRV-01 à PRV-11) : occurrences matérialisées bornées, `prevision_reglement`, migration 005, planificateur S-06 ; ajout de INC-27 à INC-31 |
 | 11/12/2026 | Contrat 1.4.0 + L3-AN (ANA-02/03, RAP-01/02) : schémas dédiés, pourcentage ANA-01, règles D-AN-2 à D-AN-5, migration 006 ; INC-19/INC-20 résolus, INC-33 corrigé, ajout de INC-32 à INC-36 (INC-21 toujours ouvert, différé) |
 | 13/12/2026 | Contrat 1.5.0 + L4-SA (SAV-01 à SAV-06, EXP-01) : restauration atomique en 5 temps, sauvegarde automatique par S-06, CSV tableur, migration 007 ; ajout de INC-37 à INC-39 |
+| 14/12/2026 | Contrat 1.6.0 + lot 5 (EXP-02, ALE-04/05) : export Excel/PDF aux chiffres de RAP/EXP-01, notifications externes configurables et journalisées, migration 008 ; ajout de INC-40 et INC-41 ; V1 complète (66/66 UC) |

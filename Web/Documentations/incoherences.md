@@ -67,6 +67,7 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | INC-39 | Règles / Sauvegardes | Restauration : session courante et fiches absentes du cliché restauré (la fiche d’une sauvegarde est postérieure au fichier sauvegardé) | Moyenne | Décidé en L4-SA (D-SV-3 : réinscription des fiches cible+sécurité, session possiblement expirée après restauration, reconnexion) |
 | INC-40 | API / Exports | EXP-02 limité à `mois`/`annee` : aucun filtre pour `rapport=TRANSACTIONS`, alors qu’EXP-01 en expose | Basse | Résolu dans le contrat 1.6.0 (filtres EXP-01 ajoutés à EXP-02, utilisés pour TRANSACTIONS) |
 | INC-41 | Règles / Alertes | ALE-04/ALE-05 non typés et envoi externe impossible dans l’installation locale (aucun connecteur) | Moyenne | Décidé en L5-AL (D-L5-4/5 : schémas typés contrat 1.6.0, configuration persistée, journal NON_ENVOYEE sans connecteur ; migration 008) |
+| INC-42 | Architecture / Base | Version web conçue sur SQLite local (fichier, `PRAGMA`, sauvegarde par copie) alors qu’elle doit être accessible sur Internet et depuis mobile | Haute | Décidé en M0 : PostgreSQL uniquement pour la version web ; SQLite réservé à la future version exécutable locale ; portage planifié par modules M0 à M14 |
 
 ## Détail
 
@@ -402,6 +403,11 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 - **Constat :** ALE-04/ALE-05 répondaient par un objet libre ; et l’application locale n’a aucun moyen d’envoyer un e-mail ou un message (EF-AL-005 : notifications facultatives).
 - **Décision (L5-AL, D-L5-4/D-L5-5, contrat 1.6.0) :** schémas `NotificationExterneEntree`, `NotificationExterne` et `NotificationExterneVue` typés ; configuration persistée (migration 008, désactivée par défaut) ; sans connecteur configuré (`envoi_actif=false`), chaque nouvelle alerte est journalisée `NON_ENVOYEE` avec une raison explicite, dans la même transaction que l’évaluation, sans répétition. Un connecteur futur branchera les statuts EN_ATTENTE/ENVOYEE.
 
+### INC-42 — Version web : PostgreSQL à la place de SQLite
+
+- **Constat :** la version web doit être accessible sur Internet et depuis un mobile ; or l’application est conçue autour de SQLite : fichier unique (`Config.db_path`), `PRAGMA` (`user_version`, WAL, `foreign_keys`), schéma et migrations en dialecte SQLite, sauvegarde/restauration par copie du fichier (`backup()` SQLite, `remplacer_par`).
+- **Décision (M0) :** la version web utilise **PostgreSQL uniquement** ; SQLite est réservé à la future version exécutable locale. Le portage est planifié par modules (M0 fondations, M1 noyau base, M2 schéma/migrations, puis modules métier, sauvegardes web, déploiement, tests/observabilité). M0 ajoute `FINTRACK_DATABASE_URL` (normalisée vers `postgresql+psycopg://`, tout autre moteur refusé), le driver `psycopg 3`, un PostgreSQL local `docker compose`, un script de vérification de connexion et ses tests. Le moteur SQLite reste branché temporairement jusqu’à M1 ; un avertissement au démarrage le signale si `FINTRACK_DATABASE_URL` est défini.
+
 ## Historique du registre
 
 | Date | Modification |
@@ -418,3 +424,4 @@ Ce registre liste les écarts relevés entre les documents de spécification, la
 | 11/12/2026 | Contrat 1.4.0 + L3-AN (ANA-02/03, RAP-01/02) : schémas dédiés, pourcentage ANA-01, règles D-AN-2 à D-AN-5, migration 006 ; INC-19/INC-20 résolus, INC-33 corrigé, ajout de INC-32 à INC-36 (INC-21 toujours ouvert, différé) |
 | 13/12/2026 | Contrat 1.5.0 + L4-SA (SAV-01 à SAV-06, EXP-01) : restauration atomique en 5 temps, sauvegarde automatique par S-06, CSV tableur, migration 007 ; ajout de INC-37 à INC-39 |
 | 14/12/2026 | Contrat 1.6.0 + lot 5 (EXP-02, ALE-04/05) : export Excel/PDF aux chiffres de RAP/EXP-01, notifications externes configurables et journalisées, migration 008 ; ajout de INC-40 et INC-41 ; V1 complète (66/66 UC) |
+| 15/12/2026 | M0 PostgreSQL (version web) : `FINTRACK_DATABASE_URL` normalisée vers psycopg 3, driver ajouté, PostgreSQL local `docker compose`, script de vérification et tests de configuration ; ajout de INC-42 (migration SQLite → PostgreSQL planifiée par modules) |

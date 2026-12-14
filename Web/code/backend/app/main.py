@@ -15,7 +15,7 @@ from app.core.database import Database
 from app.core.frontend import installer_frontend
 from app.core.gestion_erreurs import installer_gestion_erreurs
 from app.core.idempotence import MagasinIdempotence
-from app.core.logging import configurer_journaux
+from app.core.logging import configurer_journaux, journal
 from app.core.securite import installer_securite
 from app.services.planificateur import Planificateur
 from app.utils.temps import maintenant_utc
@@ -30,6 +30,11 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def cycle_de_vie(app: FastAPI) -> AsyncIterator[None]:
         config.data_dir.mkdir(parents=True, exist_ok=True)
         configurer_journaux(config.logs_dir)
+        if config.database_url is not None:
+            journal().warning(
+                "FINTRACK_DATABASE_URL est défini, mais le moteur PostgreSQL sera branché au module M1 ; "
+                "SQLite reste utilisé pour l'instant."
+            )
         db = Database(config.db_path)
         db.initialiser()
         app.state.db = db

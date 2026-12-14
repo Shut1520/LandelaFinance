@@ -1,0 +1,25 @@
+# PostgreSQL local de la version web (M0, PostgreSQL uniquement).
+# Démarrage : docker compose up -d
+# Arrêt     : docker compose down
+# Les valeurs par défaut conviennent au développement ; en production, fournir
+# POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB par l'environnement.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fintrack-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fintrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fintrack}
+      POSTGRES_DB: ${POSTGRES_DB:-fintrack}
+    ports:
+      - "5432:5432"
+    volumes:
+      - fintrack_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fintrack} -d ${POSTGRES_DB:-fintrack}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  fintrack_pgdata:

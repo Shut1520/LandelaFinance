@@ -9,6 +9,20 @@ py -3.12 -m venv .venv
 .venv/Scripts/python -m pip install -r requirements-dev.txt
 ```
 
+## PostgreSQL (version web, M0)
+
+La version web cible **PostgreSQL uniquement**. M0 prépare l'infrastructure ; le
+moteur de base sera branché au module M1 (SQLite reste utilisé en attendant).
+
+```bash
+docker compose up -d
+.venv/Scripts/python scripts/verifier_postgres.py
+```
+
+- `FINTRACK_DATABASE_URL` : URL PostgreSQL (`postgresql+psycopg://...`), voir `.env.example`.
+- `postgresql://` et `postgres://` sont normalisés vers le driver psycopg 3 ; tout autre moteur est refusé.
+- Données applicatives (journaux, exports, sauvegardes) : `data/` ou `FINTRACK_DATA_DIR`, hors base.
+
 ## Lancement (développement)
 
 ```bash
@@ -16,7 +30,8 @@ py -3.12 -m venv .venv
 ```
 
 - Données : `data/` par défaut (ignoré par Git), ou le dossier de `FINTRACK_DATA_DIR`.
-- La base est créée au premier démarrage depuis `database/schema.sql` ; sa version est dans `PRAGMA user_version`.
+- En attendant M1, la base locale est encore créée depuis `database/schema.sql` (SQLite, `PRAGMA user_version`).
+- Pour charger `.env` : ajouter `--env-file .env` à la commande uvicorn.
 - Documentation vivante : http://127.0.0.1:8000/docs
 
 ## Tests

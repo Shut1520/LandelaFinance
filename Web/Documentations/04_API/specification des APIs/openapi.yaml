@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinTrack API
-  version: 1.5.0
+  version: 1.6.0
   description: API locale de FinTrack. Voir le document « Spécification de l’API V1.1 ». Montants en texte décimal, dates
     ISO 8601 UTC, aucune suppression de données financières.
 servers:
@@ -5009,14 +5009,14 @@ paths:
       tags:
       - alertes
       summary: Lire la configuration des notifications externes
-      description: 'Cas d’utilisation : al_notif. Exigences : EF-AL-005. Lot 5.'
+      description: 'Cas d’utilisation : al_notif. Exigences : EF-AL-005. Lot 5. Notifications désactivées par défaut ; sans connecteur d’envoi configuré, les tentatives sont journalisées (statut NON_ENVOYEE) sans bloquer l’application locale.'
       responses:
         '200':
           description: Succès
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/NotificationExterneVue'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -5028,8 +5028,7 @@ paths:
       tags:
       - alertes
       summary: Configurer les notifications externes
-      description: 'Hors MVP.
-
+      description: 'Enregistre la configuration des notifications externes. Si actif=true, canal et destination sont requis ; sinon VALIDATION. Les notifications sont facultatives et désactivées par défaut.
 
         Cas d’utilisation : al_notif. Exigences : EF-AL-005. Lot 5.'
       requestBody:
@@ -5037,27 +5036,14 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                canal:
-                  type: string
-                  enum:
-                  - EMAIL
-                  - MESSAGERIE
-                actif:
-                  type: boolean
-                destination:
-                  type: string
-              required:
-              - canal
-              - actif
+              $ref: '#/components/schemas/NotificationExterneEntree'
       responses:
         '200':
           description: Succès
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/NotificationExterneVue'
         '401':
           description: 'Codes : NON_AUTHENTIFIE'
           content:
@@ -6452,8 +6438,7 @@ paths:
       tags:
       - sauvegardes
       summary: Exporter un rapport en Excel ou en PDF
-      description: 'Hors MVP.
-
+      description: 'Export binaire (XLSX ou PDF) d''un rapport. rapport=MENSUEL exige mois (AAAA-MM) et reproduit les chiffres du bilan mensuel (RAP-01) ; rapport=ANNUEL exige annee et reproduit la synthèse annuelle (RAP-02) ; rapport=TRANSACTIONS utilise les filtres période/compte/catégorie/type/statut d''EXP-01 et les colonnes du CSV. Les montants sont en texte décimal avec leur devise.
 
         Cas d’utilisation : sa_export_av. Exigences : EF-RA-004. Lot 5.'
       parameters:
@@ -6479,11 +6464,71 @@ paths:
         required: false
         schema:
           type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+        description: Requis si rapport=MENSUEL, format AAAA-MM.
       - name: annee
         in: query
         required: false
         schema:
           type: integer
+          minimum: 1
+          maximum: 9999
+        description: Requis si rapport=ANNUEL.
+      - name: periode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - MOIS_COURANT
+          - MOIS_PRECEDENT
+          - SEMAINE
+          - ANNEE
+          - PERSONNALISEE
+        description: 'Filtre transactions uniquement (rapport=TRANSACTIONS). Défaut : paramètre periode_defaut.'
+      - name: debut
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Filtre transactions uniquement.
+      - name: fin
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Filtre transactions uniquement.
+      - name: compte_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        description: Filtre transactions uniquement.
+      - name: categorie_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        description: Filtre transactions uniquement.
+      - name: type_operation
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Filtre transactions uniquement (A_QUALIFIER = opérations en attente de qualification).
+      - name: statut
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - ANNULEE
+        description: Filtre transactions uniquement.
       responses:
         '200':
           description: Flux binaire du fichier demandé.
@@ -7651,6 +7696,96 @@ components:
       - version_schema
       - taille_octets
       description: Sauvegarde de la base.
+    NotificationExterneEntree:
+      type: object
+      properties:
+        canal:
+          anyOf:
+          - type: string
+            enum:
+            - EMAIL
+            - MESSAGERIE
+          - type: 'null'
+          description: Requis si actif=true.
+        actif:
+          type: boolean
+        destination:
+          anyOf:
+          - type: string
+            maxLength: 512
+          - type: 'null'
+          description: Requis si actif=true.
+      required:
+      - actif
+      description: Configuration demandée des notifications externes (ALE-05).
+    NotificationExterne:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        alerte_id:
+          type: integer
+          minimum: 1
+        canal:
+          type: string
+          enum:
+          - EMAIL
+          - MESSAGERIE
+        destination:
+          type: string
+        statut:
+          type: string
+          enum:
+          - EN_ATTENTE
+          - ENVOYEE
+          - NON_ENVOYEE
+        raison:
+          anyOf:
+          - type: string
+          - type: 'null'
+        cree_le:
+          type: string
+          format: date-time
+      required:
+      - id
+      - alerte_id
+      - canal
+      - destination
+      - statut
+      - raison
+      - cree_le
+      description: Tentative de notification externe journalisée (une par nouvelle alerte lorsque la configuration est active).
+    NotificationExterneVue:
+      type: object
+      properties:
+        canal:
+          anyOf:
+          - type: string
+            enum:
+            - EMAIL
+            - MESSAGERIE
+          - type: 'null'
+        actif:
+          type: boolean
+        destination:
+          anyOf:
+          - type: string
+          - type: 'null'
+        envoi_actif:
+          type: boolean
+          description: Vrai seulement si un connecteur d’envoi est configuré dans l’installation ; faux par défaut (journal seul).
+        dernieres_notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationExterne'
+      required:
+      - canal
+      - actif
+      - destination
+      - envoi_actif
+      - dernieres_notifications
+      description: Configuration courante et journal récent des notifications externes (ALE-04, ALE-05).
     ExecutionSauvegardeAutomatique:
       type: object
       properties:

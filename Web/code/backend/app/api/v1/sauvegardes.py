@@ -1,4 +1,4 @@
-"""Routes SAV-01 à SAV-06 et EXP-01 (sauvegardes, restaurations, export CSV)."""
+"""Routes SAV-01 à SAV-06 et EXP-01/EXP-02 (sauvegardes, restaurations, exports)."""
 from __future__ import annotations
 
 from datetime import date
@@ -21,6 +21,7 @@ from app.schemas.sauvegardes import (
     RestaurationSortie,
     SauvegardeSortie,
 )
+from app.services.exports_rapports import ServiceExportsRapports
 from app.services.sauvegardes import ServiceSauvegardes
 
 router = APIRouter(prefix="/sauvegardes", tags=["sauvegardes"])
@@ -109,4 +110,37 @@ def exporter_transactions(
         content=contenu,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="transactions.csv"'},
+    )
+
+
+def service_exports(request: Request, db: Database = Depends(get_db)) -> ServiceExportsRapports:
+    return ServiceExportsRapports(db, request.app.state.horloge)
+
+
+ExportsService = Annotated[ServiceExportsRapports, Depends(service_exports)]
+
+
+@export_router.get("/rapport")
+def exporter_rapport(
+    s: ExportsService,
+    rapport: Literal["MENSUEL", "ANNUEL", "TRANSACTIONS"],
+    format_export: Literal["XLSX", "PDF"] = Query(alias="format"),
+    mois: str | None = None,
+    annee: Annotated[int | None, Query(ge=1, le=9999)] = None,
+    periode: Periode | None = None,
+    debut: date | None = None,
+    fin: date | None = None,
+    compte_id: int | None = None,
+    categorie_id: int | None = None,
+    type_operation: str | None = None,
+    statut: str | None = None,
+) -> Response:
+    contenu, nom_fichier = s.exporter(
+        rapport, format_export, mois, annee, periode, debut, fin,
+        compte_id, categorie_id, type_operation, statut,
+    )
+    return Response(
+        content=contenu,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{nom_fichier}"'},
     )

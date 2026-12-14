@@ -44,6 +44,11 @@ TYPES_EXPORT = (
     "REVENU", "DEPENSE", "TRANSFERT", "REMBOURSEMENT_DEPENSE",
     "ENGAGEMENT_INITIAL", "REMBOURSEMENT_ENGAGEMENT", "A_QUALIFIER",
 )
+# Colonnes des exports de transactions (EXP-01 CSV et EXP-02 Excel/PDF), dans cet ordre.
+COLONNES_TRANSACTIONS = (
+    "id", "date_operation", "type_operation", "statut", "description",
+    "compte", "categorie", "nature", "tiers", "montant", "devise",
+)
 
 
 @contextmanager
@@ -309,9 +314,9 @@ class ServiceSauvegardes:
                 ligne = depot.restauration_lire(restauration_id)
             return _vers_restauration(ligne)
 
-    # ---------- EXP-01 : export CSV des transactions ----------
+    # ---------- EXP-01 / EXP-02 : transactions filtrées (CSV, Excel, PDF) ----------
 
-    def exporter_csv(
+    def transactions_filtrees(
         self,
         periode: str | None,
         debut,
@@ -320,8 +325,8 @@ class ServiceSauvegardes:
         categorie_id: int | None,
         type_operation: str | None,
         statut: str | None,
-    ) -> bytes:
-        """CSV UTF-8 des transactions filtrées (séparateur ';', BOM, CRLF)."""
+    ) -> list[dict]:
+        """Lignes d'export des transactions : mêmes filtres et conversions pour EXP-01 et EXP-02."""
         if statut is not None and statut not in ("ACTIVE", "ANNULEE"):
             raise validation("Statut inconnu.", "statut", valeurs_admises=["ACTIVE", "ANNULEE"])
         type_base: str | None = None
@@ -348,27 +353,48 @@ class ServiceSauvegardes:
                 "type_operation": type_base, "statut": statut,
             })
 
-        tampon = io.StringIO(newline="")
-        redacteur = csv.writer(tampon, delimiter=";", lineterminator="\r\n")
-        redacteur.writerow([
-            "id", "date_operation", "type_operation", "statut", "description",
-            "compte", "categorie", "nature", "tiers", "montant", "devise",
-        ])
+        resultat: list[dict] = []
         for ligne in lignes:
             devise = ligne["devise_code"]
             decimales = devises[devise].decimales if devise in devises else 2
             type_affiche = "A_QUALIFIER" if ligne["type_operation"] == "INCONNU" else ligne["type_operation"]
+            resultat.append({
+                "id": ligne["id"],
+                "date_operation": ligne["date_operation"],
+                "type_operation": type_affiche,
+                "statut": ligne["statut"],
+                "description": ligne["description"] or "",
+                "compte": ligne["compte"] or "",
+                "categorie": ligne["categorie"] or "",
+                "nature": ligne["nature"] or "",
+                "tiers": ligne["tiers"] or "",
+                "montant": ecrire_montant(int(ligne["montant_mineur"]), decimales),
+                "devise": devise,
+            })
+        return resultat
+
+    def exporter_csv(
+        self,
+        periode: str | None,
+        debut,
+        fin,
+        compte_id: int | None,
+        categorie_id: int | None,
+        type_operation: str | None,
+        statut: str | None,
+    ) -> bytes:
+        """CSV UTF-8 des transactions filtrées (séparateur ';', BOM, CRLF)."""
+        lignes = self.transactions_filtrees(
+            periode, debut, fin, compte_id, categorie_id, type_operation, statut,
+        )
+        tampon = io.StringIO(newline="")
+        redacteur = csv.writer(tampon, delimiter=";", lineterminator="\r\n")
+        redacteur.writerow(list(COLONNES_TRANSACTIONS))
+        for ligne in lignes:
             redacteur.writerow([
-                ligne["id"],
-                ligne["date_operation"],
-                type_affiche,
-                ligne["statut"],
-                ligne["description"] or "",
-                ligne["compte"] or "",
-                ligne["categorie"] or "",
-                ligne["nature"] or "",
-                ligne["tiers"] or "",
-                ecrire_montant(int(ligne["montant_mineur"]), decimales),
-                devise,
+                ligne["id"], ligne["date_operation"], ligne["type_operation"],
+                ligne["statut"], ligne["description"], ligne["compte"],
+                ligne["categorie"], ligne["nature"], ligne["tiers"],
+                ligne["montant"], ligne["devise"],
             ])
         return tampon.getvalue().encode("utf-8-sig")

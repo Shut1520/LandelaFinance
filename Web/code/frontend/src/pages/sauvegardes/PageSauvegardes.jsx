@@ -15,6 +15,7 @@ import {
   listerSauvegardes,
   restaurerSauvegarde,
   telechargerExportCsv,
+  telechargerRapport,
   telechargerSauvegarde,
   telechargerTexte,
 } from '../../services/sauvegardes.js'
@@ -275,17 +276,25 @@ function SectionExportCsv() {
   const paramsPeriode = parametresPeriode(periode)
   const pret = paramsPeriode !== null
 
-  const exporter = async () => {
+  const exporter = async (format = 'CSV') => {
     setErreur('')
     setEnCours(true)
+    const filtres = {
+      ...(paramsPeriode || {}),
+      compte_id: compteId || undefined,
+      categorie_id: categorieId || undefined,
+      type_operation: typeOperation || undefined,
+      statut: statut || undefined,
+    }
     try {
-      await telechargerExportCsv({
-        ...(paramsPeriode || {}),
-        compte_id: compteId || undefined,
-        categorie_id: categorieId || undefined,
-        type_operation: typeOperation || undefined,
-        statut: statut || undefined,
-      })
+      if (format === 'CSV') {
+        await telechargerExportCsv(filtres)
+      } else {
+        await telechargerRapport(
+          { rapport: 'TRANSACTIONS', format, ...filtres },
+          `transactions.${format.toLowerCase()}`,
+        )
+      }
     } catch (e) {
       setErreur(messageErreur(e))
     } finally {
@@ -295,10 +304,10 @@ function SectionExportCsv() {
 
   return (
     <section className="an-bloc" aria-labelledby="export-csv-titre">
-      <h2 id="export-csv-titre">Exporter les transactions (CSV)</h2>
+      <h2 id="export-csv-titre">Exporter les transactions (CSV, Excel, PDF)</h2>
       <p className="legende">
-        Fichier texte lisible dans un tableur, distinct de la sauvegarde technique :
-        il ne permet pas de restaurer les données.
+        Fichiers lisibles dans un tableur ou un lecteur PDF, distincts de la sauvegarde technique :
+        ils ne permettent pas de restaurer les données.
       </p>
       <div className="analyses__filtres">
         <div className="analyses__periode">
@@ -340,8 +349,14 @@ function SectionExportCsv() {
       )}
       {erreur && <p className="bandeau-erreur" role="alert">{erreur}</p>}
       <div className="an-actions">
-        <Bouton onClick={exporter} disabled={!pret || enCours}>
+        <Bouton onClick={() => exporter('CSV')} disabled={!pret || enCours}>
           {enCours ? 'Export en cours…' : 'Télécharger le CSV'}
+        </Bouton>
+        <Bouton variante="secondaire" onClick={() => exporter('XLSX')} disabled={!pret || enCours}>
+          Excel (XLSX)
+        </Bouton>
+        <Bouton variante="secondaire" onClick={() => exporter('PDF')} disabled={!pret || enCours}>
+          PDF
         </Bouton>
       </div>
     </section>

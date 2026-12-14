@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
 import { moisCourant } from '../../utils/periodes.js'
 import PageRapportMensuel from './PageRapportMensuel.jsx'
@@ -163,5 +164,46 @@ describe('Synthèse annuelle (RAP-02)', () => {
 
     fireEvent.change(screen.getByLabelText('Année'), { target: { value: '2025' } })
     expect(String(espion.mock.calls.at(-1)[0])).toContain('annee=2025')
+  })
+})
+
+describe('Export Excel/PDF des rapports (EXP-02)', () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:simule')
+    URL.revokeObjectURL = vi.fn()
+  })
+
+  it('télécharge le bilan mensuel en PDF aux paramètres du bilan affiché', async () => {
+    const espion = simulerApi({
+      'GET /rapports/mensuel': () => [200, BILAN],
+      'GET /export/rapport': () => [200, {}],
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageRapportMensuel />)
+    await screen.findByText('66,67 %')
+
+    await utilisateur.click(screen.getByRole('button', { name: 'Exporter en PDF' }))
+    await vi.waitFor(() => {
+      const urls = espion.mock.calls.map(([url]) => String(url))
+      expect(urls.some((u) => u.includes('/export/rapport') && u.includes('rapport=MENSUEL') && u.includes('format=PDF'))).toBe(true)
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('télécharge la synthèse annuelle en Excel', async () => {
+    const espion = simulerApi({
+      'GET /rapports/annuel': () => [200, SYNTHESE],
+      'GET /export/rapport': () => [200, {}],
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageSyntheseAnnuelle />)
+    await screen.findByText('Janvier 2026')
+
+    await utilisateur.click(screen.getByRole('button', { name: 'Exporter en Excel (XLSX)' }))
+    await vi.waitFor(() => {
+      const urls = espion.mock.calls.map(([url]) => String(url))
+      expect(urls.some((u) => u.includes('/export/rapport') && u.includes('rapport=ANNUEL') && u.includes('format=XLSX') && u.includes('annee=2026'))).toBe(true)
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

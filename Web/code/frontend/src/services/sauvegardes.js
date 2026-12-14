@@ -23,7 +23,8 @@ export const restaurerSauvegarde = (sauvegardeId) =>
     corps: { sauvegarde_id: sauvegardeId, confirmation: true },
   })
 
-async function telecharger(chemin, parametres, nomFichier) {
+/** Télécharge un fichier binaire de l'API (sauvegarde, CSV, Excel, PDF) par blob. */
+export async function telechargerFichier(chemin, parametres, nomFichier) {
   const url = new URL(PREFIXE_API + chemin, window.location.origin)
   for (const [cle, valeur] of Object.entries(parametres ?? {})) {
     if (valeur !== undefined && valeur !== null && valeur !== '') url.searchParams.set(cle, valeur)
@@ -54,10 +55,14 @@ async function telecharger(chemin, parametres, nomFichier) {
 }
 
 export const telechargerSauvegarde = (fiche) =>
-  telecharger(`/sauvegardes/${fiche.id}/fichier`, undefined, fiche.nom_fichier)
+  telechargerFichier(`/sauvegardes/${fiche.id}/fichier`, undefined, fiche.nom_fichier)
 
 export const telechargerExportCsv = (filtres = {}) =>
-  telecharger('/export/transactions.csv', filtres, 'transactions.csv')
+  telechargerFichier('/export/transactions.csv', filtres, 'transactions.csv')
+
+/** Export Excel/PDF d'un rapport (EXP-02) : parametres = rapport, format, mois/annee ou filtres transactions. */
+export const telechargerRapport = (parametres, nomFichier) =>
+  telechargerFichier('/export/rapport', parametres, nomFichier)
 
 /** Télécharge un texte généré localement (journal CSV), sans appel au serveur. */
 export function telechargerTexte(contenu, nomFichier) {

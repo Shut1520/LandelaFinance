@@ -7,11 +7,12 @@ import {
   MontantOuNull,
   TableauRepartition,
 } from '../../components/BlocsAnalyse.jsx'
+import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
-import { CLES_RAPPORTS, lireRapportMensuel } from '../../services/rapports.js'
-import { formaterDate, formaterPourcentageServeur } from '../../utils/libelles.js'
+import { CLES_RAPPORTS, lireRapportMensuel, telechargerRapportMensuel } from '../../services/rapports.js'
+import { formaterDate, formaterPourcentageServeur, messageErreur } from '../../utils/libelles.js'
 import { moisCourant } from '../../utils/periodes.js'
 import '../analyses/Analyses.css'
 
@@ -25,6 +26,20 @@ export default function PageRapportMensuel() {
     enabled: valide,
   })
   const donnees = requete.data
+  const [erreurExport, setErreurExport] = useState('')
+  const [formatEnCours, setFormatEnCours] = useState('')
+
+  const exporter = async (format) => {
+    setErreurExport('')
+    setFormatEnCours(format)
+    try {
+      await telechargerRapportMensuel(mois, format)
+    } catch (e) {
+      setErreurExport(messageErreur(e))
+    } finally {
+      setFormatEnCours('')
+    }
+  }
 
   return (
     <section className="analyses">
@@ -40,6 +55,15 @@ export default function PageRapportMensuel() {
       <EtatRequete requete={requete} chargement={valide ? 'Chargement du bilan mensuel…' : ''} />
       {donnees && (
         <>
+          <div className="an-actions">
+            <Bouton variante="secondaire" onClick={() => exporter('PDF')} disabled={formatEnCours !== ''}>
+              {formatEnCours === 'PDF' ? 'Export en cours…' : 'Exporter en PDF'}
+            </Bouton>
+            <Bouton variante="secondaire" onClick={() => exporter('XLSX')} disabled={formatEnCours !== ''}>
+              {formatEnCours === 'XLSX' ? 'Export en cours…' : 'Exporter en Excel (XLSX)'}
+            </Bouton>
+          </div>
+          {erreurExport && <p className="bandeau-erreur" role="alert">{erreurExport}</p>}
           <div className="an-cartes">
             <div className="an-carte">
               <span className="legende">Revenus ({formaterDate(donnees.periode.debut)} → {formaterDate(donnees.periode.fin)})</span>

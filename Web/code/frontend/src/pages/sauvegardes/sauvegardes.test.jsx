@@ -44,6 +44,7 @@ function simuler({ restaurerCorps } = {}) {
     },
     'GET /sauvegardes/1/fichier': () => [200, {}],
     'GET /export/transactions.csv': () => [200, {}],
+    'GET /export/rapport': () => [200, {}],
   })
 }
 
@@ -56,7 +57,9 @@ describe('Sauvegardes (SAV-01 à SAV-06, EXP-01)', () => {
     expect(await screen.findByText(FICHE.nom_fichier)).toBeInTheDocument()
     expect(screen.getByText('Manuelle')).toBeInTheDocument()
     expect(await screen.findByText('Réussie')).toBeInTheDocument()
-    expect(screen.getByText('Exporter les transactions (CSV)')).toBeInTheDocument()
+    expect(screen.getByText('Exporter les transactions (CSV, Excel, PDF)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Excel (XLSX)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument()
   })
 
   it('crée une sauvegarde manuelle puis signale le fichier', async () => {

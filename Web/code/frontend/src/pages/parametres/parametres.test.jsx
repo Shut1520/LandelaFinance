@@ -19,9 +19,18 @@ const PARAMETRES = [
   { cle: 'periode_defaut', valeur: 'MOIS_COURANT', description: 'Période', modifie_le: '2026-12-01T10:00:00Z' },
 ]
 
+const NOTIFS_DEFAUT = {
+  canal: null, actif: false, destination: null, envoi_actif: false, dernieres_notifications: [],
+}
+
+/** Toutes les simulations de cette page incluent la lecture des notifications externes (ALE-04). */
+function simulerAvecNotifications(routes = {}) {
+  return simulerApi({ 'GET /notifications-externes': () => [200, NOTIFS_DEFAUT], ...routes })
+}
+
 describe('Paramètres (PAR-01, PAR-02)', () => {
   it('liste les paramètres dans l’ordre prévu, avec des libellés lisibles', async () => {
-    simulerApi({ 'GET /parametres': () => [200, PARAMETRES] })
+    simulerAvecNotifications({ 'GET /parametres': () => [200, PARAMETRES] })
     rendreAvecFournisseurs(<PageParametres />)
     const devise = await screen.findByLabelText('Devise de référence')
     expect(devise).toHaveValue('USD')
@@ -34,7 +43,7 @@ describe('Paramètres (PAR-01, PAR-02)', () => {
   })
 
   it('enregistre une modification et l’annonce', async () => {
-    const api = simulerApi({
+    const api = simulerAvecNotifications({
       'GET /parametres': () => [200, PARAMETRES],
       'PUT /parametres/inactivite_minutes': (corps) => [200, { ...PARAMETRES[2], valeur: corps.valeur }],
       'GET /auth/session': () => [200, { connecte: true, acces_existant: true }],
@@ -58,7 +67,7 @@ describe('Paramètres (PAR-01, PAR-02)', () => {
   })
 
   it('reprend une valeur changée ailleurs sur le serveur', async () => {
-    simulerApi({ 'GET /parametres': () => [200, PARAMETRES] })
+    simulerAvecNotifications({ 'GET /parametres': () => [200, PARAMETRES] })
     const { client } = rendreAvecFournisseurs(<PageParametres />)
     const champ = await screen.findByLabelText('Seuil d’alerte des budgets (%)')
     client.setQueryData(['parametres'], PARAMETRES.map((p) => (p.cle === 'seuil_alerte_budget_pct' ? { ...p, valeur: '90' } : p)))
@@ -67,7 +76,7 @@ describe('Paramètres (PAR-01, PAR-02)', () => {
   })
 
   it('montre le refus du serveur sous le champ', async () => {
-    simulerApi({
+    simulerAvecNotifications({
       'GET /parametres': () => [200, PARAMETRES],
       'PUT /parametres/seuil_alerte_budget_pct': () => [422, { code: 'VALIDATION', message: 'Valeur attendue : un entier entre 1 et 100.', details: { champ: 'valeur' } }],
     })
@@ -84,7 +93,7 @@ describe('Paramètres (PAR-01, PAR-02)', () => {
 
 describe('Mot de passe (AUT-05)', () => {
   async function changer(reponse) {
-    simulerApi({ 'GET /parametres': () => [200, []], 'POST /auth/mot-de-passe': reponse })
+    simulerAvecNotifications({ 'GET /parametres': () => [200, []], 'POST /auth/mot-de-passe': reponse })
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageParametres />)
     await utilisateur.type(screen.getByLabelText('Mot de passe actuel'), 'ancien-secret-1')
@@ -102,5 +111,70 @@ describe('Mot de passe (AUT-05)', () => {
   it('signale un mot de passe actuel incorrect sous ce champ', async () => {
     await changer(() => [401, { code: 'IDENTIFIANTS_INVALIDES', message: 'Identifiants incorrects.', details: {} }])
     expect(await screen.findByText('Mot de passe actuel incorrect.')).toHaveClass('champ__erreur')
+  })
+})
+
+describe('Notifications externes (ALE-04, ALE-05)', () => {
+  it('affiche l’état désactivé par défaut et le journal des tentatives', async () => {
+    simulerAvecNotifications({
+      'GET /parametres': () => [200, []],
+      'GET /notifications-externes': () => [200, {
+        canal: 'EMAIL', actif: true, destination: 'emma@exemple.test', envoi_actif: false,
+        dernieres_notifications: [{
+          id: 3, alerte_id: 7, canal: 'EMAIL', destination: 'emma@exemple.test',
+          statut: 'NON_ENVOYEE', raison: 'Envoi externe non configuré dans cette installation.',
+          cree_le: '2026-12-08T12:00:00Z',
+        }],
+      }],
+    })
+    rendreAvecFournisseurs(<PageParametres />)
+
+    expect(await screen.findByRole('heading', { name: 'Notifications externes' })).toBeInTheDocument()
+    expect(await screen.findByRole('checkbox')).toBeChecked()
+    expect(screen.getByLabelText('Destination')).toHaveValue('emma@exemple.test')
+    expect(await screen.findByText(/Non envoyée/)).toBeInTheDocument()
+  })
+
+  it('enregistre une configuration active et l’annonce', async () => {
+    let corpsEnvoye
+    simulerAvecNotifications({
+      'GET /parametres': () => [200, []],
+      'PUT /notifications-externes': (corps) => {
+        corpsEnvoye = corps
+        return [200, { canal: corps.canal, actif: corps.actif, destination: corps.destination, envoi_actif: false, dernieres_notifications: [] }]
+      },
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageParametres />)
+    await screen.findByRole('heading', { name: 'Notifications externes' })
+
+    await utilisateur.click(await screen.findByRole('checkbox'))
+    await utilisateur.selectOptions(screen.getByLabelText('Canal'), 'EMAIL')
+    await utilisateur.type(screen.getByLabelText('Destination'), 'emma@exemple.test')
+    const forme = screen.getByLabelText('Destination').closest('form')
+    await utilisateur.click(within(forme).getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByText('Configuration enregistrée.')).toBeInTheDocument()
+    expect(corpsEnvoye).toEqual({ actif: true, canal: 'EMAIL', destination: 'emma@exemple.test' })
+  })
+
+  it('affiche le refus du serveur quand la destination manque', async () => {
+    simulerAvecNotifications({
+      'GET /parametres': () => [200, []],
+      'PUT /notifications-externes': () => [422, {
+        code: 'VALIDATION',
+        message: 'La destination est requise lorsque les notifications externes sont actives.',
+        details: { champ: 'destination' },
+      }],
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageParametres />)
+    await screen.findByRole('heading', { name: 'Notifications externes' })
+
+    await utilisateur.click(await screen.findByRole('checkbox'))
+    await utilisateur.selectOptions(screen.getByLabelText('Canal'), 'EMAIL')
+    const forme = screen.getByLabelText('Destination').closest('form')
+    await utilisateur.click(within(forme).getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText(/La destination est requise/)).toBeInTheDocument()
   })
 })

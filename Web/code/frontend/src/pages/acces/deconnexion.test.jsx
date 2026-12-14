@@ -34,6 +34,7 @@ describe('Déconnexion (AUT-03) dans l’application complète', () => {
     simulerApi({
       'GET /auth/session': () => [200, SESSION_OUVERTE],
       'GET /parametres': () => [401, { code: 'NON_AUTHENTIFIE', message: 'Votre session est terminée.', details: {} }],
+      'GET /notifications-externes': () => [401, { code: 'NON_AUTHENTIFIE', message: 'Votre session est terminée.', details: {} }],
       'POST /auth/mot-de-passe': () => [401, { code: 'NON_AUTHENTIFIE', message: 'x', details: {} }],
     })
     rendreAvecFournisseurs(<GardeSession><Routage /></GardeSession>, { route: '/parametres' })

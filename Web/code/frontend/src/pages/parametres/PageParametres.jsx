@@ -6,6 +6,7 @@ import { CLE_PARAMETRES, lireParametres } from '../../services/parametres.js'
 import { MESSAGES_ERREUR } from '../../utils/libelles.js'
 import { trierParametres } from './definitions.js'
 import FormulaireMotDePasse from './FormulaireMotDePasse.jsx'
+import FormulaireNotifications from './FormulaireNotifications.jsx'
 import LigneParametre from './LigneParametre.jsx'
 import './Parametres.css'
 
@@ -29,6 +30,10 @@ export default function PageParametres() {
         {parametres.data && trierParametres(parametres.data).map((p) => (
           <LigneParametre key={p.cle} parametre={p} />
         ))}
+      </section>
+      <section aria-labelledby="titre-notifications">
+        <h2 id="titre-notifications">Notifications externes</h2>
+        <FormulaireNotifications />
       </section>
       <section aria-labelledby="titre-mot-de-passe">
         <h2 id="titre-mot-de-passe">Mot de passe</h2>

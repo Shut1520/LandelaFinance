@@ -11,6 +11,7 @@ from app.core.pagination import decoder_curseur, page, verifier_limite
 from app.repositories.alertes import AlertesRepository
 from app.repositories.parametres import ParametreRepository
 from app.schemas.alertes import AlerteEvolutionSortie, AlerteSortie, ListeAlertes
+from app.services.notifications import ServiceNotifications
 from app.utils.temps import iso_utc
 
 
@@ -74,6 +75,7 @@ class ServiceAlertes:
         aujourd_hui = self.horloge().date()
         with self.db.ecriture() as s:
             depot = AlertesRepository(s)
+            notifs = ServiceNotifications(self.db, self.horloge)
             seuil_global_param = ParametreRepository(s).lire("seuil_alerte_budget_pct")
             seuil_global = int(seuil_global_param.valeur) if seuil_global_param else 80
 
@@ -127,6 +129,7 @@ class ServiceAlertes:
                     if seuil_alerte is None:
                         alerte_id = depot.creer("BUDGET_SEUIL", int(budget["id"]), niveau, message)
                         seuil_alerte = depot.lire(alerte_id)
+                        notifs.notifier_nouvelle_alerte(s, seuil_alerte)
                         sorties.append(self._sortie(seuil_alerte))
                     elif seuil_alerte["niveau"] != niveau:
                         depot.changer_niveau(
@@ -147,6 +150,7 @@ class ServiceAlertes:
                     if depassement is None:
                         alerte_id = depot.creer("BUDGET_DEPASSE", int(budget["id"]), niveau, message)
                         depassement = depot.lire(alerte_id)
+                        notifs.notifier_nouvelle_alerte(s, depassement)
                         sorties.append(self._sortie(depassement))
                     elif depassement["message"] != message:
                         depot.changer_niveau(

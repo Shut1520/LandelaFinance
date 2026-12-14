@@ -20,7 +20,7 @@ from app.core.securite import installer_securite
 from app.services.planificateur import Planificateur
 from app.utils.temps import maintenant_utc
 
-VERSION_API = "1.1.0"
+VERSION_API = "1.6.0"
 
 
 def create_app(config: Config | None = None) -> FastAPI:

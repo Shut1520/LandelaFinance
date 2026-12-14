@@ -16,8 +16,8 @@ def test_initialisation_depuis_schema(db: Database) -> None:
         triggers = s.execute(text("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'")).scalar_one()
         categories = s.execute(text("SELECT COUNT(*) FROM categorie")).scalar_one()
         nom = s.execute(text("SELECT nom FROM categorie WHERE nom LIKE 'Sant%'")).scalar_one()
-    assert tables == 39
-    assert triggers == 63
+    assert tables == 41
+    assert triggers == 65
     assert categories == 15
     assert nom == "Santé"  # lu en UTF-8
 

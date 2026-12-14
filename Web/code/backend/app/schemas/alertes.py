@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from app.schemas.communs import Entree
 
 
 class AlerteEvolutionSortie(BaseModel):
@@ -28,3 +30,27 @@ class AlerteSortie(BaseModel):
 class ListeAlertes(BaseModel):
     elements: list[AlerteSortie]
     curseur_suivant: str | None = None
+
+
+class NotificationExterneEntree(Entree):
+    canal: Literal["EMAIL", "MESSAGERIE"] | None = None
+    actif: bool
+    destination: str | None = Field(default=None, max_length=512)
+
+
+class NotificationExterneSortie(BaseModel):
+    id: int
+    alerte_id: int
+    canal: Literal["EMAIL", "MESSAGERIE"]
+    destination: str
+    statut: Literal["EN_ATTENTE", "ENVOYEE", "NON_ENVOYEE"]
+    raison: str | None = None
+    cree_le: str
+
+
+class NotificationExterneVue(BaseModel):
+    canal: Literal["EMAIL", "MESSAGERIE"] | None = None
+    actif: bool
+    destination: str | None = None
+    envoi_actif: bool
+    dernieres_notifications: list[NotificationExterneSortie]

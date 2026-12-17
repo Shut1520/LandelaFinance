@@ -23,6 +23,21 @@ docker compose up -d
 - `postgresql://` et `postgres://` sont normalisés vers le driver psycopg 3 ; tout autre moteur est refusé.
 - Données applicatives (journaux, exports, sauvegardes) : `data/` ou `FINTRACK_DATA_DIR`, hors base.
 
+### Noyau PostgreSQL (M1)
+
+`app/core/database_postgres.py` fournit `DatabasePostgres` : moteur SQLAlchemy/psycopg 3,
+transactions d'écriture et de lecture, table `schema_version` et application des scripts
+`database/migrations_postgres/NNN_*.sql`. Le schéma PostgreSQL (`database/schema_postgres.sql`)
+et le basculement de l'application arrivent au module M2 ; l'application utilise encore
+SQLite en attendant.
+
+- Tests sans serveur : `tests/unit/test_database_postgres.py`.
+- Intégration sur une base **jetable** :
+
+```bash
+FINTRACK_TEST_DATABASE_URL=postgresql+psycopg://... .venv/Scripts/python -m pytest -m integration
+```
+
 ## Lancement (développement)
 
 ```bash

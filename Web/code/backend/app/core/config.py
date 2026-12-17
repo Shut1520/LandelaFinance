@@ -12,6 +12,9 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = BACKEND_DIR / "database" / "schema.sql"
 MIGRATIONS_DIR = BACKEND_DIR / "database" / "migrations"
+# Version web : schéma et migrations PostgreSQL (M1/M2).
+SCHEMA_POSTGRES_PATH = BACKEND_DIR / "database" / "schema_postgres.sql"
+MIGRATIONS_POSTGRES_DIR = BACKEND_DIR / "database" / "migrations_postgres"
 FRONTEND_DIST_DEFAUT = BACKEND_DIR.parent / "frontend" / "dist"
 
 HOTE = "127.0.0.1"  # AR-03 : écoute locale uniquement

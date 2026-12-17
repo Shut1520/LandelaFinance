@@ -32,8 +32,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         configurer_journaux(config.logs_dir)
         if config.database_url is not None:
             journal().warning(
-                "FINTRACK_DATABASE_URL est défini, mais le moteur PostgreSQL sera branché au module M1 ; "
-                "SQLite reste utilisé pour l'instant."
+                "FINTRACK_DATABASE_URL est défini : le noyau PostgreSQL (M1) est disponible, "
+                "mais le schéma et le basculement du moteur arrivent au module M2 ; SQLite reste utilisé pour l'instant."
             )
         db = Database(config.db_path)
         db.initialiser()

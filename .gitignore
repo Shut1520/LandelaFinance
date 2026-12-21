@@ -3,6 +3,7 @@
 
 # --- Claude Code : réglages locaux (les règles .claude/rules/ restent suivies) ---
 .claude/settings.local.json
+/.codex/environments/
 
 # --- Python ---
 __pycache__/
@@ -12,6 +13,7 @@ venv/
 *.egg-info/
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
 .mypy_cache/
 .ruff_cache/
@@ -32,6 +34,12 @@ coverage/
 *.db-journal
 *.db-wal
 *.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
 sauvegardes/
 # Exception : les écrans Sauvegardes du frontend ne sont pas des données.
 !Web/code/frontend/src/pages/sauvegardes/

@@ -1,0 +1,27 @@
+.lf-nuancier {
+  max-width: 72rem;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--lf-ivory-50);
+  color: var(--lf-slate-600);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+.lf-nuancier h1 { margin: 0; line-height: 1.2; }
+.lf-nuancier p { color: var(--lf-support-slate-secondary); }
+.lf-nuancier h2 { margin: 2rem 0 1rem; font-size: 1.125rem; }
+.lf-nuancier ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+.lf-nuancier li { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.lf-nuancier code { font-size: 0.8125rem; }
+.lf-nuancier strong { font-size: 0.875rem; }
+.lf-nuancier span {
+  height: 5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--lf-neutral-border-light);
+}

@@ -4,6 +4,7 @@
 @import '@fontsource/schibsted-grotesk/400.css';
 @import '@fontsource/schibsted-grotesk/500.css';
 @import '@fontsource/schibsted-grotesk/600.css';
+@import './tokens/index.css';
 @import './variables.css';
 
 *, *::before, *::after { box-sizing: border-box; }

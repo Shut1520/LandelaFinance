@@ -34,9 +34,13 @@ jobs:
           cache-dependency-path: Web/code/frontend/package-lock.json
       - run: npm ci
         working-directory: Web/code/frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: Web/code/frontend
       - run: npm test
         working-directory: Web/code/frontend
       - run: npm run lint
         working-directory: Web/code/frontend
       - run: npm run build
+        working-directory: Web/code/frontend
+      - run: npm run build-storybook
         working-directory: Web/code/frontend

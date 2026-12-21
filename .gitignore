@@ -1,9 +1,18 @@
 # --- Obsidian (configuration locale de l'éditeur) ---
-.obsidian/
+/.obsidian/
 
-# --- Claude Code : réglages locaux (les règles .claude/rules/ restent suivies) ---
-.claude/settings.local.json
-/.codex/environments/
+# --- Environnements locaux et règles partagées ---
+/.codex/
+/.claude/*
+!/.claude/rules/
+/.copilot/*
+!/.copilot/rules/
+/.opencode/*
+!/.opencode/rules/
+
+# --- Compétences communes des agents ---
+/.agents/*
+!/.agents/skills/
 
 # --- Python ---
 __pycache__/

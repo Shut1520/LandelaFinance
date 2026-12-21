@@ -38,6 +38,8 @@ export default defineConfig({
       },
       {
         extends: true,
+        // Storybook peut déjà occuper le port de test de Vitest (23315).
+        server: { strictPort: false },
         plugins: [
           // The plugin will run tests for the stories defined in your Storybook config
           // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest

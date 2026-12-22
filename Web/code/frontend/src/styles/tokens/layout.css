@@ -1,0 +1,30 @@
+/* Seuils de fenêtre. Les colonnes occupent la largeur disponible après navigation. */
+:root {
+  --lf-grid-columns: 4;
+  --lf-grid-margin: var(--lf-space-16);
+  --lf-grid-gutter: var(--lf-space-16);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --lf-grid-columns: 8;
+    --lf-grid-margin: var(--lf-space-24);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --lf-grid-columns: 12;
+    --lf-grid-margin: var(--lf-space-32);
+    --lf-grid-gutter: var(--lf-space-24);
+  }
+}
+
+.lf-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--lf-grid-columns), minmax(0, 1fr));
+  padding-inline: var(--lf-grid-margin);
+  column-gap: var(--lf-grid-gutter);
+  box-sizing: border-box;
+  min-width: 0;
+}

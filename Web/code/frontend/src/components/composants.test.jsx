@@ -8,6 +8,26 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import Montant from './Montant.jsx'
 import MontantInput from './MontantInput.jsx'
 
+describe('Bouton', () => {
+  it('bloque la soumission pendant l’envoi puis réactive le bouton', async () => {
+    const envoyer = vi.fn(e => e.preventDefault())
+    const formulaire = enCours => (
+      <form onSubmit={envoyer}>
+        <Bouton>Annuler</Bouton>
+        <Bouton type="submit" enCours={enCours}>Enregistrer</Bouton>
+      </form>
+    )
+    const { rerender } = render(formulaire(true))
+    const bouton = screen.getByRole('button', { name: 'Enregistrer' })
+    await userEvent.click(bouton)
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(envoyer).not.toHaveBeenCalled()
+    rerender(formulaire(false))
+    await userEvent.click(bouton)
+    expect(envoyer).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('MontantInput', () => {
   it('accepte la virgule et transmet un texte API', async () => {
     const onChange = vi.fn()

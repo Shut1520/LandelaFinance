@@ -37,9 +37,4 @@
 .lf-geo svg {
   display: block;
   margin: var(--lf-space-12) auto;
-  aspect-ratio: 1;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--lf-icon-stroke);
-  stroke-linecap: round;
 }

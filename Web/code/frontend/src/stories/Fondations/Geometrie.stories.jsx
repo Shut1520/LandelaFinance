@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react'
 import { expect } from 'storybook/test'
 import preview from '../../../.storybook/preview'
 import '../../styles/tokens/index.css'
@@ -40,10 +41,7 @@ function Geometrie({ theme }) {
           <div className="lf-geo-icones">
             {tailles.map(n => (
               <div key={n}>
-                <svg aria-hidden="true" style={{ width: 'var(--lf-icon-size-' + n + ')' }}>
-                  <circle cx="43%" cy="43%" r="31%" />
-                  <path d={`M${n * 0.65} ${n * 0.65} L${n * 0.9} ${n * 0.9}`} />
-                </svg>
+                <Search className={'lf-icon lf-icon--' + n} aria-hidden="true" />
                 {n} px
               </div>
             ))}

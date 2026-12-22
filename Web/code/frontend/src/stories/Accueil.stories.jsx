@@ -7,6 +7,7 @@ const chapitres = [
   ['Thèmes', 'thèmes--comparaison', 'Associe le fond d’action au texte prévu pour cet accent. Garde un libellé explicite pour chaque statut.', 'background: var(--lf-accent-primary); color: var(--lf-accent-foreground)'],
   ['Typographie', 'typographie--comparaison', 'Réserve le style Display au montant dominant. Aligne les colonnes de montants à droite et conserve la devise.', 'font: var(--lf-font-display); font-variant-numeric: var(--lf-numeric)'],
   ['Géométrie', 'géométrie--apercu', 'Choisis les espaces sur la base de 4 px. Utilise un rayon de 6 px pour les champs, 8 px pour les conteneurs et 12 px pour les fenêtres modales.', 'padding: var(--lf-space-16); border-radius: var(--lf-radius-container)'],
+  ['Iconographie', 'iconographie--catalogue', 'Importe les icônes Lucide par leur nom. Si le texte décrit déjà l’action, masque le dessin aux lecteurs d’écran.', '<Search className="lf-icon" aria-hidden="true" />'],
   ['Grilles', 'grilles--apercu', 'Applique la classe lf-grid au contenu après la navigation. La grille passe de 4 à 8 colonnes à 768 px, puis à 12 dès 1 024 px.', 'grid-column: 1 / -1'],
 ]
 

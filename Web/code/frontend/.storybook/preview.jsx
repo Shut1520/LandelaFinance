@@ -27,7 +27,7 @@ const preview = definePreview({
     layout: 'fullscreen',
     backgrounds: { disable: true },
     options: {
-      storySort: { order: ['Accueil', 'Fondations', ['Couleurs', 'Thèmes', 'Typographie', 'Géométrie', 'Grilles']] },
+      storySort: { order: ['Accueil', 'Fondations', ['Couleurs', 'Thèmes', 'Typographie', 'Géométrie', 'Iconographie', 'Grilles']] },
     },
     controls: {
       matchers: {

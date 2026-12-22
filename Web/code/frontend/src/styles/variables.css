@@ -9,13 +9,13 @@
   --stylo-rouge: #c0392b;     /* annulé, refusé, corrigé ; marge */
   --surligneur: #f7dc5a;      /* page ou onglet actif */
 
-  --police-titre: 'Literata', Georgia, serif;
-  --police-texte: 'Schibsted Grotesk', system-ui, sans-serif;
+  --police-titre: var(--lf-font-family);
+  --police-texte: var(--lf-font-family);
 
-  --taille-titre-page: 32px;
-  --taille-chiffre-cle: 44px;
+  --taille-titre-page: 2rem;
+  --taille-chiffre-cle: 2.5rem;
   --taille-montant: 16px;
-  --taille-texte: 15px;
+  --taille-texte: 0.875rem;
   --taille-legende: 12px;
 
   --largeur-navigation: 216px;

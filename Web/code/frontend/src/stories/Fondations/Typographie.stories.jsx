@@ -43,7 +43,7 @@ function Typographie() {
   )
 }
 
-const meta = preview.meta({ component: Typographie })
+const meta = preview.meta({ title: 'Fondations/Typographie', component: Typographie })
 export const Comparaison = meta.story({
   play: async ({ canvas }) => {
     const faces = await document.fonts.load('400 14px "Geist Variable"', '0123456789')

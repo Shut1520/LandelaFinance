@@ -2,12 +2,12 @@
   max-width: 72rem;
   margin: auto;
   padding: clamp(1rem, 3vw, 2rem);
-  background: var(--lf-ivory-50);
-  color: var(--lf-slate-600);
-  font: 1rem/1.5 system-ui, sans-serif;
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+  font: var(--lf-font-body);
 }
 .lf-nuancier h1 { margin: 0; line-height: 1.2; }
-.lf-nuancier p { color: var(--lf-support-slate-secondary); }
+.lf-nuancier p { color: var(--lf-text-secondary); }
 .lf-nuancier h2 { margin: 2rem 0 1rem; font-size: 1.125rem; }
 .lf-nuancier ul {
   display: grid;
@@ -23,5 +23,5 @@
   height: 5rem;
   margin-bottom: 0.5rem;
   border-radius: 8px;
-  border: 1px solid var(--lf-neutral-border-light);
+  border: 1px solid var(--lf-border-default);
 }

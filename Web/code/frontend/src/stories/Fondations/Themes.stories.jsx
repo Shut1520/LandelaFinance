@@ -56,7 +56,7 @@ function Themes({ interactif }) {
   )
 }
 
-const meta = preview.meta({ component: Themes })
+const meta = preview.meta({ title: 'Fondations/Thèmes', component: Themes })
 export const Comparaison = meta.story({ args: { interactif: false } })
 export const Preference = meta.story({
   name: 'Préférence système et choix manuel',

@@ -2,7 +2,7 @@
   max-width: 68rem;
   margin: auto;
   padding: clamp(12px, 3vw, 32px);
-  font: 1rem/1.5 system-ui, sans-serif;
+  font: var(--lf-font-body);
   color: var(--lf-text-primary);
   background: var(--lf-background-surface);
 }

@@ -33,7 +33,7 @@ function Nuancier() {
   )
 }
 
-const meta = preview.meta({ component: Nuancier })
+const meta = preview.meta({ title: 'Fondations/Couleurs', component: Nuancier })
 
 export const Palette = meta.story({
   play: async ({ canvas }) => {

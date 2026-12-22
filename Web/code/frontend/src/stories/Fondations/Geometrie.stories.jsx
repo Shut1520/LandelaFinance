@@ -54,7 +54,7 @@ function Geometrie({ theme }) {
   )
 }
 
-const meta = preview.meta({ component: Geometrie })
+const meta = preview.meta({ title: 'Fondations/Géométrie', component: Geometrie })
 async function verifier({ canvasElement }) {
   const mesures = (selecteur, propriete) => Array.from(
     canvasElement.querySelectorAll('.lf-geo ' + selecteur),
@@ -66,5 +66,6 @@ async function verifier({ canvasElement }) {
   await expect(mesures('svg', 'strokeWidth')).toEqual([1.75, 1.75, 1.75])
 }
 
+export const Apercu = meta.story({ name: 'Aperçu adaptatif', play: verifier })
 export const Clair = meta.story({ args: { theme: 'light' }, play: verifier })
 export const Sombre = meta.story({ args: { theme: 'dark' }, play: verifier })

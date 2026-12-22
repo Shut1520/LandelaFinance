@@ -48,7 +48,7 @@ function Grilles({ theme }) {
   )
 }
 
-const meta = preview.meta({ component: Grilles, parameters: { layout: 'fullscreen' } })
+const meta = preview.meta({ title: 'Fondations/Grilles', component: Grilles, parameters: { layout: 'fullscreen' } })
 async function verifier({ canvas }) {
   const grille = canvas.getByTestId('grille')
   const css = getComputedStyle(grille)
@@ -60,5 +60,6 @@ async function verifier({ canvas }) {
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 }
 
+export const Apercu = meta.story({ name: 'Aperçu adaptatif', play: verifier })
 export const Clair = meta.story({ args: { theme: 'light' }, play: verifier })
 export const Sombre = meta.story({ args: { theme: 'dark' }, play: verifier })

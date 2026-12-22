@@ -1,0 +1,47 @@
+.lf-guide { overflow-wrap: anywhere; }
+.lf-guide header {
+  padding: var(--lf-space-24);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-navigation);
+  color: var(--lf-text-on-navigation);
+}
+.lf-guide header > span {
+  display: inline-block;
+  margin-bottom: var(--lf-space-16);
+  padding: var(--lf-space-4) var(--lf-space-12);
+  background: var(--lf-accent-primary);
+  color: var(--lf-accent-foreground);
+  font-weight: 600;
+  border-radius: var(--lf-radius-full);
+}
+.lf-guide header p { max-width: 62ch; }
+.lf-guide header div {
+  display: flex;
+  max-width: 22rem;
+  border: 1px solid var(--lf-neutral-silver);
+  border-radius: var(--lf-radius-control);
+  overflow: hidden;
+}
+.lf-guide i { flex: 1; height: var(--lf-space-24); }
+.lf-guide h2 { margin: var(--lf-space-24) 0 0; }
+.lf-guide ol { list-style: none; padding: 0; }
+.lf-guide li {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) 3fr;
+  gap: var(--lf-space-12);
+  padding: var(--lf-space-20);
+  background: var(--lf-background-surface);
+  border-bottom: 1px solid var(--lf-border-default);
+}
+.lf-guide a {
+  color: var(--lf-text-primary);
+  font: var(--lf-font-heading-3);
+  align-self: start;
+  text-underline-offset: 4px;
+}
+.lf-guide a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.lf-guide li p { margin: 0 0 var(--lf-space-8); }
+.lf-guide code { color: var(--lf-text-secondary); font-size: 0.8125rem; }
+@media (max-width: 640px) {
+  .lf-guide li { grid-template-columns: 1fr; }
+}

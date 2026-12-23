@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
-import EtatRequete from '../../components/EtatRequete.jsx'
+import EtatRequete, { EtatVide } from '../../components/EtatRequete.jsx'
 import Montant from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import {
@@ -66,7 +66,7 @@ export default function PageTransactions() {
         </Champ>
       </form>
       <EtatRequete requete={operations} chargement="Chargement des transactions…" />
-      {operations.data && lignes.length === 0 && <p className="legende">Aucune transaction pour l'instant.</p>}
+      {operations.data && lignes.length === 0 && <EtatVide>Aucune transaction pour l'instant.</EtatVide>}
       {lignes.length > 0 && (
         <Tableau titre="Historique des opérations" masquerTitre>
           <thead>

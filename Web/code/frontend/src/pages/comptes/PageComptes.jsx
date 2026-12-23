@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
-import EtatRequete from '../../components/EtatRequete.jsx'
+import EtatRequete, { EtatVide } from '../../components/EtatRequete.jsx'
 import Montant from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import { CLES, desactiverCompte, lireDevises, listerComptes, reactiverCompte } from '../../services/comptes.js'
@@ -76,7 +76,7 @@ export default function PageComptes() {
       <EtatRequete requete={devises} chargement="" />
       {reactivation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(reactivation.error)}</p>}
       {comptes.data && liste.length === 0 && (
-        <p className="legende">{etat === 'desactives' ? 'Aucun compte désactivé.' : 'Aucun compte pour l’instant.'}</p>
+        <EtatVide>{etat === 'desactives' ? 'Aucun compte désactivé.' : 'Aucun compte pour l’instant.'}</EtatVide>
       )}
       {liste.length > 0 && (
         <Tableau titre="Soldes des comptes" masquerTitre>

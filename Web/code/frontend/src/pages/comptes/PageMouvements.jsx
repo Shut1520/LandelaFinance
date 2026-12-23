@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import ChoixPeriode from '../../components/ChoixPeriode.jsx'
-import EtatRequete from '../../components/EtatRequete.jsx'
+import EtatRequete, { EtatVide } from '../../components/EtatRequete.jsx'
 import Montant from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import { CLES, lireCompte, lireMouvements } from '../../services/comptes.js'
@@ -57,7 +57,7 @@ function Releve({ id }) {
       {mouvements.isError && Object.keys(champs).length === 0 && (
         <p className="bandeau-erreur" role="alert">{messageErreur(mouvements.error)}</p>
       )}
-      {mouvements.data && lignes.length === 0 && <p className="legende">Aucun mouvement sur cette période.</p>}
+      {mouvements.data && lignes.length === 0 && <EtatVide>Aucun mouvement sur cette période.</EtatVide>}
       {lignes.length > 0 && (
         <Tableau titre="Mouvements du compte" masquerTitre>
           <thead>

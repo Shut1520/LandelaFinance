@@ -4,7 +4,7 @@ import Badge from '../../components/Badge.jsx'
 import Alerte from '../../components/Alerte.jsx'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
-import EtatRequete from '../../components/EtatRequete.jsx'
+import EtatRequete, { EtatVide } from '../../components/EtatRequete.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import {
   CLES_ALERTES, evaluerAlertes, lireEvolutionAlerte, listerAlertes,
@@ -64,7 +64,7 @@ export default function PageAlertes() {
 
       <EtatRequete requete={alertes} chargement="Chargement des alertes…" />
       {alertes.data?.elements.length === 0 && (
-        <p className="legende">Aucune alerte pour ce filtre.</p>
+        <EtatVide>Aucune alerte pour ce filtre.</EtatVide>
       )}
       <div className="alertes__liste">
         {(alertes.data?.elements ?? []).map((alerte) => (

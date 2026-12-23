@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
-import EtatRequete from '../../components/EtatRequete.jsx'
+import EtatRequete, { EtatVide } from '../../components/EtatRequete.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import {
   CLES_CATEGORIES,
@@ -95,7 +95,7 @@ export default function PageCategories() {
       </nav>
 
       <EtatRequete requete={categories} chargement="Chargement des catégories…" />
-      {categories.data?.length === 0 && <p className="legende">Aucune catégorie dans cette vue.</p>}
+      {categories.data?.length === 0 && <EtatVide>Aucune catégorie dans cette vue.</EtatVide>}
       {categories.data && categories.data.length > 0 && (
         <Tableau titre="Catégories" masquerTitre>
           <thead>

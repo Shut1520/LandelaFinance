@@ -1,3 +1,4 @@
+import Tableau from '../../components/Tableau.jsx'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -78,11 +79,11 @@ export default function PageComptes() {
         <p className="legende">{etat === 'desactives' ? 'Aucun compte désactivé.' : 'Aucun compte pour l’instant.'}</p>
       )}
       {liste.length > 0 && (
-        <table className="table-comptes" role="table">
+        <Tableau titre="Soldes des comptes" masquerTitre>
           <thead>
             <tr role="row">
               <th scope="col" role="columnheader">Compte</th>
-              {codes.map((c) => <th scope="col" role="columnheader" key={c}>{c}</th>)}
+              {codes.map((c) => <th scope="col" role="columnheader" className="montant-cellule" key={c}>{c}</th>)}
               <th scope="col" role="columnheader"><span className="visuellement-cache">Actions</span></th>
             </tr>
           </thead>
@@ -97,7 +98,7 @@ export default function PageComptes() {
               />
             ))}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {comptes.hasNextPage && (
         <Bouton variante="secondaire" onClick={() => comptes.fetchNextPage()} disabled={comptes.isFetchingNextPage}>
@@ -136,18 +137,20 @@ function LigneCompte({ compte, codes, onDesactiver, onReactiver }) {
         </span>
       </th>
       {codes.map((c) => (
-        <td key={c} role="cell" data-devise={c}>
+        <td key={c} role="cell" className="montant-cellule" data-devise={c}>
           {parDevise[c] ? <Montant {...parDevise[c]} /> : <><span aria-hidden="true">—</span><span className="visuellement-cache">Pas de {c}</span></>}
         </td>
       ))}
-      <td role="cell" className="compte__actions">
-        <Link to={`/comptes/${compte.id}/mouvements`} aria-label={`Mouvements de ${compte.nom}`}>Mouvements</Link>
-        <Link to={`/comptes/${compte.id}/modifier`} aria-label={`Modifier ${compte.nom}`}>Modifier</Link>
-        {compte.actif ? (
-          <Bouton variante="lien" onClick={onDesactiver} aria-label={`Désactiver ${compte.nom}`}>Désactiver</Bouton>
-        ) : (
-          <Bouton variante="lien" onClick={onReactiver} aria-label={`Réactiver ${compte.nom}`}>Réactiver</Bouton>
-        )}
+      <td role="cell">
+        <div className="compte__actions">
+          <Link to={`/comptes/${compte.id}/mouvements`} aria-label={`Mouvements de ${compte.nom}`}>Mouvements</Link>
+          <Link to={`/comptes/${compte.id}/modifier`} aria-label={`Modifier ${compte.nom}`}>Modifier</Link>
+          {compte.actif ? (
+            <Bouton variante="lien" onClick={onDesactiver} aria-label={`Désactiver ${compte.nom}`}>Désactiver</Bouton>
+          ) : (
+            <Bouton variante="lien" onClick={onReactiver} aria-label={`Réactiver ${compte.nom}`}>Réactiver</Bouton>
+          )}
+        </div>
       </td>
     </tr>
   )

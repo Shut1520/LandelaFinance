@@ -1,3 +1,4 @@
+import Tableau from '../../components/Tableau.jsx'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -58,14 +59,14 @@ function Releve({ id }) {
       )}
       {mouvements.data && lignes.length === 0 && <p className="legende">Aucun mouvement sur cette période.</p>}
       {lignes.length > 0 && (
-        <table className="table-mouvements">
+        <Tableau titre="Mouvements du compte" masquerTitre>
           <thead>
             <tr><th scope="col">Date</th><th scope="col">Libellé</th><th scope="col" className="montant-cellule">Montant</th></tr>
           </thead>
           <tbody>
             {lignes.map((m) => <LigneMouvement key={`${m.nature}-${m.id}`} mouvement={m} />)}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {mouvements.hasNextPage && (
         <Bouton variante="secondaire" onClick={() => mouvements.fetchNextPage()} disabled={mouvements.isFetchingNextPage}>

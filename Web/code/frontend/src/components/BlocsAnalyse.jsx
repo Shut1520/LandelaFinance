@@ -1,3 +1,4 @@
+import Tableau from './Tableau.jsx'
 import Montant, { MontantOuNull } from './Montant.jsx'
 import { formaterDate, formaterPourcentageServeur, libelle, NATURES_DEPENSE } from '../utils/libelles.js'
 
@@ -24,29 +25,26 @@ export function ListeConstats({ constats }) {
 export function TableauRepartition({ lignes, nature = false, caption }) {
   if (!lignes?.length) return <p className="legende">Aucune dépense sur cette période.</p>
   return (
-    <div className="an-table-wrap">
-      <table className="an-table">
-        {caption && <caption>{caption}</caption>}
-        <thead>
-          <tr>
-            <th scope="col">Poste</th>
-            <th scope="col">Montant</th>
-            <th scope="col">Part du total</th>
+    <Tableau titre={caption || 'Répartition des dépenses'}>
+      <thead>
+        <tr>
+          <th scope="col">Poste</th>
+          <th scope="col" className="montant-cellule">Montant</th>
+          <th scope="col">Part du total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lignes.map((ligne, index) => (
+          <tr key={`${ligne.libelle ?? ligne.categorie ?? ligne.periode}-${index}`}>
+            <th scope="row">
+              {nature ? libelle(NATURES_DEPENSE, ligne.libelle ?? ligne.categorie) : (ligne.libelle ?? ligne.categorie ?? ligne.periode)}
+            </th>
+            <td className="montant-cellule"><MontantOuNull montant={ligne.montant ?? ligne.depenses} /></td>
+            <td>{formaterPourcentageServeur(ligne.pourcentage)}</td>
           </tr>
-        </thead>
-        <tbody>
-          {lignes.map((ligne, index) => (
-            <tr key={`${ligne.libelle ?? ligne.categorie ?? ligne.periode}-${index}`}>
-              <th scope="row">
-                {nature ? libelle(NATURES_DEPENSE, ligne.libelle ?? ligne.categorie) : (ligne.libelle ?? ligne.categorie ?? ligne.periode)}
-              </th>
-              <td><MontantOuNull montant={ligne.montant ?? ligne.depenses} /></td>
-              <td>{formaterPourcentageServeur(ligne.pourcentage)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Tableau>
   )
 }
 
@@ -61,47 +59,45 @@ const CLASSES = {
 export function TableauComparaison({ lignes, nature = false }) {
   if (!lignes?.length) return <p className="legende">Aucune catégorie sur ces périodes.</p>
   return (
-    <div className="an-table-wrap">
-      <table className="an-table">
-        <thead>
-          <tr>
-            <th scope="col">Poste</th>
-            <th scope="col">Période de référence</th>
-            <th scope="col">Période comparée</th>
-            <th scope="col">Variation</th>
-            <th scope="col">Variation %</th>
-            <th scope="col">Évolution</th>
-            <th scope="col">Rang</th>
+    <Tableau titre="Comparaison des périodes">
+      <thead>
+        <tr>
+          <th scope="col">Poste</th>
+          <th scope="col" className="montant-cellule">Période de référence</th>
+          <th scope="col" className="montant-cellule">Période comparée</th>
+          <th scope="col" className="montant-cellule">Variation</th>
+          <th scope="col">Variation %</th>
+          <th scope="col">Évolution</th>
+          <th scope="col">Rang</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lignes.map((ligne) => (
+          <tr key={ligne.libelle}>
+            <th scope="row">
+              {nature ? libelle(NATURES_DEPENSE, ligne.libelle) : ligne.libelle}
+              {ligne.plus_forte_hausse && (
+                <>
+                  {' '}<Badge ton="info">Plus forte hausse</Badge>
+                </>
+              )}
+              {ligne.depassement && (
+                <span className="legende an-depassement-ligne">
+                  {' '}Dépassement : <Montant {...ligne.depassement.depassement} />
+                  {ligne.depassement.recurrent ? ' (récurrent)' : ''}
+                </span>
+              )}
+            </th>
+            <td className="montant-cellule"><MontantOuNull montant={ligne.montant_a} /></td>
+            <td className="montant-cellule"><MontantOuNull montant={ligne.montant_b} /></td>
+            <td className="montant-cellule"><MontantOuNull montant={ligne.variation} /></td>
+            <td>{formaterPourcentageServeur(ligne.variation_pct)}</td>
+            <td>{CLASSES[ligne.classe] ?? ligne.classe}</td>
+            <td>{ligne.classement ?? '—'}</td>
           </tr>
-        </thead>
-        <tbody>
-          {lignes.map((ligne) => (
-            <tr key={ligne.libelle}>
-              <th scope="row">
-                {nature ? libelle(NATURES_DEPENSE, ligne.libelle) : ligne.libelle}
-                {ligne.plus_forte_hausse && (
-                  <>
-                    {' '}<Badge ton="info">Plus forte hausse</Badge>
-                  </>
-                )}
-                {ligne.depassement && (
-                  <span className="legende an-depassement-ligne">
-                    {' '}Dépassement : <Montant {...ligne.depassement.depassement} />
-                    {ligne.depassement.recurrent ? ' (récurrent)' : ''}
-                  </span>
-                )}
-              </th>
-              <td><MontantOuNull montant={ligne.montant_a} /></td>
-              <td><MontantOuNull montant={ligne.montant_b} /></td>
-              <td><MontantOuNull montant={ligne.variation} /></td>
-              <td>{formaterPourcentageServeur(ligne.variation_pct)}</td>
-              <td>{CLASSES[ligne.classe] ?? ligne.classe}</td>
-              <td>{ligne.classement ?? '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Tableau>
   )
 }
 
@@ -128,31 +124,28 @@ export function BlocBudgets({ budgets, depassements }) {
                 <span className="legende">Dépassement : <Montant {...budget.depassement} /></span>
               )}
               {budget.par_categorie?.length > 0 && (
-                <div className="an-table-wrap">
-                  <table className="an-table">
-                    <caption>Limites par catégorie — {budget.libelle}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Catégorie</th>
-                        <th scope="col">Limite</th>
-                        <th scope="col">Dépense</th>
-                        <th scope="col">Reste</th>
-                        <th scope="col">Consommation</th>
+                <Tableau titre={`Limites par catégorie — ${budget.libelle}`}>
+                  <thead>
+                    <tr>
+                      <th scope="col">Catégorie</th>
+                      <th scope="col" className="montant-cellule">Limite</th>
+                      <th scope="col" className="montant-cellule">Dépense</th>
+                      <th scope="col" className="montant-cellule">Reste</th>
+                      <th scope="col">Consommation</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {budget.par_categorie.map((ligne) => (
+                      <tr key={ligne.categorie_id}>
+                        <th scope="row">{ligne.categorie}</th>
+                        <td className="montant-cellule"><Montant {...ligne.limite} /></td>
+                        <td className="montant-cellule"><Montant {...ligne.depense} /></td>
+                        <td className="montant-cellule"><Montant {...ligne.reste} /></td>
+                        <td>{formaterPourcentageServeur(ligne.consommation_pct)}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {budget.par_categorie.map((ligne) => (
-                        <tr key={ligne.categorie_id}>
-                          <th scope="row">{ligne.categorie}</th>
-                          <td><Montant {...ligne.limite} /></td>
-                          <td><Montant {...ligne.depense} /></td>
-                          <td><Montant {...ligne.reste} /></td>
-                          <td>{formaterPourcentageServeur(ligne.consommation_pct)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </Tableau>
               )}
             </div>
           ))}
@@ -161,33 +154,30 @@ export function BlocBudgets({ budgets, depassements }) {
       {depassements?.length > 0 && (
         <>
           <h3>Dépassements</h3>
-          <div className="an-table-wrap">
-            <table className="an-table">
-              <caption>Dépassements de budget sur la période</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Budget</th>
-                  <th scope="col">Catégorie</th>
-                  <th scope="col">Limite</th>
-                  <th scope="col">Dépense</th>
-                  <th scope="col">Dépassement</th>
-                  <th scope="col">Récurrent</th>
+          <Tableau titre="Dépassements de budget sur la période">
+            <thead>
+              <tr>
+                <th scope="col">Budget</th>
+                <th scope="col">Catégorie</th>
+                <th scope="col" className="montant-cellule">Limite</th>
+                <th scope="col" className="montant-cellule">Dépense</th>
+                <th scope="col" className="montant-cellule">Dépassement</th>
+                <th scope="col">Récurrent</th>
+              </tr>
+            </thead>
+            <tbody>
+              {depassements.map((d, index) => (
+                <tr key={`${d.budget_id}-${d.categorie_id ?? 'global'}-${index}`}>
+                  <th scope="row">{d.budget_libelle}</th>
+                  <td>{d.categorie ?? 'Global'}</td>
+                  <td className="montant-cellule"><Montant {...d.limite} /></td>
+                  <td className="montant-cellule"><Montant {...d.depense} /></td>
+                  <td className="montant-cellule"><Montant {...d.depassement} /></td>
+                  <td>{d.recurrent ? <Badge ton="info">Oui</Badge> : 'Non'}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {depassements.map((d, index) => (
-                  <tr key={`${d.budget_id}-${d.categorie_id ?? 'global'}-${index}`}>
-                    <th scope="row">{d.budget_libelle}</th>
-                    <td>{d.categorie ?? 'Global'}</td>
-                    <td><Montant {...d.limite} /></td>
-                    <td><Montant {...d.depense} /></td>
-                    <td><Montant {...d.depassement} /></td>
-                    <td>{d.recurrent ? <Badge ton="info">Oui</Badge> : 'Non'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </Tableau>
         </>
       )}
     </>

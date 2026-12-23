@@ -20,11 +20,6 @@
 .an-carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 16px 20px; min-width: 200px; flex: 1 1 200px; }
 .an-carte > .legende { display: block; margin-bottom: 6px; }
 .an-carte .legende { display: block; margin-top: 6px; }
-.an-table-wrap { overflow-x: auto; }
-.an-table { border-collapse: collapse; width: 100%; min-width: 560px; }
-.an-table caption { text-align: left; font-weight: bold; padding-bottom: 8px; }
-.an-table th, .an-table td { border-bottom: 1px solid var(--trait-pale); padding: 8px 10px; text-align: left; vertical-align: top; }
-.an-table thead th { color: var(--graphite-doux); font-weight: normal; }
 .an-constats { list-style: none; padding: 0; margin: 12px 0 0; }
 .an-constat { border-left: 3px solid var(--encre-bleue); padding: 4px 0 4px 12px; margin-bottom: 12px; }
 .an-constat p { margin: 4px 0 0; color: var(--graphite-doux); }

@@ -1,3 +1,4 @@
+import Tableau from '../../components/Tableau.jsx'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -67,7 +68,7 @@ export default function PageTransactions() {
       <EtatRequete requete={operations} chargement="Chargement des transactions…" />
       {operations.data && lignes.length === 0 && <p className="legende">Aucune transaction pour l'instant.</p>}
       {lignes.length > 0 && (
-        <table className="table-historique">
+        <Tableau titre="Historique des opérations" masquerTitre>
           <thead>
             <tr><th scope="col">Date</th><th scope="col">Libellé</th><th scope="col">Type</th><th scope="col" className="montant-cellule">Montant</th><th scope="col"><span className="visuellement-cache">Actions</span></th></tr>
           </thead>
@@ -78,18 +79,20 @@ export default function PageTransactions() {
                 <th scope="row">{operation.description || operation.categorie?.nom || 'Opération'}</th>
                 <td>{operation.type_operation}</td>
                 <td className="montant-cellule"><Montant {...operation.montant} /></td>
-                <td className="historique__actions">
-                  <Link to={`/transactions/${operation.id}`}>Détail</Link>
-                  {operation.statut === 'ACTIVE' && (
-                    <Bouton variante="lien" onClick={() => ouvrirAnnulation(operation)} aria-label={`Annuler ${operation.description || 'l’opération'}`}>
-                      Annuler
-                    </Bouton>
-                  )}
+                <td>
+                  <div className="historique__actions">
+                    <Link to={`/transactions/${operation.id}`}>Détail</Link>
+                    {operation.statut === 'ACTIVE' && (
+                      <Bouton variante="lien" onClick={() => ouvrirAnnulation(operation)} aria-label={`Annuler ${operation.description || 'l’opération'}`}>
+                        Annuler
+                      </Bouton>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {operations.hasNextPage && (
         <Bouton variante="secondaire" onClick={() => operations.fetchNextPage()} disabled={operations.isFetchingNextPage}>

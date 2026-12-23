@@ -1,3 +1,4 @@
+import Tableau from '../../components/Tableau.jsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import Bouton from '../../components/Bouton.jsx'
@@ -96,7 +97,7 @@ export default function PageCategories() {
       <EtatRequete requete={categories} chargement="Chargement des catégories…" />
       {categories.data?.length === 0 && <p className="legende">Aucune catégorie dans cette vue.</p>}
       {categories.data && categories.data.length > 0 && (
-        <table className="table-categories" role="table">
+        <Tableau titre="Catégories" masquerTitre>
           <thead>
             <tr role="row">
               <th scope="col" role="columnheader">Nom</th>
@@ -111,22 +112,24 @@ export default function PageCategories() {
                 <th scope="row" role="rowheader">{categorie.nom}</th>
                 <td role="cell">{categorie.personnalisee ? 'Personnalisée' : 'Par défaut'}</td>
                 <td role="cell">{categorie.active ? 'Active' : 'Désactivée'}</td>
-                <td role="cell" className="categorie__actions">
-                  {categorie.personnalisee && (
-                    <>
-                      <Bouton variante="lien" onClick={() => { modification.reset(); setNomModifie(categorie.nom); setAModifier(categorie) }} aria-label={`Renommer ${categorie.nom}`}>Renommer</Bouton>
-                      {categorie.active ? (
-                        <Bouton variante="lien" onClick={() => { desactivation.reset(); setADesactiver(categorie) }} aria-label={`Désactiver ${categorie.nom}`}>Désactiver</Bouton>
-                      ) : (
-                        <Bouton variante="lien" onClick={() => reactivation.mutate(categorie.id)} disabled={reactivation.isPending} aria-label={`Réactiver ${categorie.nom}`}>Réactiver</Bouton>
-                      )}
-                    </>
-                  )}
+                <td role="cell">
+                  <div className="categorie__actions">
+                    {categorie.personnalisee && (
+                      <>
+                        <Bouton variante="lien" onClick={() => { modification.reset(); setNomModifie(categorie.nom); setAModifier(categorie) }} aria-label={`Renommer ${categorie.nom}`}>Renommer</Bouton>
+                        {categorie.active ? (
+                          <Bouton variante="lien" onClick={() => { desactivation.reset(); setADesactiver(categorie) }} aria-label={`Désactiver ${categorie.nom}`}>Désactiver</Bouton>
+                        ) : (
+                          <Bouton variante="lien" onClick={() => reactivation.mutate(categorie.id)} disabled={reactivation.isPending} aria-label={`Réactiver ${categorie.nom}`}>Réactiver</Bouton>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {reactivation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(reactivation.error)}</p>}
 

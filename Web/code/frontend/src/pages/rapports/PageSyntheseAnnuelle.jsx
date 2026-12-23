@@ -1,3 +1,4 @@
+import Tableau from '../../components/Tableau.jsx'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
@@ -100,33 +101,30 @@ export default function PageSyntheseAnnuelle() {
 
           <section className="an-bloc" aria-labelledby="synthese-mois-titre">
             <h2 id="synthese-mois-titre">Mois par mois</h2>
-            <div className="an-table-wrap">
-              <table className="an-table">
-                <caption>Revenus, dépenses, épargne et solde de chaque mois</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Mois</th>
-                    <th scope="col">Revenus</th>
-                    <th scope="col">Dépenses nettes</th>
-                    <th scope="col">Épargne nette</th>
-                    <th scope="col">Solde</th>
-                    <th scope="col">Taux d’épargne</th>
+            <Tableau titre="Revenus, dépenses, épargne et solde de chaque mois">
+              <thead>
+                <tr>
+                  <th scope="col">Mois</th>
+                  <th scope="col" className="montant-cellule">Revenus</th>
+                  <th scope="col" className="montant-cellule">Dépenses nettes</th>
+                  <th scope="col" className="montant-cellule">Épargne nette</th>
+                  <th scope="col" className="montant-cellule">Solde</th>
+                  <th scope="col">Taux d’épargne</th>
+                </tr>
+              </thead>
+              <tbody>
+                {donnees.mois.map((ligneMois, index) => (
+                  <tr key={ligneMois.mois}>
+                    <th scope="row">{NOMS_MOIS[index]} {donnees.annee}</th>
+                    <td className="montant-cellule"><MontantOuNull montant={ligneMois.revenus} /></td>
+                    <td className="montant-cellule"><MontantOuNull montant={ligneMois.depenses} /></td>
+                    <td className="montant-cellule"><MontantOuNull montant={ligneMois.epargne} /></td>
+                    <td className="montant-cellule"><MontantOuNull montant={ligneMois.solde} /></td>
+                    <td>{formaterPourcentageServeur(ligneMois.taux_epargne)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {donnees.mois.map((ligneMois, index) => (
-                    <tr key={ligneMois.mois}>
-                      <th scope="row">{NOMS_MOIS[index]} {donnees.annee}</th>
-                      <td><MontantOuNull montant={ligneMois.revenus} /></td>
-                      <td><MontantOuNull montant={ligneMois.depenses} /></td>
-                      <td><MontantOuNull montant={ligneMois.epargne} /></td>
-                      <td><MontantOuNull montant={ligneMois.solde} /></td>
-                      <td>{formaterPourcentageServeur(ligneMois.taux_epargne)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </Tableau>
           </section>
 
           <section className="an-bloc" aria-labelledby="synthese-repartition-titre">

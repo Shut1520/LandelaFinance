@@ -1,3 +1,4 @@
+import Tableau from '../../components/Tableau.jsx'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import Bouton from '../../components/Bouton.jsx'
@@ -101,71 +102,65 @@ function SectionHabitudes() {
           {donnees.petites_depenses.length === 0 ? (
             <p className="legende">Aucune petite dépense sur cette période.</p>
           ) : (
-            <div className="an-table-wrap">
-              <table className="an-table">
-                <caption>Cumuls de petites dépenses par catégorie</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Catégorie</th>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Total</th>
-                    <th scope="col">Part des dépenses</th>
-                    <th scope="col">Cumul significatif</th>
+            <Tableau titre="Cumuls de petites dépenses par catégorie">
+              <thead>
+                <tr>
+                  <th scope="col">Catégorie</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col" className="montant-cellule">Total</th>
+                  <th scope="col">Part des dépenses</th>
+                  <th scope="col">Cumul significatif</th>
+                </tr>
+              </thead>
+              <tbody>
+                {donnees.petites_depenses.map((groupe) => (
+                  <tr key={groupe.categorie_id}>
+                    <th scope="row">{groupe.categorie}</th>
+                    <td>{groupe.nombre}</td>
+                    <td className="montant-cellule"><MontantOuNull montant={groupe.montant_total} /></td>
+                    <td>{formaterPourcentageServeur(groupe.pourcentage_total)}</td>
+                    <td>
+                      {groupe.significatif === true ? <Badge ton="info">Oui</Badge>
+                        : groupe.significatif === false ? 'Non' : '—'}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {donnees.petites_depenses.map((groupe) => (
-                    <tr key={groupe.categorie_id}>
-                      <th scope="row">{groupe.categorie}</th>
-                      <td>{groupe.nombre}</td>
-                      <td><MontantOuNull montant={groupe.montant_total} /></td>
-                      <td>{formaterPourcentageServeur(groupe.pourcentage_total)}</td>
-                      <td>
-                        {groupe.significatif === true ? <Badge ton="info">Oui</Badge>
-                          : groupe.significatif === false ? 'Non' : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </Tableau>
           )}
 
           <h3>Dépenses répétitives</h3>
           {donnees.depenses_repetitives.length === 0 ? (
             <p className="legende">Aucune dépense répétitive détectée sur cette période.</p>
           ) : (
-            <div className="an-table-wrap">
-              <table className="an-table">
-                <caption>Dépenses répétitives détectées</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Description</th>
-                    <th scope="col">Catégorie</th>
-                    <th scope="col">Occurrences</th>
-                    <th scope="col">Total</th>
-                    <th scope="col">Montant moyen</th>
-                    <th scope="col">Écart moyen</th>
-                    <th scope="col">Première</th>
-                    <th scope="col">Dernière</th>
+            <Tableau titre="Dépenses répétitives détectées">
+              <thead>
+                <tr>
+                  <th scope="col">Description</th>
+                  <th scope="col">Catégorie</th>
+                  <th scope="col">Occurrences</th>
+                  <th scope="col" className="montant-cellule">Total</th>
+                  <th scope="col" className="montant-cellule">Montant moyen</th>
+                  <th scope="col">Écart moyen</th>
+                  <th scope="col">Première</th>
+                  <th scope="col">Dernière</th>
+                </tr>
+              </thead>
+              <tbody>
+                {donnees.depenses_repetitives.map((groupe) => (
+                  <tr key={`${groupe.categorie_id}-${groupe.description}`}>
+                    <th scope="row">{groupe.description}</th>
+                    <td>{groupe.categorie}</td>
+                    <td>{groupe.nombre}</td>
+                    <td className="montant-cellule"><MontantOuNull montant={groupe.montant_total} /></td>
+                    <td className="montant-cellule"><MontantOuNull montant={groupe.montant_moyen} /></td>
+                    <td>{groupe.ecart_moyen_jours ? `${groupe.ecart_moyen_jours} jours` : '—'}</td>
+                    <td>{formaterDate(groupe.premiere_date)}</td>
+                    <td>{formaterDate(groupe.derniere_date)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {donnees.depenses_repetitives.map((groupe) => (
-                    <tr key={`${groupe.categorie_id}-${groupe.description}`}>
-                      <th scope="row">{groupe.description}</th>
-                      <td>{groupe.categorie}</td>
-                      <td>{groupe.nombre}</td>
-                      <td><MontantOuNull montant={groupe.montant_total} /></td>
-                      <td><MontantOuNull montant={groupe.montant_moyen} /></td>
-                      <td>{groupe.ecart_moyen_jours ? `${groupe.ecart_moyen_jours} jours` : '—'}</td>
-                      <td>{formaterDate(groupe.premiere_date)}</td>
-                      <td>{formaterDate(groupe.derniere_date)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </Tableau>
           )}
           <ListeConstats constats={donnees.constats} />
         </>
@@ -285,33 +280,30 @@ function SectionComparaison() {
           {donnees.depassements.length > 0 && (
             <>
               <h3>Dépassements de budget</h3>
-              <div className="an-table-wrap">
-                <table className="an-table">
-                  <caption>Dépassements sur la période comparée</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Budget</th>
-                      <th scope="col">Catégorie</th>
-                      <th scope="col">Limite</th>
-                      <th scope="col">Dépense</th>
-                      <th scope="col">Dépassement</th>
-                      <th scope="col">Récurrent</th>
+              <Tableau titre="Dépassements sur la période comparée">
+                <thead>
+                  <tr>
+                    <th scope="col">Budget</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col" className="montant-cellule">Limite</th>
+                    <th scope="col" className="montant-cellule">Dépense</th>
+                    <th scope="col" className="montant-cellule">Dépassement</th>
+                    <th scope="col">Récurrent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {donnees.depassements.map((d, index) => (
+                    <tr key={`${d.budget_id}-${d.categorie_id ?? 'global'}-${index}`}>
+                      <th scope="row">{d.budget_libelle}</th>
+                      <td>{d.categorie ?? 'Global'}</td>
+                      <td className="montant-cellule"><Montant {...d.limite} /></td>
+                      <td className="montant-cellule"><Montant {...d.depense} /></td>
+                      <td className="montant-cellule"><Montant {...d.depassement} /></td>
+                      <td>{d.recurrent ? <Badge ton="info">Oui</Badge> : 'Non'}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {donnees.depassements.map((d, index) => (
-                      <tr key={`${d.budget_id}-${d.categorie_id ?? 'global'}-${index}`}>
-                        <th scope="row">{d.budget_libelle}</th>
-                        <td>{d.categorie ?? 'Global'}</td>
-                        <td><Montant {...d.limite} /></td>
-                        <td><Montant {...d.depense} /></td>
-                        <td><Montant {...d.depassement} /></td>
-                        <td>{d.recurrent ? <Badge ton="info">Oui</Badge> : 'Non'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </Tableau>
             </>
           )}
           <ListeConstats constats={donnees.constats} />

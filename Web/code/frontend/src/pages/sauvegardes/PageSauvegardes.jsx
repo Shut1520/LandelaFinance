@@ -1,3 +1,4 @@
+import Tableau from '../../components/Tableau.jsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import Bouton from '../../components/Bouton.jsx'
@@ -112,44 +113,41 @@ function SectionSauvegardes() {
         <p className="legende">Aucune sauvegarde pour le moment.</p>
       )}
       {liste.data && liste.data.elements.length > 0 && (
-        <div className="an-table-wrap">
-          <table className="an-table">
-            <caption>Sauvegardes créées</caption>
-            <thead>
-              <tr>
-                <th scope="col">Fichier</th>
-                <th scope="col">Créée le</th>
-                <th scope="col">Type</th>
-                <th scope="col">Version</th>
-                <th scope="col">Taille</th>
-                <th scope="col">Actions</th>
+        <Tableau titre="Sauvegardes créées">
+          <thead>
+            <tr>
+              <th scope="col">Fichier</th>
+              <th scope="col">Créée le</th>
+              <th scope="col">Type</th>
+              <th scope="col">Version</th>
+              <th scope="col">Taille</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {liste.data.elements.map((fiche) => (
+              <tr key={fiche.id}>
+                <th scope="row" title={`Empreinte SHA-256 : ${fiche.empreinte}`}>
+                  {fiche.nom_fichier}
+                </th>
+                <td>{formaterDateHeure(fiche.cree_le)}</td>
+                <td>{libelle(TYPES_SAUVEGARDE, fiche.type_sauvegarde)}</td>
+                <td>{fiche.version_schema}</td>
+                <td>{formaterTaille(fiche.taille_octets)}</td>
+                <td>
+                  <span className="sauvegardes__actions">
+                    <Bouton variante="secondaire" onClick={() => telecharger(fiche)}>
+                      Télécharger
+                    </Bouton>
+                    <Bouton variante="danger" onClick={() => setConfirmationId(fiche.id)}>
+                      Restaurer
+                    </Bouton>
+                  </span>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {liste.data.elements.map((fiche) => (
-                <tr key={fiche.id}>
-                  <th scope="row" title={`Empreinte SHA-256 : ${fiche.empreinte}`}>
-                    {fiche.nom_fichier}
-                  </th>
-                  <td>{formaterDateHeure(fiche.cree_le)}</td>
-                  <td>{libelle(TYPES_SAUVEGARDE, fiche.type_sauvegarde)}</td>
-                  <td>{fiche.version_schema}</td>
-                  <td>{formaterTaille(fiche.taille_octets)}</td>
-                  <td>
-                    <span className="sauvegardes__actions">
-                      <Bouton variante="secondaire" onClick={() => telecharger(fiche)}>
-                        Télécharger
-                      </Bouton>
-                      <Bouton variante="danger" onClick={() => setConfirmationId(fiche.id)}>
-                        Restaurer
-                      </Bouton>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </Tableau>
       )}
       {confirmationId !== null && (
         <div className="sauvegardes__confirmation" role="alertdialog" aria-labelledby="confirmation-restauration-titre">
@@ -218,33 +216,30 @@ function SectionJournal() {
         <p className="legende">Aucune restauration pour le moment.</p>
       )}
       {journal.data && journal.data.elements.length > 0 && (
-        <div className="an-table-wrap">
-          <table className="an-table">
-            <caption>Restaurations effectuées</caption>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Sauvegarde restaurée</th>
-                <th scope="col">Sauvegarde de sécurité</th>
-                <th scope="col">Résultat</th>
+        <Tableau titre="Restaurations effectuées">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Sauvegarde restaurée</th>
+              <th scope="col">Sauvegarde de sécurité</th>
+              <th scope="col">Résultat</th>
+            </tr>
+          </thead>
+          <tbody>
+            {journal.data.elements.map((r) => (
+              <tr key={r.id}>
+                <th scope="row">{formaterDateHeure(r.date_heure)}</th>
+                <td>#{r.sauvegarde_id}</td>
+                <td>#{r.sauvegarde_securite_id}</td>
+                <td>
+                  {r.resultat === 'REUSSIE'
+                    ? <Badge ton="succes">Réussie</Badge>
+                    : <Badge ton="danger">Échec</Badge>}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {journal.data.elements.map((r) => (
-                <tr key={r.id}>
-                  <th scope="row">{formaterDateHeure(r.date_heure)}</th>
-                  <td>#{r.sauvegarde_id}</td>
-                  <td>#{r.sauvegarde_securite_id}</td>
-                  <td>
-                    {r.resultat === 'REUSSIE'
-                      ? <Badge ton="succes">Réussie</Badge>
-                      : <Badge ton="danger">Échec</Badge>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </Tableau>
       )}
       <div className="an-actions">
         <Bouton variante="secondaire" onClick={exporterJournal}>

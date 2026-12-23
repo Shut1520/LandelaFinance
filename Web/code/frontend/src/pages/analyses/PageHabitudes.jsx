@@ -85,7 +85,7 @@ function SectionHabitudes() {
               <MontantOuNull montant={donnees.total_petites_depenses} />
               <span className="legende">
                 {donnees.nombre_petites_depenses} dépense(s)
-                {donnees.cumul_significatif === true && <> — <Badge ton="hausse">Cumul significatif</Badge></>}
+                {donnees.cumul_significatif === true && <> — <Badge ton="info">Cumul significatif</Badge></>}
                 {donnees.cumul_significatif === false && ' — non significatif'}
               </span>
             </div>
@@ -121,7 +121,7 @@ function SectionHabitudes() {
                       <td><MontantOuNull montant={groupe.montant_total} /></td>
                       <td>{formaterPourcentageServeur(groupe.pourcentage_total)}</td>
                       <td>
-                        {groupe.significatif === true ? <Badge ton="hausse">Oui</Badge>
+                        {groupe.significatif === true ? <Badge ton="info">Oui</Badge>
                           : groupe.significatif === false ? 'Non' : '—'}
                       </td>
                     </tr>
@@ -306,7 +306,7 @@ function SectionComparaison() {
                         <td><Montant {...d.limite} /></td>
                         <td><Montant {...d.depense} /></td>
                         <td><Montant {...d.depassement} /></td>
-                        <td>{d.recurrent ? <Badge ton="hausse">Oui</Badge> : 'Non'}</td>
+                        <td>{d.recurrent ? <Badge ton="info">Oui</Badge> : 'Non'}</td>
                       </tr>
                     ))}
                   </tbody>

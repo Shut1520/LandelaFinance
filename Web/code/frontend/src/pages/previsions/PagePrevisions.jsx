@@ -1,3 +1,4 @@
+import Badge from '../../components/Badge.jsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -158,9 +159,9 @@ function CartePrevision({ prevision, comptes, nomCompte, nomCategorie }) {
       <header>
         <div>
           <h2>{prevision.libelle}</h2>
-          <span className={`previsions__statut previsions__statut--${prevision.etat.toLowerCase()}`}>
+          <Badge ton={{ PREVUE: 'info', REALISEE: 'succes', REPORTEE: 'attention', EN_RETARD: 'danger' }[prevision.etat]}>
             {ETATS_PREVISION[prevision.etat]}
-          </span>
+          </Badge>
           {prevision.estimation && <span className="previsions__estimation">Montant estimé</span>}
         </div>
         <p className="previsions__echeance">

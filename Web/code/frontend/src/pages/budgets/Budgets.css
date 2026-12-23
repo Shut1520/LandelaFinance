@@ -6,9 +6,6 @@
 .budgets__budget { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
 .budgets__budget header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
 .budgets__budget h2 { margin: 0 0 4px; }
-.budgets__statut { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
-.budgets__statut--actif { background: var(--surligneur); }
-.budgets__statut--cloture { background: #e8f4eb; }
 .budgets__limites-actuelles { padding-left: 20px; }
 .budgets__suivi { border-top: 1px solid var(--trait-pale); padding-top: 12px; }
 .budgets__suivi p { display: flex; justify-content: space-between; gap: 12px; }

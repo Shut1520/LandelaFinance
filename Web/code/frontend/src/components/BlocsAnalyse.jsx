@@ -1,11 +1,9 @@
 import Montant, { MontantOuNull } from './Montant.jsx'
 import { formaterDate, formaterPourcentageServeur, libelle, NATURES_DEPENSE } from '../utils/libelles.js'
 
-export { MontantOuNull }
+import Badge from './Badge.jsx'
 
-export function Badge({ children, ton = 'neutre' }) {
-  return <span className={`an-badge an-badge--${ton}`}>{children}</span>
-}
+export { Badge, MontantOuNull }
 
 /** Constats justifiés renvoyés par le serveur (EF-AN-010), sans jugement ajouté. */
 export function ListeConstats({ constats }) {
@@ -83,7 +81,7 @@ export function TableauComparaison({ lignes, nature = false }) {
                 {nature ? libelle(NATURES_DEPENSE, ligne.libelle) : ligne.libelle}
                 {ligne.plus_forte_hausse && (
                   <>
-                    {' '}<Badge ton="hausse">Plus forte hausse</Badge>
+                    {' '}<Badge ton="info">Plus forte hausse</Badge>
                   </>
                 )}
                 {ligne.depassement && (
@@ -184,7 +182,7 @@ export function BlocBudgets({ budgets, depassements }) {
                     <td><Montant {...d.limite} /></td>
                     <td><Montant {...d.depense} /></td>
                     <td><Montant {...d.depassement} /></td>
-                    <td>{d.recurrent ? <Badge ton="hausse">Oui</Badge> : 'Non'}</td>
+                    <td>{d.recurrent ? <Badge ton="info">Oui</Badge> : 'Non'}</td>
                   </tr>
                 ))}
               </tbody>

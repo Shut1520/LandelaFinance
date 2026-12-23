@@ -22,10 +22,6 @@
 .epargne__objectifs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .epargne__objectif header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
 .epargne__objectif header p { text-align: right; }
-.epargne__statut { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
-.epargne__statut--en_cours { background: var(--surligneur); }
-.epargne__statut--atteint { background: #e8f4eb; }
-.epargne__statut--abandonne { background: #fcebea; }
 .epargne__objectif progress { width: 100%; accent-color: var(--encre-bleue); }
 .epargne__actions { display: flex; flex-wrap: wrap; align-items: start; gap: 10px; margin: 16px 0; }
 .epargne__action { flex: 1 1 180px; border: 1px solid var(--trait-pale); padding: 10px; }

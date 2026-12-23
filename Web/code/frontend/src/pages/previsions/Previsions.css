@@ -6,12 +6,6 @@
 .previsions__carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
 .previsions__carte header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .previsions__carte h2 { margin: 0 0 8px; }
-.previsions__statut { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
-.previsions__statut--prevue { background: var(--surligneur); }
-.previsions__statut--realisee { background: #e8f4eb; }
-.previsions__statut--annulee { background: #eceae6; }
-.previsions__statut--reportee { background: #e3ecf7; }
-.previsions__statut--en_retard { background: #f9e8e3; }
 .previsions__estimation { display: inline-block; margin-left: 8px; font-size: 13px; font-style: italic; }
 .previsions__echeance { margin: 0; text-align: right; }
 .previsions__frais { padding-left: 20px; }

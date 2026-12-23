@@ -1,3 +1,4 @@
+import Badge from '../../components/Badge.jsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import Bouton from '../../components/Bouton.jsx'
@@ -172,9 +173,9 @@ function CarteBudget({ budget, categories, onChange }) {
       <header>
         <div>
           <h2>{budget.libelle}</h2>
-          <span className={`budgets__statut budgets__statut--${budget.statut.toLowerCase()}`}>
+          <Badge ton={budget.statut === 'ACTIF' ? 'info' : 'neutre'}>
             {budget.statut === 'ACTIF' ? 'Actif' : 'Clôturé'}
-          </span>
+          </Badge>
         </div>
         <p>{formaterDate(budget.periode_debut)} — {formaterDate(budget.periode_fin)}</p>
       </header>

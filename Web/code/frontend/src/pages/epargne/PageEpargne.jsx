@@ -1,3 +1,4 @@
+import Badge from '../../components/Badge.jsx'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -232,9 +233,9 @@ function ObjectifCarte({ objectif, comptesDisponibles, onChange }) {
       <header>
         <div>
           <h3>{objectif.nom}</h3>
-          <span className={`epargne__statut epargne__statut--${objectif.statut.toLowerCase()}`}>
+          <Badge ton={{ EN_COURS: 'info', ATTEINT: 'succes' }[objectif.statut]}>
             {STATUTS[objectif.statut]}
-          </span>
+          </Badge>
         </div>
         <p><Montant {...objectif.epargne} /> sur <Montant {...objectif.cible} /></p>
       </header>

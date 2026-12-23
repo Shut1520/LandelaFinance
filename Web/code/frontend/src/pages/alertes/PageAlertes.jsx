@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import Badge from '../../components/Badge.jsx'
+import Alerte from '../../components/Alerte.jsx'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
@@ -39,8 +41,8 @@ export default function PageAlertes() {
           {evaluation.isPending ? 'Évaluation…' : 'Évaluer maintenant'}
         </Bouton>
       </div>
-      {evaluation.isError && <p className="bandeau-erreur" role="alert">{messageErreur(evaluation.error)}</p>}
-      {evaluation.isSuccess && <p className="legende" role="status">Évaluation terminée.</p>}
+      {evaluation.isError && <Alerte ton="danger">{messageErreur(evaluation.error)}</Alerte>}
+      {evaluation.isSuccess && <Alerte ton="succes">Évaluation terminée.</Alerte>}
 
       <div className="alertes__filtres">
         <Champ libelle="Statut">
@@ -70,9 +72,9 @@ export default function PageAlertes() {
             <header>
               <div>
                 <h2>{TYPES[alerte.type_alerte]}</h2>
-                <span className="legende">{alerte.niveau}</span>
+                <Badge ton={{ INFO: 'info', ATTENTION: 'attention', CRITIQUE: 'danger' }[alerte.niveau]}>{alerte.niveau}</Badge>
               </div>
-              <span className="legende">{alerte.statut === 'ACTIVE' ? 'Active' : 'Résolue'}</span>
+              <Badge ton={alerte.statut === 'ACTIVE' ? 'info' : 'succes'}>{alerte.statut === 'ACTIVE' ? 'Active' : 'Résolue'}</Badge>
             </header>
             <p>{alerte.message}</p>
             <p className="legende">Créée le {formaterDate(alerte.creee_le)}</p>

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import Bouton from '../../components/Bouton.jsx'
-import { Badge } from '../../components/BlocsAnalyse.jsx'
+import Badge from '../../components/Badge.jsx'
 import Champ from '../../components/Champ.jsx'
 import ChoixPeriode from '../../components/ChoixPeriode.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
@@ -237,8 +237,8 @@ function SectionJournal() {
                   <td>#{r.sauvegarde_securite_id}</td>
                   <td>
                     {r.resultat === 'REUSSIE'
-                      ? <Badge ton="bon">Réussie</Badge>
-                      : <Badge ton="hausse">Échec</Badge>}
+                      ? <Badge ton="succes">Réussie</Badge>
+                      : <Badge ton="danger">Échec</Badge>}
                   </td>
                 </tr>
               ))}

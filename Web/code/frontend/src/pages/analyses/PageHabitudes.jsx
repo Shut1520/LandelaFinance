@@ -49,9 +49,7 @@ function SectionHabitudes() {
     <section className="an-bloc" aria-labelledby="habitudes-titre">
       <h2 id="habitudes-titre">Petites dépenses et dépenses répétitives</h2>
       <div className="analyses__filtres">
-        <div className="analyses__periode">
-          <ChoixPeriode valeur={periode} onChange={setPeriode} />
-        </div>
+        <ChoixPeriode valeur={periode} onChange={setPeriode} />
         <Champ
           libelle="Seuil d’une petite dépense"
           aide="Vide : seuil des paramètres, en devise de référence."

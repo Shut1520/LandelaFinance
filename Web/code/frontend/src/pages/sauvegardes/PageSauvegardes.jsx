@@ -305,9 +305,7 @@ function SectionExportCsv() {
         ils ne permettent pas de restaurer les données.
       </p>
       <div className="analyses__filtres">
-        <div className="analyses__periode">
-          <ChoixPeriode valeur={periode} onChange={setPeriode} />
-        </div>
+        <ChoixPeriode valeur={periode} onChange={setPeriode} />
         <Champ libelle="Compte">
           <select value={compteId} onChange={(e) => setCompteId(e.target.value)}>
             <option value="">Tous</option>

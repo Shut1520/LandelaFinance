@@ -74,9 +74,7 @@ export default function PageAnalyses() {
       </div>
 
       <div className="analyses__filtres">
-        <div className="analyses__periode">
-          <ChoixPeriode valeur={periode} onChange={setPeriode} />
-        </div>
+        <ChoixPeriode valeur={periode} onChange={setPeriode} />
         <div className="analyses__options">
           <Champ libelle="Grouper par">
             <select value={groupe} onChange={(e) => setGroupe(e.target.value)}>

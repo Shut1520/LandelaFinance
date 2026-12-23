@@ -1,5 +1,4 @@
 .analyses__filtres { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; margin-bottom: 16px; }
-.analyses__periode { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 12px; }
 .analyses__options { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; }
 .analyses__case { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
 .analyses__entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; margin: 20px 0; }
@@ -27,13 +26,9 @@
 .an-dates { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
 .an-actions { margin-top: 12px; }
 
-@media (max-width: 900px) {
-  .analyses__periode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 @media (max-width: 720px) {
   .analyses__filtres { flex-direction: column; align-items: stretch; }
-  .analyses__periode { grid-template-columns: 1fr; }
   .analyses__options { flex-direction: column; align-items: stretch; gap: 12px; }
   .analyses__entete { flex-direction: column; align-items: stretch; }
   .analyses__total { min-width: 0; }

@@ -38,4 +38,4 @@ a { color: var(--encre-bleue); }
 
 /* Barre de filtres d'une liste (devise, période). */
 .filtres { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin: 20px 0 8px; }
-.filtres .champ { min-width: 160px; }
+.filtres > .champ { min-width: min(100%, 10rem); }

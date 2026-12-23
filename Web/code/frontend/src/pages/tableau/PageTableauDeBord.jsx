@@ -37,9 +37,7 @@ export default function PageTableauDeBord() {
         <h1>Tableau de bord</h1>
         <Link className="bouton bouton--primaire" to="/operations/nouvelle">Nouvelle opération</Link>
       </div>
-      <div className="tableau__periode">
-        <ChoixPeriode valeur={periode} onChange={setPeriode} />
-      </div>
+      <ChoixPeriode valeur={periode} onChange={setPeriode} />
       {periode.periode === 'PERSONNALISEE' && (!periode.debut || !periode.fin) && (
         <p className="legende">Choisissez les deux dates de la période.</p>
       )}

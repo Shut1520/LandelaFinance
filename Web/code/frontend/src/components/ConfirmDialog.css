@@ -1,4 +1,38 @@
-.confirmation { border: 1px solid var(--trait-pale); background: var(--feuille); max-width: 520px; padding: 24px; }
-.confirmation::backdrop { background: rgb(34 38 46 / 40%); }
-.confirmation__contenu { margin: 16px 0; }
-.confirmation__actions { display: flex; justify-content: flex-end; gap: 12px; }
+.confirmation {
+  box-sizing: border-box;
+  width: min(32.5rem, 100% - var(--lf-space-32));
+  max-height: calc(100dvh - var(--lf-space-32));
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: auto;
+  padding: var(--lf-space-24);
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+  font: var(--lf-font-body);
+}
+
+.confirmation::backdrop { background: rgb(22 20 24 / 55%); }
+.confirmation > h2 { margin: 0; font: var(--lf-font-heading-3); }
+.confirmation__contenu { margin-block: var(--lf-space-16) var(--lf-space-24); }
+.confirmation__contenu > :first-child { margin-top: 0; }
+.confirmation__contenu > :last-child { margin-bottom: 0; }
+
+.confirmation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lf-space-12);
+}
+
+.confirmation__actions .bouton {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+}
+
+@media (max-width: 480px) {
+  .confirmation { padding: var(--lf-space-16); }
+  .confirmation__actions { flex-direction: column; }
+}

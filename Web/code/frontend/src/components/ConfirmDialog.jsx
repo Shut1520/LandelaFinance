@@ -34,7 +34,7 @@ export default function ConfirmDialog({ ouvert, titre, children, libelleConfirme
       <div className="confirmation__contenu">{children}</div>
       <div className="confirmation__actions">
         <Bouton variante="secondaire" onClick={onAnnuler} disabled={enCours}>Garder</Bouton>
-        <Bouton variante="danger" onClick={onConfirmer} disabled={!confirmationPossible || enCours}>{libelleConfirmer}</Bouton>
+        <Bouton variante="danger" onClick={onConfirmer} disabled={!confirmationPossible} enCours={enCours}>{libelleConfirmer}</Bouton>
       </div>
     </dialog>
   )

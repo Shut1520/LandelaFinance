@@ -67,6 +67,34 @@ describe('MontantInput', () => {
 })
 
 describe('Champ', () => {
+  it('conserve les repères existants et complète la description du champ', () => {
+    render(<>
+      <p id="contexte">Compte courant</p>
+      <Champ libelle="Nom" aide="Nom affiché">
+        <input id="nom-compte" required aria-describedby="contexte" />
+      </Champ>
+    </>)
+    const champ = screen.getByLabelText('Nom')
+    expect(champ).toHaveAttribute('id', 'nom-compte')
+    expect(champ).toHaveAccessibleDescription('Compte courant Nom affiché')
+    expect(champ).toBeRequired()
+  })
+
+  it('transmet les attributs à une fonction de rendu et rétablit l’aide après correction', () => {
+    const vue = erreur => (
+      <Champ libelle="Nom" obligatoire aide="Nom affiché" erreur={erreur}>
+        {attributs => <input {...attributs} />}
+      </Champ>
+    )
+    const { rerender } = render(vue('Nom manquant'))
+    const champ = screen.getByLabelText('Nom')
+    expect(champ).toBeInvalid()
+    expect(champ).toBeRequired()
+    rerender(vue(''))
+    expect(champ).toHaveAccessibleDescription('Nom affiché')
+    expect(champ).not.toHaveAttribute('aria-invalid')
+  })
+
   it('relie le libellé, l’aide et l’erreur à un champ donné en élément', () => {
     const { rerender } = render(<Champ libelle="Nom" aide="Visible sur les listes."><input /></Champ>)
     const champ = screen.getByLabelText('Nom')

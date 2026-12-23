@@ -1,0 +1,25 @@
+.lf-montants-demo > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--lf-space-16);
+}
+.lf-montants-demo section {
+  padding: var(--lf-space-16);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+}
+.lf-montants-demo h2 { margin: 0; }
+.lf-montants-demo dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--lf-space-16) var(--lf-space-8);
+}
+.lf-montants-demo dt { color: var(--lf-text-secondary); }
+.lf-montants-demo dd { margin: 0; text-align: right; }
+.lf-montants-demo :is(dt, dd):first-of-type { grid-column: 1 / -1; }
+.lf-montants-demo dd:first-of-type {
+  border-bottom: 1px solid var(--lf-border-default);
+  padding-bottom: var(--lf-space-16);
+}

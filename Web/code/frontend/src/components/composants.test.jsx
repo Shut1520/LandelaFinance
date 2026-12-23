@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import Bouton from './Bouton.jsx'
 import Champ from './Champ.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
-import Montant from './Montant.jsx'
+import Montant, { MontantOuNull } from './Montant.jsx'
 import MontantInput from './MontantInput.jsx'
 
 describe('Bouton', () => {
@@ -113,6 +113,19 @@ describe('Bouton', () => {
 })
 
 describe('Montant', () => {
+  it('distingue zéro, taux manquant et indisponibilité explicite', () => {
+    const { rerender, container } = render(<MontantOuNull montant={{ montant: '0.00', devise: 'USD' }} />)
+    expect(container).toHaveTextContent('0,00 USD')
+    rerender(<MontantOuNull montant={null} />)
+    expect(container).toHaveTextContent('Taux manquant')
+    rerender(<MontantOuNull montant={null} indisponible="Sans données" />)
+    expect(container).toHaveTextContent('Sans données')
+  })
+
+  it('préserve le signe et la précision au-delà des entiers sûrs', () => {
+    const { container } = render(<Montant montant="-9007199254740993.01" devise="USD" />)
+    expect(container).toHaveTextContent('−9 007 199 254 740 993,01 USD')
+  })
   it('affiche le montant en français avec sa devise', () => {
     render(<Montant montant="1500.00" devise="USD" signe />)
     // normalizer neutre : v\u00E9rifier l'espace ins\u00E9cable exacte, que Testing Library remplace par d\u00E9faut

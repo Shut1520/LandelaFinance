@@ -3,17 +3,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ChoixPeriode from '../../components/ChoixPeriode.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
-import Montant from '../../components/Montant.jsx'
+import Montant, { MontantOuNull as MontantOuIndisponible } from '../../components/Montant.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import { CLES_TABLEAU, lireEvolution, lireRepartition, lireTableau } from '../../services/tableau.js'
 import { parametresPeriode } from '../../utils/periodes.js'
 import './TableauDeBord.css'
-
-function MontantOuIndisponible({ montant }) {
-  return montant
-    ? <Montant {...montant} />
-    : <span className="legende">Taux manquant</span>
-}
 
 export default function PageTableauDeBord() {
   useTitrePage('Tableau de bord')

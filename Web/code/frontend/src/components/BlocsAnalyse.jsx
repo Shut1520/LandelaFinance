@@ -1,10 +1,7 @@
-import Montant from './Montant.jsx'
+import Montant, { MontantOuNull } from './Montant.jsx'
 import { formaterDate, formaterPourcentageServeur, libelle, NATURES_DEPENSE } from '../utils/libelles.js'
 
-/** Montant du serveur, ou mention explicite quand la conversion est indisponible. */
-export function MontantOuNull({ montant, indisponible = 'Taux manquant' }) {
-  return montant ? <Montant {...montant} /> : <span className="legende">{indisponible}</span>
-}
+export { MontantOuNull }
 
 export function Badge({ children, ton = 'neutre' }) {
   return <span className={`an-badge an-badge--${ton}`}>{children}</span>

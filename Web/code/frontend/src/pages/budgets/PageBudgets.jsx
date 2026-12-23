@@ -1,3 +1,4 @@
+import Carte from '../../components/Carte.jsx'
 import Badge from '../../components/Badge.jsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -61,7 +62,7 @@ export default function PageBudgets() {
       {budgets.data?.elements.length === 0 && (
         <p className="legende">Aucun budget pour ce filtre.</p>
       )}
-      <div className="budgets__liste">
+      <div className="lf-cartes">
         {(budgets.data?.elements ?? []).map((budget) => (
           <CarteBudget key={budget.id} budget={budget} categories={categories.data ?? []} onChange={rafraichir} />
         ))}
@@ -169,7 +170,7 @@ function CarteBudget({ budget, categories, onChange }) {
   })
 
   return (
-    <article className="budgets__budget">
+    <Carte>
       <header>
         <div>
           <h2>{budget.libelle}</h2>
@@ -214,7 +215,7 @@ function CarteBudget({ budget, categories, onChange }) {
           {cloture.isError && <p className="bandeau-erreur" role="alert">{messageErreur(cloture.error)}</p>}
         </div>
       )}
-    </article>
+    </Carte>
   )
 }
 

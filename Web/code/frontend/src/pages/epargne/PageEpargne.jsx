@@ -1,3 +1,4 @@
+import Carte from '../../components/Carte.jsx'
 import Badge from '../../components/Badge.jsx'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -89,7 +90,7 @@ export default function PageEpargne() {
         {objectifs.data && listeObjectifs(objectifs).length === 0 && (
           <p className="legende">Aucun objectif d’épargne pour ce filtre.</p>
         )}
-        <div className="epargne__objectifs">
+        <div className="lf-cartes">
           {listeObjectifs(objectifs).map((objectif) => (
             <ObjectifCarte
               key={objectif.id}
@@ -116,18 +117,18 @@ function listeObjectifs(requete) {
 function SyntheseEpargne({ synthese }) {
   return (
     <div className="epargne__synthese" aria-label="Synthèse de l’épargne">
-      <section>
+      <Carte balise="section">
         <h2>Fonds disponibles</h2>
         <ListeMontants montants={synthese.fonds_disponibles} vide="Aucun fonds disponible." />
-      </section>
-      <section>
+      </Carte>
+      <Carte balise="section">
         <h2>Épargne totale</h2>
         <ListeMontants montants={synthese.par_devise} vide="Aucune épargne enregistrée." />
-      </section>
-      <section>
+      </Carte>
+      <Carte balise="section">
         <h2>Épargne libre</h2>
         <ListeMontants montants={synthese.epargne_libre} vide="Aucune épargne libre." />
-      </section>
+      </Carte>
     </div>
   )
 }
@@ -229,7 +230,7 @@ function ObjectifCarte({ objectif, comptesDisponibles, onChange }) {
   const solde = Number(objectif.epargne.montant.replace(',', '.'))
 
   return (
-    <article className="epargne__objectif">
+    <Carte>
       <header>
         <div>
           <h3>{objectif.nom}</h3>
@@ -315,7 +316,7 @@ function ObjectifCarte({ objectif, comptesDisponibles, onChange }) {
         </Champ>
         {abandon.isError && <p className="bandeau-erreur" role="alert">{messageErreur(abandon.error)}</p>}
       </ConfirmDialog>
-    </article>
+    </Carte>
   )
 }
 

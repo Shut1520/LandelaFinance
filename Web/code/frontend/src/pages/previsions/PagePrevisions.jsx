@@ -1,3 +1,4 @@
+import Carte from '../../components/Carte.jsx'
 import Badge from '../../components/Badge.jsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -80,7 +81,7 @@ export default function PagePrevisions() {
       {previsions.data?.elements.length === 0 && (
         <p className="legende">Aucune prévision pour ce filtre.</p>
       )}
-      <div className="previsions__liste">
+      <div className="lf-cartes">
         {(previsions.data?.elements ?? []).map((prevision) => (
           <CartePrevision
             key={prevision.id}
@@ -155,7 +156,7 @@ function CartePrevision({ prevision, comptes, nomCompte, nomCategorie }) {
   const payeNonNul = prevision.montant_paye.montant !== '0' && prevision.montant_paye.montant !== '0.00'
 
   return (
-    <article className="previsions__carte">
+    <Carte>
       <header>
         <div>
           <h2>{prevision.libelle}</h2>
@@ -214,7 +215,7 @@ function CartePrevision({ prevision, comptes, nomCompte, nomCategorie }) {
           {bascule.isError && <p className="bandeau-erreur" role="alert">{messageErreur(bascule.error)}</p>}
         </div>
       )}
-    </article>
+    </Carte>
   )
 }
 

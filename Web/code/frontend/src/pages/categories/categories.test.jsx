@@ -26,7 +26,7 @@ describe('Catégories (CAT-01 à CAT-05)', () => {
     expect(await screen.findByRole('rowheader', { name: 'Jardin' })).toBeInTheDocument()
     expect(api.mock.calls.some(([url, options]) =>
       String(url).endsWith('/categories') && options?.method === 'POST')).toBe(true)
-    expect(document.title).toBe('Catégories · FinTrack')
+    expect(document.title).toBe('Catégories · LandelaFinance')
   })
 
   it('renomme puis désactive une catégorie personnalisée', async () => {

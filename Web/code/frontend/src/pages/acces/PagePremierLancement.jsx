@@ -28,7 +28,7 @@ export default function PagePremierLancement({ acces, onCree, onTerminer }) {
   })
   const generale = erreurGenerale(creation.error)
   return (
-    <CarteAcces titre="Bienvenue dans FinTrack" intro="Créez l’accès à votre application. Il n’y en a qu’un seul, sur ce poste.">
+    <CarteAcces titre="Bienvenue dans LandelaFinance" intro="Créez l’accès à votre application. Il n’y en a qu’un seul, sur ce poste.">
       <form noValidate onSubmit={handleSubmit(soumettreUneFois(creation))} aria-busy={creation.isPending}>
         {generale && <p className="bandeau-erreur" role="alert">{MESSAGES_ERREUR[generale.code] ?? generale.message}</p>}
         <fieldset disabled={Boolean(acces)} className="acces__champs">
@@ -47,7 +47,7 @@ export default function PagePremierLancement({ acces, onCree, onTerminer }) {
       {acces && (
         <>
           <hr className="acces__separateur" />
-          <CodeRecuperation code={acces.code_recuperation} libelleContinuer="Continuer vers FinTrack" onContinuer={onTerminer} />
+          <CodeRecuperation code={acces.code_recuperation} libelleContinuer="Continuer vers LandelaFinance" onContinuer={onTerminer} />
         </>
       )}
     </CarteAcces>

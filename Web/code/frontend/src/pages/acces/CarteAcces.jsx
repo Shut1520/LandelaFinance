@@ -11,7 +11,7 @@ export default function CarteAcces({ titre, titreOnglet, intro, children }) {
           <h1 id="acces-titre" className="acces__titre">{titre}</h1>
         ) : (
           <>
-            <h1 id="acces-titre" className="acces__logo">FinTrack</h1>
+            <h1 id="acces-titre" className="acces__logo">LandelaFinance</h1>
             <p className="acces__devise">Aucun franc sans trace.</p>
           </>
         )}

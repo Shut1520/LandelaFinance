@@ -53,7 +53,7 @@ describe('Comptes (CPT-01, CPT-06, CPT-07, CPT-11)', () => {
     expect((await screen.findByText(/convertis au taux/)).textContent)
       .toBe('235\u00A0000\u00A0CDF et 120,00\u00A0USD, convertis au taux de 2\u00A0800 CDF pour 1 USD.')
     expect(screen.getByText('203,93')).toBeInTheDocument()
-    expect(document.title).toBe('Comptes · FinTrack')
+    expect(document.title).toBe('Comptes · LandelaFinance')
   })
 
   it('sans taux, montre chaque devise à part et invite à fixer le taux', async () => {
@@ -273,7 +273,7 @@ describe('Mouvements d’un compte (CPT-09)', () => {
     expect(lignes[0]).toHaveClass('mouvement--annule')
     await utilisateur.click(screen.getByRole('button', { name: 'Afficher plus de mouvements' }))
     await vi.waitFor(() => expect(urlDe(api, 'GET', '/mouvements').at(-1)[0].searchParams.get('curseur')).toBe('c2'))
-    expect(document.title).toBe('Mouvements · Espèces · FinTrack')
+    expect(document.title).toBe('Mouvements · Espèces · LandelaFinance')
   })
 
   it('filtre par devise et attend les deux dates d’une période choisie', async () => {

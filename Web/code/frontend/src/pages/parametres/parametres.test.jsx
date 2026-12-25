@@ -39,7 +39,7 @@ describe('Paramètres (PAR-01, PAR-02)', () => {
     expect(libelles.map((l) => l.textContent)).toEqual([
       'Devise de référence', 'Fermeture de session après inactivité (minutes)', 'Seuil d’alerte des budgets (%)',
     ])
-    expect(document.title).toBe('Paramètres · FinTrack')
+    expect(document.title).toBe('Paramètres · LandelaFinance')
   })
 
   it('enregistre une modification et l’annonce', async () => {

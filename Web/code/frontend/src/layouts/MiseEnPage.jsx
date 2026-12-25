@@ -7,7 +7,7 @@ import './MiseEnPage.css'
 
 const classeLien = ({ isActive }) => `nav__lien${isActive ? ' nav__lien--actif' : ''}`
 
-export default function MiseEnPage() {
+export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className="nav__deconnexion" /> }) {
   const { pathname } = useLocation()
   const contenu = useRef(null)
   const adressePrecedente = useRef(pathname)
@@ -30,7 +30,7 @@ export default function MiseEnPage() {
       <a className="lien-evitement" href="#contenu">Aller au contenu</a>
       <div className="nav">
         <div className="nav__marque">
-          <span className="nav__logo">FinTrack</span>
+          <span className="nav__logo">LandelaFinance</span>
           <span className="nav__devise">Aucun franc sans trace.</span>
         </div>
         <nav aria-label="Navigation principale">
@@ -48,11 +48,11 @@ export default function MiseEnPage() {
             </>
           )}
         </nav>
-        <div className="nav__pied"><BoutonDeconnexion className="nav__deconnexion" /></div>
+        <div className="nav__pied">{deconnexion}</div>
       </div>
 
       <header className="entete-mobile">
-        <span className="nav__logo">FinTrack</span>
+        <span className="nav__logo">LandelaFinance</span>
       </header>
 
       <main id="contenu" className="contenu" ref={contenu} tabIndex={-1}>

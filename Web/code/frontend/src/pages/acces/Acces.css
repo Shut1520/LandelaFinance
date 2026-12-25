@@ -4,7 +4,7 @@
   width: 100%; max-width: 440px; background: var(--feuille);
   border: 1px solid var(--trait-pale); padding: 40px 48px;
 }
-.acces__logo { font-family: var(--police-titre); font-weight: 600; font-size: 28px; color: var(--encre-bleue); margin: 0; }
+.acces__logo { font: var(--lf-font-heading-2); font-weight: 600; color: var(--lf-slate-600); margin: 0; overflow-wrap: anywhere; }
 .acces__devise { font-family: var(--police-titre); font-style: italic; font-size: 13px; color: var(--graphite-doux); margin: 4px 0 24px; }
 .acces__titre { font-size: 26px; margin-bottom: 8px; }
 .acces__intro { font-size: 13px; color: var(--graphite-doux); margin: 0 0 20px; }

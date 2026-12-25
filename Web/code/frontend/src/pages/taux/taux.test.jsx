@@ -32,7 +32,7 @@ describe('Taux de change (FXR-01 à FXR-04)', () => {
       '01/09/2026Départ à 2\u00A0700Initialisation',
     ])
     expect(appels(api, 'GET', '/taux-change')[0][0].searchParams.get('periode')).toBe('ANNEE')
-    expect(document.title).toBe('Taux de change · FinTrack')
+    expect(document.title).toBe('Taux de change · LandelaFinance')
   })
 
   it('sans taux : invite à fixer le taux de départ, sans motif ni confirmation', async () => {

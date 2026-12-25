@@ -1,0 +1,50 @@
+# Nouvelle opération — spécification design
+
+**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Route / état :** /operations/nouvelle
+**Source :** [Web/code/frontend/src/pages/operations/PageNouvelleOperation.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/operations/PageNouvelleOperation.jsx) au SHA 71b2e124e933.
+**Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
+
+## 1. Intention et limite fonctionnelle
+
+Enregistrer un mouvement quotidien rapidement, même minime, sans sacrifier exactitude ni justification. L'écran préserve le contrat existant : règles métier, API, calculs, motifs et historique. Les compositions sont des propositions de refonte, pas de nouvelles fonctions métier. Signaler tout écart code/règle.
+
+## 2. Organisation visuelle
+
+| Cadre | Composition à respecter |
+| --- | --- |
+| Desktop — 1440 px / 12 col | En-tête 12 col; onglets Dépense/Revenu/Transfert/À qualifier sur 12; formulaire 8 col, panneau récapitulatif/simulation proposé 4 col; groupes compte/devise, montant, qualification et détails; actions en bas. |
+| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : formulaire 8 col et récapitulatif dessous; mobile : onglets sur deux lignes ou liste déroulante accessible; un champ par rangée, montant et devise voisins si place; CTA accessible au-dessus de navigation mobile. |
+| Action dominante | Enregistrer (une validation par type) |
+
+**Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
+
+## 3. Informations, commandes et comportements spécifiques
+
+1. Dépense : compte, devise, montant, montant réglé maintenant, devise du premier paiement, taux seulement si différente, catégorie, nature, description. Sources facultatives avec restant et montant alloué; Simuler donne verdict explicite. Si insuffisant, ne pas confirmer tant que provenance de l'excédent n'est pas enregistrée/justifiée par le parcours existant; lien vers saisie de revenu ou remboursement approprié, sans inventer de fonds.
+2. Revenu : compte, devise, montant, catégorie, description, nature régulier/exceptionnel; don d'ami = exceptionnel. Afficher l'alerte doublon et décision explicite avant confirmation éventuelle.
+3. Transfert : source/destination et leurs devises, montant, description; montrer taux/équivalence uniquement fournis par backend ou si le formulaire l'expose. L'épargne est une sortie du disponible dans le suivi, même si mouvement de compte; ne pas la traiter comme revenu.
+4. À qualifier : compte, sens entrée/sortie, devise, montant, date, description, note; expliquer que solde est impacté mais revenus/dépenses/budgets/analyses ne le sont pas avant qualification.
+5. Ne pas effacer la saisie sur rejet; signaler les champs requis, prévenir changement d'onglet avec saisie non enregistrée (proposition UX à valider). Désactiver le bouton pendant POST.
+
+## 4. Thèmes, états et accessibilité
+
+- Clair/sombre : background.canvas/surface/subtle, text.primary/secondary; navigation text.on-navigation; accent.primary pour action dominante, Ink foreground. Pas de hex locaux.
+- Chargement : skeleton structure ou indicateur local annoncé; si données périmées affichées, les qualifier. Vide ≠ zéro réel ≠ indisponible, action utile si prévue. Erreur près du champ/section, Réessayer si autorisé.
+- Mutations : boutons non réentrants en cours, succès confirmé par réponse serveur, trace et motif selon règle, saisie conservée sur rejet. Opération irréversible : cible, conséquence, confirmation.
+- Texte ≥4,5:1, éléments fonctionnels ≥3:1, focus visible, état actif/danger/estimation avec libellé; label, aria-describedby et aria-invalid si requis, heading sémantique. Navigation clavier et test lecteur d'écran.
+
+## 5. Cas de recette propres à cette vue
+
+- [ ] Tester 10 USD disponibles, tentative 20 USD sans source additionnelle : rejet, jamais succès fictif.
+- [ ] Tester revenu exceptionnel, transfert interdevise, montant minime CDF, doublon et erreur API.
+- [ ] Les actions Simuler et Enregistrer sont visuellement distinctes; simulation n'enregistre rien.
+- [ ] Tester À qualifier, enregistrement et lien vers liste À qualifier; pas d'inclusion prématurée dans agrégats.
+
+## 6. Définition de terminé
+
+- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
+- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
+- [ ] Tests existants conservés et enrichis, données de test anonymes.

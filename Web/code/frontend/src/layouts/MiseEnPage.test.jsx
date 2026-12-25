@@ -41,7 +41,8 @@ describe('Mise en page', () => {
     expect(screen.getByRole('link', { name: 'Sauvegardes' })).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Prochainement' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Comptes' })).toBeInTheDocument()
-    expect(document.title).toBe('Comptes · FinTrack')
+    expect(screen.getAllByText('LandelaFinance')).toHaveLength(2)
+    expect(document.title).toBe('Comptes · LandelaFinance')
   })
 
   it('renvoie une adresse inconnue vers le tableau de bord', () => {

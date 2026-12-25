@@ -1,41 +1,109 @@
-.mise-en-page { min-height: 100vh; display: grid; grid-template-columns: var(--largeur-navigation) 1fr; }
-
-.nav {
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
-  padding: 28px 16px; border-right: 1px solid var(--trait-pale); background: var(--papier);
+.mise-en-page {
+  --rail: 240px;
+  --barre: calc(56px + env(safe-area-inset-bottom, 0px));
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  font: var(--lf-font-body);
+  color: var(--lf-text-primary);
+  background: var(--lf-background-canvas);
 }
-.nav__marque { display: flex; flex-direction: column; margin: 0 6px 24px; }
-.nav__logo { font-family: var(--police-titre); font-weight: 600; font-size: 24px; color: var(--encre-bleue); }
-.nav__devise { font-family: var(--police-titre); font-style: italic; font-size: var(--taille-legende); color: var(--graphite-doux); }
-.nav__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.nav__lien { display: inline-block; padding: 4px 9px; color: var(--graphite); text-decoration: none; }
-.nav__lien:hover { text-decoration: underline; }
-.nav__lien--actif { background: var(--surligneur); font-weight: 500; }
-.nav__groupe { margin: 24px 6px 6px; font-size: var(--taille-legende); color: var(--graphite-doux); }
-.nav__liste--inactive li { padding: 2px 9px; color: var(--graphite-doux); font-size: 14px; }
+
+.nav, .entete-mobile {
+  background: var(--lf-background-navigation);
+  color: var(--lf-text-on-navigation);
+}
+.nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: var(--lf-space-24) var(--lf-space-16);
+  gap: var(--lf-space-24);
+  overflow-y: auto;
+}
+.nav__marque { display: grid; gap: var(--lf-space-4); padding-inline: var(--lf-space-8); }
+.nav__logo { font: var(--lf-font-heading-3); font-weight: 600; }
+.nav__devise, .nav__groupe { font: var(--lf-font-caption); }
+.nav__liste { list-style: none; margin: 0; padding: 0; }
+.nav__lien, .nav__deconnexion, .nav__liste--inactive li {
+  display: block;
+  color: inherit;
+  padding: var(--lf-space-8) var(--lf-space-12);
+  border-radius: var(--lf-radius-control);
+  text-decoration: none;
+}
+.nav__lien:hover, .nav__deconnexion:hover { text-decoration: underline; }
+.nav__lien--actif {
+  background: var(--lf-slate-500);
+  box-shadow: inset 4px 0 var(--lf-accent-primary);
+  font-weight: 600;
+}
 .nav__pied { margin-top: auto; }
-.nav__deconnexion { align-self: flex-start; font: inherit; background: none; border: none; color: var(--graphite); cursor: pointer; padding: 4px 9px; }
+.nav__deconnexion { font: inherit; border: 0; background: none; cursor: pointer; }
+.nav .message-erreur { color: var(--lf-support-danger-dark); }
+.nav :focus-visible, .barre-mobile :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-.contenu { padding: 40px; max-width: 960px; width: 100%; }
-.contenu:focus, .contenu h1:focus { outline: none; }
-
-/* Lien d'évitement : invisible jusqu'à ce qu'il reçoive le focus clavier. */
-.lien-evitement { position: absolute; left: 8px; top: -48px; z-index: 10; padding: 8px 12px; background: var(--feuille); border: 1px solid var(--encre-bleue); }
-.lien-evitement:focus { top: 8px; }
-
+.contenu {
+  min-width: 0;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: var(--lf-grid-margin);
+}
+/* Relier les anciennes surfaces métier aux thèmes pendant leur migration. */
+[data-theme="dark"] .contenu {
+  --papier: var(--lf-background-canvas);
+  --feuille: var(--lf-background-surface);
+  --graphite: var(--lf-text-primary);
+  --graphite-doux: var(--lf-text-secondary);
+  --trait-pale: var(--lf-border-default);
+  --encre-bleue: var(--lf-status-info);
+  --stylo-rouge: var(--lf-status-danger);
+}
+.lien-evitement {
+  position: fixed;
+  inset: var(--lf-space-8) auto auto var(--lf-space-8);
+  transform: translateY(-150%);
+  z-index: 10;
+  padding: var(--lf-space-12);
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+}
+.lien-evitement:focus { transform: none; }
 .entete-mobile, .barre-mobile { display: none; }
 
-@media (max-width: 720px) {
-  .mise-en-page { grid-template-columns: 1fr; }
+@media (max-width: 1023px) {
+  .mise-en-page { --rail: 216px; }
+  .nav { padding-inline: var(--lf-space-12); }
+}
+@media (max-width: 767px) {
+  .mise-en-page { display: block; }
   .nav { display: none; }
-  .entete-mobile { display: flex; justify-content: flex-end; padding: 12px 16px; border-bottom: 1px solid var(--trait-pale); }
-  .entete-mobile .nav__logo { font-size: 15px; }
-  .contenu { padding: 16px 16px calc(var(--hauteur-barre-mobile) + 16px); }
+  .entete-mobile { display: flex; padding: var(--lf-space-12) var(--lf-grid-margin); }
+  .contenu { padding-bottom: calc(var(--barre) + var(--lf-space-24)); }
+  html:has(.barre-mobile) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .barre-mobile {
-    display: flex; position: fixed; bottom: 0; left: 0; right: 0; height: var(--hauteur-barre-mobile);
-    justify-content: space-around; align-items: center; background: var(--feuille); border-top: 1px solid var(--trait-pale);
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    height: var(--barre);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--lf-background-surface);
+    border-top: 1px solid var(--lf-border-default);
   }
-  .barre-mobile__lien { color: var(--graphite-doux); text-decoration: none; font-size: 13px; padding: 4px 0; border-bottom: 3px solid transparent; }
-  .barre-mobile__lien--actif { color: var(--graphite); font-weight: 600; border-bottom-color: var(--surligneur); }
-  .barre-mobile__lien--accent { color: var(--encre-bleue); font-weight: 600; }
+  .barre-mobile__lien {
+    display: grid;
+    place-items: center;
+    flex: 1 0 auto;
+    min-width: 44px;
+    padding-inline: var(--lf-space-4);
+    color: var(--lf-text-secondary);
+    font: var(--lf-font-caption);
+    text-decoration: none;
+  }
+  .barre-mobile__lien--actif { box-shadow: inset 0 4px var(--lf-accent-primary); color: var(--lf-text-primary); }
+  .barre-mobile__lien--accent, .barre-mobile__lien--actif { font-weight: 600; }
 }

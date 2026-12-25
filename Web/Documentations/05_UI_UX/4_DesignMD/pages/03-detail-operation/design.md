@@ -1,0 +1,49 @@
+# Détail de l’opération — spécification design
+
+**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Route / état :** /transactions/:id
+**Source :** [Web/code/frontend/src/pages/historique/PageDetailOperation.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/historique/PageDetailOperation.jsx) au SHA 71b2e124e933.
+**Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
+
+## 1. Intention et limite fonctionnelle
+
+Expliquer l’origine, les effets et les corrections d'une opération unique. L'écran préserve le contrat existant : règles métier, API, calculs, motifs et historique. Les compositions sont des propositions de refonte, pas de nouvelles fonctions métier. Signaler tout écart code/règle.
+
+## 2. Organisation visuelle
+
+| Cadre | Composition à respecter |
+| --- | --- |
+| Desktop — 1440 px / 12 col | Retour + titre sur 12 col; carte récapitulative 8 col (type, description, montant, statut, date, compte, catégorie selon réponse), actions 4 col; paiements, remboursements, financement en sections 12 col conditionnelles. |
+| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : résumé 8 col, actions sous résumé; mobile : montant et statut en premier, sections compte/devise/date puis actions; dialogues plein écran si contenu long. |
+| Action dominante | Modifier (si autorisé); Annuler en action danger distincte |
+
+**Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
+
+## 3. Informations, commandes et comportements spécifiques
+
+1. Le montant d'origine et la devise sont conservés; ne pas réécrire les valeurs historiques avec le taux courant. Afficher données documentées disponibles, historique de modification et statut.
+2. Paiements : rendre visibles les lignes existantes; Ajouter un paiement ouvre montant, devise, taux conditionnel, date; distinguer réglé/restant si fourni. Remboursements : compte destination, montant reçu, devise, date, taux et choix si dépassement du restant remboursable.
+3. Financement : sources et allocations, dialogue réaffectation avec motif; ne pas confondre source de financement et compte de débit.
+4. Modifier : description/montant selon éligibilité et motif; Annulation définitive : impacts, motif obligatoire, case de confirmation, statut conservé. Erreurs serveur lisibles.
+
+## 4. Thèmes, états et accessibilité
+
+- Clair/sombre : background.canvas/surface/subtle, text.primary/secondary; navigation text.on-navigation; accent.primary pour action dominante, Ink foreground. Pas de hex locaux.
+- Chargement : skeleton structure ou indicateur local annoncé; si données périmées affichées, les qualifier. Vide ≠ zéro réel ≠ indisponible, action utile si prévue. Erreur près du champ/section, Réessayer si autorisé.
+- Mutations : boutons non réentrants en cours, succès confirmé par réponse serveur, trace et motif selon règle, saisie conservée sur rejet. Opération irréversible : cible, conséquence, confirmation.
+- Texte ≥4,5:1, éléments fonctionnels ≥3:1, focus visible, état actif/danger/estimation avec libellé; label, aria-describedby et aria-invalid si requis, heading sémantique. Navigation clavier et test lecteur d'écran.
+
+## 5. Cas de recette propres à cette vue
+
+- [ ] Tester opération inexistante, annulée, avec paiement partiel, remboursement interdevise, réaffectation; masquer uniquement actions inapplicables.
+- [ ] Après une mutation, état rafraîchi et retour focus sur commande cohérente.
+- [ ] Aucune mutation déclenchée par un clic sur la carte ou l'ouverture d'un dialogue.
+- [ ] Les libellés 'paiement' et 'remboursement reçu' ne sont jamais interchangeables.
+
+## 6. Définition de terminé
+
+- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
+- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
+- [ ] Tests existants conservés et enrichis, données de test anonymes.

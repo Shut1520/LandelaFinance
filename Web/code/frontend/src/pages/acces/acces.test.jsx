@@ -43,7 +43,7 @@ describe('Premier lancement (AUT-01)', () => {
     expect(screen.getByRole('heading', { name: 'Votre code de récupération' })).toHaveFocus()
     const envoi = api.mock.calls.find(([, o]) => o?.method === 'POST')
     expect(JSON.parse(envoi[1].body)).toEqual({ nom_utilisateur: 'emmanuel', mot_de_passe: 'motdepasse-solide' })
-    const continuer = screen.getByRole('button', { name: 'Continuer vers FinTrack' })
+    const continuer = screen.getByRole('button', { name: 'Continuer vers LandelaFinance' })
     expect(continuer).toBeDisabled()
     await utilisateur.click(screen.getByLabelText('J’ai noté ce code'))
     await utilisateur.click(continuer)

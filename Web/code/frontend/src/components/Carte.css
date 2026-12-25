@@ -24,6 +24,7 @@
   margin-bottom: var(--lf-space-16);
 }
 
+.lf-carte .legende { color: var(--lf-text-secondary); }
 .lf-carte > header p { margin: 0; color: var(--lf-text-secondary); }
 .lf-carte > header :is(h2, h3),
 .lf-carte > :is(h2, h3) {

@@ -8,6 +8,12 @@
   overflow-wrap: anywhere;
 }
 
+.lf-chargement {
+  padding: var(--lf-space-12) var(--lf-space-16);
+  background: var(--lf-background-surface);
+  border-radius: var(--lf-radius-container);
+}
+
 .lf-chargement .lf-icon, .lf-etat-vide .lf-icon { flex: none; }
 .lf-chargement .lf-icon { color: var(--lf-status-info); }
 

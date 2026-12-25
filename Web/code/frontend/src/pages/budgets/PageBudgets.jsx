@@ -1,3 +1,4 @@
+import Alerte from '../../components/Alerte.jsx'
 import Carte from '../../components/Carte.jsx'
 import Badge from '../../components/Badge.jsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -212,7 +213,7 @@ function CarteBudget({ budget, categories, onChange }) {
           <Bouton variante="secondaire" onClick={() => cloture.mutate()} disabled={cloture.isPending}>
             Clôturer
           </Bouton>
-          {cloture.isError && <p className="bandeau-erreur" role="alert">{messageErreur(cloture.error)}</p>}
+          {cloture.isError && <Alerte ton="danger">{messageErreur(cloture.error)}</Alerte>}
         </div>
       )}
     </Carte>

@@ -112,7 +112,7 @@ describe('Historique et corrections (HIS-01 à HIS-08)', () => {
       { route: '/transactions/1' },
     )
     expect(await screen.findByRole('heading', { name: 'Détail de l’opération' })).toBeInTheDocument()
-    await utilisateur.click(screen.getByRole('button', { name: 'Modifier' }))
+    await utilisateur.click(await screen.findByRole('button', { name: 'Modifier' }))
     const boite = await screen.findByRole('dialog')
     await utilisateur.clear(within(boite).getByLabelText('Description'))
     await utilisateur.type(within(boite).getByLabelText('Description'), 'Prime')
@@ -206,8 +206,80 @@ describe('Historique et corrections (HIS-01 à HIS-08)', () => {
     )
     expect(await screen.findByText(/Restant à payer/)).toBeInTheDocument()
     await utilisateur.click(screen.getByRole('button', { name: 'Ajouter un paiement' }))
-    await utilisateur.type(screen.getByLabelText('Montant du paiement'), '40.00')
+    const montant = screen.getByLabelText('Montant du paiement')
+    expect(montant).toHaveFocus()
+    expect(screen.queryByLabelText(/Taux/)).not.toBeInTheDocument()
+    await utilisateur.type(montant, '40.00')
     await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }))
     await vi.waitFor(() => expect(corpsPaiement).toEqual({ montant: '40.00', devise: 'USD' }))
+  })
+
+  it('affiche la trace d’annulation et masque les mutations', async () => {
+    simulerApi({
+      'GET /operations/1': () => [200, { operation: {
+        ...OPERATION, statut: 'ANNULEE', annule_le: '2026-12-02', motif_annulation: 'Saisie en double',
+      } }],
+      'GET /operations/1/dependances': () => [200, { annulable: false, effets: [] }],
+    })
+    rendreAvecFournisseurs(
+      <Routes><Route path="/transactions/:id" element={<PageDetailOperation />} /></Routes>,
+      { route: '/transactions/1' },
+    )
+    expect(await screen.findByText('Saisie en double')).toBeInTheDocument()
+    expect(screen.getByText('02/12/2026')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+  })
+
+  it('permet une correction de description sans renvoyer le montant multidevise', async () => {
+    const detail = {
+      operation: DEPENSE,
+      mouvements: [{ montant: DEPENSE.montant }, { montant: { montant: '15000', devise: 'CDF' } }],
+    }
+    const patch = vi.fn(() => [200, detail])
+    simulerApi({
+      'GET /operations/1': () => [200, detail],
+      'GET /operations/1/dependances': () => [200, { annulable: false, effets: [] }],
+      'GET /comptes/1/sources': () => [200, []],
+      'PATCH /operations/1': patch,
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(
+      <Routes><Route path="/transactions/:id" element={<PageDetailOperation />} /></Routes>,
+      { route: '/transactions/1' },
+    )
+    await utilisateur.click(await screen.findByRole('button', { name: 'Modifier' }))
+    const dialogue = within(screen.getByRole('dialog'))
+    expect(dialogue.getByLabelText('Montant')).toHaveAttribute('readonly')
+    const description = dialogue.getByLabelText('Description')
+    await utilisateur.clear(description)
+    await utilisateur.type(description, 'Achats du mois')
+    await utilisateur.type(dialogue.getByLabelText('Motif de modification'), 'Libellé corrigé')
+    await utilisateur.click(dialogue.getByRole('button', { name: 'Modifier' }))
+    expect(patch).toHaveBeenCalledWith({ description: 'Achats du mois', motif_modification: 'Libellé corrigé' })
+  })
+
+  it('transmet la devise et le taux du remboursement reçu', async () => {
+    const remboursement = vi.fn(() => [201, { id: 2 }])
+    simulerApi({
+      'GET /operations/1': () => [200, { operation: DEPENSE }],
+      'GET /operations/1/dependances': () => [200, { annulable: true, effets: [] }],
+      'GET /comptes/1/sources': () => [200, []],
+      'GET /comptes': () => [200, { elements: [] }],
+      'POST /depenses/1/remboursements': remboursement,
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(
+      <Routes><Route path="/transactions/:id" element={<PageDetailOperation />} /></Routes>,
+      { route: '/transactions/1' },
+    )
+    await utilisateur.click(await screen.findByRole('button', { name: 'Enregistrer un remboursement reçu' }))
+    await utilisateur.type(screen.getByLabelText('Montant reçu'), '28000')
+    await utilisateur.selectOptions(screen.getByLabelText('Devise du remboursement'), 'CDF')
+    await utilisateur.type(screen.getByLabelText(/Taux/), '2800')
+    await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer le remboursement' }))
+    await vi.waitFor(() => expect(remboursement).toHaveBeenCalledWith({
+      compte_id: 1, montant: '28000', devise: 'CDF', taux: '2800', excedent: 'REFUSER',
+    }))
+    expect(await screen.findByRole('button', { name: 'Enregistrer un remboursement reçu' })).toHaveFocus()
   })
 })

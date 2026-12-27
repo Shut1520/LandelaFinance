@@ -82,11 +82,4 @@
   .historique .lf-registre :is(th, td) { padding-inline: var(--lf-space-12); }
 }
 
-.detail-operation { background: var(--feuille); border: 1px solid var(--trait-pale); max-width: 620px; padding: 20px; }
-.detail-operation p { display: flex; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--trait-pale); padding-bottom: 10px; }
-.detail-sources { margin: 20px 0; max-width: 620px; }
-.detail-sources ul { padding-left: 20px; }
-.detail-paiements { margin: 20px 0; max-width: 620px; }
-.detail-paiements ul { padding-left: 20px; }
-.detail-a-qualifier { max-width: 620px; margin-top: 12px; }
 .confirmation__case { display: flex; gap: 8px; align-items: center; margin-top: 12px; }

@@ -1,9 +1,11 @@
 # Tableau de bord — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la recette de la phase 5.1.
 **Route / état :** /
-**Source :** [Web/code/frontend/src/pages/tableau/PageTableauDeBord.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/tableau/PageTableauDeBord.jsx) au SHA 71b2e124e933.
+**Source historique :** [Web/code/frontend/src/pages/tableau/PageTableauDeBord.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/tableau/PageTableauDeBord.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
+
+[Page en cours de refonte](../../../../../code/frontend/src/pages/tableau/PageTableauDeBord.jsx)
 
 ## 1. Intention et limite fonctionnelle
 
@@ -13,18 +15,18 @@ Comprendre la situation actuelle et l'activité sur la période sans confondre p
 
 | Cadre | Composition à respecter |
 | --- | --- |
-| Desktop — 1440 px / 12 col | En-tête 12 col : titre, Nouvelle opération; choix période sous le titre. Rangée 4 indicateurs × 3 col; patrimoine 5 col, soldes actuels 7 col; répartition 5 col, évolution 7 col. |
+| Desktop — 1440 px / 12 col | Le bandeau global porte « Nouvelle opération ». Dans la page, le titre précède le choix de période. Rangée 4 indicateurs × 3 col; patrimoine 5 col, soldes actuels 7 col; répartition 5 col, évolution 7 col. |
 | Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : 2 indicateurs × 4 col puis blocs 8 col. Mobile : 2 indicateurs × 2 col si valeurs lisibles, sinon 4 col; patrimoine, disponible/épargne, répartition, évolution en pile. |
-| Action dominante | Nouvelle opération → /operations/nouvelle |
+| Action dominante | « Nouvelle opération » dans le bandeau ou « Saisir » dans la barre mobile ouvre /operations/nouvelle. |
 
 **Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Période : conserver ChoixPeriode, dates personnalisées valides avant requête; distinguer explicitement les valeurs de période (revenus, dépenses nettes, solde, épargne nette) des soldes actuels.
-2. Patrimoine : lignes USD et CDF; total converti seulement si disponible selon le serveur, avec devise de référence; en son absence afficher « Taux manquant », lien vers Taux de change.
+1. Période : conserver ChoixPeriode, deux dates renseignées et fin égale ou postérieure au début avant requête; distinguer explicitement les valeurs de période (revenus, dépenses nettes, solde, épargne nette) des soldes actuels.
+2. Patrimoine : une ligne par devise renvoyée. Afficher le total converti fourni par le serveur avec sa devise de référence. Si une conversion manque alors que le patrimoine contient des montants, afficher « Taux manquant » et un lien vers Taux de change.
 3. Fonds disponibles et épargne actuelle : titres distincts, pas d'addition trompeuse; afficher les montants de chaque devise. Ne pas présenter l'épargne comme du disponible.
-4. Dépenses par catégorie : liste triée selon données, montants avec part si disponible; une barre horizontale facultative accompagne le libellé, jamais un donut sans détail. Évolution : revenus et dépenses par période, légende et liste accessible; aucun point simulé.
+4. Dépenses par catégorie : liste triée selon données, montants et part lorsque le serveur renvoie un pourcentage. Pour l’évolution, afficher les revenus et les dépenses par mois avec les libellés de chaque valeur.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -35,7 +37,7 @@ Comprendre la situation actuelle et l'activité sur la période sans confondre p
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Une période invalide ne produit pas de fausses valeurs; chaque bloc peut charger/échouer indépendamment.
+- [ ] Une période invalide ne produit pas de fausses valeurs; la synthèse, la répartition et l’évolution présentent leur chargement et leurs erreurs séparément.
 - [ ] Vérifier un compte USD + CDF sans taux, puis avec taux; aucune somme nominale entre devises.
 - [ ] Vérifier période vide, montant négatif, zéro réel, et longue devise/valeur.
 - [ ] Nouvelle opération accessible au clavier et navigation mobile Saisir.
@@ -47,3 +49,11 @@ Comprendre la situation actuelle et l'activité sur la période sans confondre p
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.1
+
+Les [aperçus Storybook](../../../../../code/frontend/src/pages/tableau/TableauDeBord.stories.jsx) présentent les formats ordinateur, tablette et téléphone, le chargement, le taux manquant, la période vide avec zéro réel, l’erreur partielle et la période personnalisée. Ils utilisent des données fictives sans requête réseau.
+
+Le contrôle Chromium de la compilation Storybook couvre quatre cas à huit largeurs de 320 à 1 440 px dans les deux thèmes. Le test comprend un montant négatif long. Il vérifie l’absence de débordement horizontal et les changements de disposition de la grille. L’activation au clavier de « Nouvelle opération » transfère le focus au titre de la saisie.
+
+Les essais manuels au lecteur d’écran et à 200 % de zoom restent à effectuer.

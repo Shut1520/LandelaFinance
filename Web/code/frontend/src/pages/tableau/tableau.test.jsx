@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
@@ -51,15 +51,35 @@ describe('Tableau de bord (TDB-01 à TDB-03)', () => {
   })
 
   it('demande les dates avant de charger une période personnalisée', async () => {
-    simulerApi({
+    const appels = simulerApi({
       'GET /tableau-de-bord': () => [200, SYNTHESE],
       'GET /tableau-de-bord/repartition': () => [200, { periode: SYNTHESE.periode, lignes: [], total: { montant: '0', devise: 'USD' } }],
       'GET /tableau-de-bord/evolution': () => [200, { periode: SYNTHESE.periode, lignes: [], total: { montant: '0', devise: 'USD' } }],
     })
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageTableauDeBord />)
+    await screen.findByText('Fonds disponibles')
     await utilisateur.selectOptions(await screen.findByLabelText('Période'), 'PERSONNALISEE')
     expect(screen.getByText('Choisissez les deux dates de la période.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-12-31' } })
+    fireEvent.change(screen.getByLabelText('Au'), { target: { value: '2026-12-01' } })
+    expect(screen.getByLabelText('Au')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByRole('region', { name: 'Sur la période' })).not.toBeInTheDocument()
+    expect(appels).toHaveBeenCalledTimes(3)
+  })
+
+  it('affiche les dépenses et l’évolution lorsque la synthèse échoue', async () => {
+    simulerApi({
+      'GET /tableau-de-bord': () => [503, { code: 'INTERNE', message: 'Synthèse indisponible.' }],
+      'GET /tableau-de-bord/repartition': () => [200, {
+        lignes: [{ categorie_id: 1, categorie: 'Transport', montant: { montant: '20.00', devise: 'USD' } }],
+      }],
+      'GET /tableau-de-bord/evolution': () => [200, { lignes: [] }],
+    })
+    rendreAvecFournisseurs(<PageTableauDeBord />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur inattendue est survenue.')
+    expect(await screen.findByText('Transport')).toBeInTheDocument()
+    expect(await screen.findByText('Aucune évolution sur cette période.')).toBeInTheDocument()
   })
 
   it('signale les conversions indisponibles sans afficher de faux zéro', async () => {
@@ -87,6 +107,10 @@ describe('Tableau de bord (TDB-01 à TDB-03)', () => {
     expect(await screen.findByText(
       'Certains totaux sont indisponibles : un taux de change USD/CDF est requis.',
     )).toHaveAttribute('role', 'status')
-    expect(screen.getAllByText('Taux manquant')).toHaveLength(5)
+    const patrimoine = within(screen.getByRole('region', { name: 'Patrimoine' }))
+    expect(patrimoine.getByText('Taux manquant')).toBeInTheDocument()
+    expect(patrimoine.getByRole('link', { name: 'Consulter les taux de change' })).toHaveAttribute('href', '/taux-de-change')
+    expect(patrimoine.queryByText('Total converti')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Taux manquant')).toHaveLength(6)
   })
 })

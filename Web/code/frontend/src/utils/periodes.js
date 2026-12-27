@@ -9,6 +9,14 @@ export function parametresPeriode({ periode, debut, fin }) {
   return debut && fin ? { periode, debut, fin } : null
 }
 
+export function verifierPeriode(periode) {
+  if (!parametresPeriode(periode)) return 'Choisissez les deux dates de la période.'
+  if (periode.periode === 'PERSONNALISEE' && periode.fin < periode.debut) {
+    return 'La date de fin doit être égale ou postérieure à la date de début.'
+  }
+  return ''
+}
+
 function versDate(texte) {
   const [annee, mois, jour] = texte.split('-').map(Number)
   return new Date(Date.UTC(annee, mois - 1, jour))

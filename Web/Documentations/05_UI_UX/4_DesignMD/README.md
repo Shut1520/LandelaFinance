@@ -5,13 +5,17 @@ Ce dossier complète la charte graphique Word et le [Figma](https://www.figma.co
 **Snapshot :** [main / 71b2e124e933](https://github.com/Shut1520/LandelaFinance/tree/71b2e124e9339e0371fdab2dbd85cd16ae699b36), consulté le 19 décembre 2026.
 **Inventaire :** 29 vues actives ou états d'accès distincts (PagePrevision couvre deux routes), 1 composant de réserve hors routage, 2 états partagés, 2 contrats transversaux : 34 fichiers design.md et ce README.
 
-## Phase 4.1 — Structure commune
+## Phases 4.1 à 4.6 — Structure commune
 
 Le [socle](socle/design.md) décrit les fondations et la [navigation](navigation/design.md) les seuils d’affichage. La branche de travail est `design/landela-ui`. Les liens GitHub au SHA 71b2e124e933 décrivent le point de départ historique. Les fiches métier restent des cibles de conception.
 
 - [Structure React](../../../code/frontend/src/layouts/MiseEnPage.jsx) et [destinations](../../../code/frontend/src/layouts/navigation.js)
 - [Aperçus des trois formats](../../../code/frontend/src/layouts/MiseEnPage.stories.jsx)
 - [Audit et corrections des contrastes](../3_CharteGraphique/Audit_Design_System_3.13.md)
+
+## Phase 5 — Écrans métier
+
+La [fiche Tableau de bord](pages/01-tableau-de-bord/design.md) tient compte du bandeau global et des données effectivement exposées par les trois requêtes de la vue.
 
 ## Utilisation
 1. Lire [socle/design.md](socle/design.md), puis [navigation/design.md](navigation/design.md).

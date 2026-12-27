@@ -85,7 +85,7 @@ Geist dans l'UI ; fallback system-ui si indisponible. Champs/boutons Body 14/22.
 
 Base 4 px : 4/8/12/16/20/24/32/40/48/64. Utiliser uniquement cette échelle pour padding, gaps, marges sauf dimensions explicites. Radius contrôle 6, conteneur 8, modale 12, switch/avatars complet. Lucide 16/20/24 px, trait 1,75 px. Pas de logo non approuvé; mot-symbole LandelaFinance provisoire.
 
-**Propositions d'application à valider** : grille dans la largeur restante après navigation. Desktop ≥1024, sidebar 216–240 px (216 existants) ; tablette 768–1023, grille 8; sous 768 grille 4. Repères Figma 1440/768/390. Test 320 px. Panneau padding 24 desktop, 16 mobile ; sections gap 24/32 px. Contrôle 40 px min desktop, cible tactile ≥44 px mobile, label au-dessus; focus visible 2 px et suffisamment contrasté. Ligne registre 48 px min, en-tête 40 px. Modale max 480–640 px (720 px pour formulaire complexe); sur mobile largeur utile, scroll interne, actions atteignables.
+**Grille de la structure commune.** À partir de 1 024 px, la barre latérale mesure 240 px et le contenu dispose de 12 colonnes. De 768 à 1 023 px, la barre mesure 216 px et le contenu dispose de 8 colonnes. Sous 768 px, la grille comporte 4 colonnes avec une barre basse. Repères Figma 1440/768/390. Test 320 px. Panneau padding 24 desktop, 16 mobile ; sections gap 24/32 px. Contrôle 40 px min desktop, cible tactile ≥44 px mobile, label au-dessus; focus visible 2 px et suffisamment contrasté. Ligne registre 48 px min, en-tête 40 px. Modale max 480–640 px (720 px pour formulaire complexe); sur mobile largeur utile, scroll interne, actions atteignables.
 
 ## 6. Contrats de composants et migration des pages
 

@@ -74,3 +74,15 @@ export const OuvertureEtRetour = meta.story({
     await expect(bouton).toHaveFocus()
   },
 })
+
+export const FocusSurTitre = meta.story({
+  args: { ouvert: false, focusSurTitre: true, libelleAnnuler: 'Fermer' },
+  render: args => <Exemple {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    const bouton = canvas.getByRole('button', { name: 'Désactiver' })
+    await userEvent.click(bouton)
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveFocus()
+    await userEvent.click(canvas.getByRole('button', { name: 'Fermer' }))
+    await expect(bouton).toHaveFocus()
+  },
+})

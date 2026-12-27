@@ -9,9 +9,9 @@ export const CLES_HISTORIQUE = {
 }
 
 export const listerOperations = ({ periode, debut, fin, compte_id, categorie_id, type_operation, statut,
-                                   nature, montant_min, montant_max, devise, texte, tri, curseur } = {}) =>
+                                   nature, montant_min, montant_max, devise, texte, tri, limite, curseur } = {}) =>
   appelerApi('/operations', { parametres: { periode, debut, fin, compte_id, categorie_id, type_operation,
-    statut, nature, montant_min, montant_max, devise, texte, tri, curseur } })
+    statut, nature, montant_min, montant_max, devise, texte, tri, limite, curseur } })
 export const lireOperation = (id) => appelerApi(`/operations/${id}`)
 export const modifierOperation = (id, corps) =>
   appelerApi(`/operations/${id}`, { methode: 'PATCH', corps })

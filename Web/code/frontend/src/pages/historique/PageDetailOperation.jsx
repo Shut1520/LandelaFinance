@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useLocation } from 'react-router-dom'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
@@ -17,6 +17,7 @@ import './Historique.css'
 
 export default function PageDetailOperation() {
   const id = Number(useParams().id)
+  const { state } = useLocation()
   useTitrePage('Détail de l’opération')
   const client = useQueryClient()
   const detail = useQuery({ queryKey: CLES_HISTORIQUE.detail(id), queryFn: () => lireOperation(id) })
@@ -151,7 +152,7 @@ export default function PageDetailOperation() {
 
   return (
     <section className="historique historique--detail">
-      <Link to="/transactions">Retour aux transactions</Link>
+      <Link to={{ pathname: '/transactions', search: state?.recherche ?? '' }}>Retour aux transactions</Link>
       <EtatRequete requete={detail} chargement="Chargement de l’opération…" />
       {detail.isError && <p className="bandeau-erreur" role="alert">{messageErreur(detail.error)}</p>}
       {operation && (

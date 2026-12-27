@@ -1,9 +1,11 @@
 # Transactions — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.2.
 **Route / état :** /transactions
-**Source :** [Web/code/frontend/src/pages/historique/PageTransactions.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/historique/PageTransactions.jsx) au SHA 71b2e124e933.
+**Source historique :** [Web/code/frontend/src/pages/historique/PageTransactions.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/historique/PageTransactions.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
+
+[Page en cours de refonte](../../../../../code/frontend/src/pages/historique/PageTransactions.jsx)
 
 ## 1. Intention et limite fonctionnelle
 
@@ -13,18 +15,18 @@ Retrouver une transaction, comprendre sa nature et accéder à son historique sa
 
 | Cadre | Composition à respecter |
 | --- | --- |
-| Desktop — 1440 px / 12 col | En-tête 12 col + CTA; barre de recherche 6 col; registre 12 col (Date / Libellé / Type / Montant / Actions), montants alignés à droite; pagination au pied. |
+| Desktop — 1440 px / 12 col | Titre dans le contenu, action « Nouvelle opération » dans le bandeau global et recherche sur 6 colonnes. registre 12 col (Date / Libellé / Type / Montant / Actions), montants alignés à droite; pagination au pied. |
 | Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : registre avec libellé extensible; mobile : ligne en liste, date/type sous libellé, montant à droite, Détail/Annuler explicites; pas de débordement horizontal du document. |
-| Action dominante | Nouvelle opération → /operations/nouvelle |
+| Action dominante | « Nouvelle opération » dans le bandeau ou « Saisir » dans la barre mobile ouvre /operations/nouvelle. |
 
 **Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Recherche libellée « Rechercher » sur description/note; conserver la valeur pendant chargement, vider explicitement; distinguer aucun résultat de liste réellement vide.
+1. Recherche libellée « Rechercher » sur description/note; conserver la valeur pendant le chargement et au retour du détail. « Effacer » rétablit la liste complète. Distinguer une recherche sans résultat d’un historique vide.
 2. Présenter type en libellé humain, statut annulé visible sans couleur seule; rendre Annuler disponible seulement pour ACTIVE; Détail vers /transactions/:id.
 3. Afficher plus ajoute les éléments à la liste sans la remplacer; désactiver pendant chargement; préserver position. Les colonnes restent stables.
-4. Annulation : dialogue avec conséquences serveur, motif obligatoire (500 caractères max), confirmation explicite irréversible; bouton final danger « Annuler définitivement »; ne pas supprimer la ligne historique.
+4. Annulation : dialogue avec conséquences et possibilité d’annulation fournies par le serveur, motif obligatoire (500 caractères max), confirmation explicite irréversible; bouton final danger « Annuler définitivement »; ne pas supprimer la ligne historique.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -47,3 +49,9 @@ Retrouver une transaction, comprendre sa nature et accéder à son historique sa
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.2
+
+La [revue des composants](../../../../../code/frontend/src/pages/historique/Transactions.stories.jsx) couvre les trois formats, le chargement, les erreurs, les listes vides, la recherche, la pagination et la confirmation. Les exemples visuels utilisent des données fictives. Les tests applicatifs vérifient le retour au filtre après le détail, l’ajout d’une page et la conservation du motif après un refus du serveur.
+
+Le contrôle Chromium de la compilation vérifie sept largeurs de 320 à 1 440 px dans les deux thèmes. Il couvre le passage du registre à la liste, les descriptions longues, l’absence de débordement et les cibles de 44 px des actions. La recette manuelle au lecteur d’écran et à 200 % de zoom reste à faire.

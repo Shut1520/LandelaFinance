@@ -22,10 +22,14 @@ const DEPENSE = { ...OPERATION, type_operation: 'DEPENSE', compte_id: 1, nature:
 
 describe('Historique et corrections (HIS-01 à HIS-08)', () => {
   it('liste, recherche et annule une opération', async () => {
+    let operation = OPERATION
     simulerApi({
-      'GET /operations': () => [200, { elements: [OPERATION] }],
+      'GET /operations': () => [200, { elements: [operation] }],
       'GET /operations/1/dependances': () => [200, { operation_id: 1, annulable: true, operations_dependantes: [], effets: ['Les soldes seront recalculés.'] }],
-      'POST /operations/1/annulation': () => [200, { operation: { ...OPERATION, statut: 'ANNULEE' }, mouvements: [] }],
+      'POST /operations/1/annulation': () => {
+        operation = { ...OPERATION, statut: 'ANNULEE' }
+        return [200, { operation, mouvements: [] }]
+      },
     })
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageTransactions />)
@@ -35,7 +39,65 @@ describe('Historique et corrections (HIS-01 à HIS-08)', () => {
     await utilisateur.type(within(boite).getByLabelText('Motif'), 'Saisie erronée')
     await utilisateur.click(within(boite).getByRole('checkbox'))
     await utilisateur.click(within(boite).getByRole('button', { name: 'Annuler définitivement' }))
-    expect(await screen.findByRole('link', { name: 'Détail' })).toBeInTheDocument()
+    expect(await screen.findByText('Annulée')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Détail' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Annuler Salaire' })).not.toBeInTheDocument()
+  })
+
+  it('restaure la recherche après le détail et permet de l’effacer', async () => {
+    const appels = simulerApi({
+      'GET /operations': () => [200, { elements: [OPERATION] }],
+      'GET /operations/1': () => [200, { operation: OPERATION, mouvements: [] }],
+      'GET /operations/1/dependances': () => [200, { annulable: true, effets: [] }],
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(
+      <Routes>
+        <Route path="/transactions" element={<PageTransactions />} />
+        <Route path="/transactions/:id" element={<PageDetailOperation />} />
+      </Routes>,
+      { route: '/transactions?recherche=Salaire' },
+    )
+    await utilisateur.click(await screen.findByRole('link', { name: 'Détail' }))
+    await utilisateur.click(await screen.findByRole('link', { name: 'Retour aux transactions' }))
+    expect(screen.getByRole('textbox', { name: 'Rechercher' })).toHaveValue('Salaire')
+    await utilisateur.click(screen.getByRole('button', { name: 'Effacer' }))
+    expect(screen.getByRole('textbox', { name: 'Rechercher' })).toHaveValue('')
+    expect(appels.mock.calls.some(([url]) => new URL(url).searchParams.get('texte') === 'Salaire')).toBe(true)
+  })
+
+  it('ajoute la page suivante au registre et transmet le curseur', async () => {
+    let appel = 0
+    const appels = simulerApi({
+      'GET /operations': () => [200, appel++ === 0
+        ? { elements: [OPERATION], curseur_suivant: 'page-2' }
+        : { elements: [{ ...OPERATION, id: 2, description: 'Second versement' }] }],
+    })
+    rendreAvecFournisseurs(<PageTransactions />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Afficher plus' }))
+    expect(await screen.findByText('Second versement')).toBeInTheDocument()
+    expect(screen.getByText('Salaire')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fin des résultats' })).toHaveAttribute('aria-disabled', 'true')
+    expect(new URL(appels.mock.calls[1][0]).searchParams.get('curseur')).toBe('page-2')
+  })
+
+  it('conserve le motif et le dialogue si le serveur refuse l’annulation', async () => {
+    simulerApi({
+      'GET /operations': () => [200, { elements: [OPERATION] }],
+      'GET /operations/1/dependances': () => [200, { annulable: true, effets: ['Les soldes seront recalculés.'] }],
+      'POST /operations/1/annulation': () => [500, { code: 'INTERNE', message: 'Annulation refusée.' }],
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageTransactions />)
+    await utilisateur.click(await screen.findByRole('button', { name: 'Annuler Salaire' }))
+    const dialogue = within(await screen.findByRole('dialog'))
+    const motif = dialogue.getByLabelText('Motif')
+    await utilisateur.type(motif, 'Saisie erronée')
+    await utilisateur.click(dialogue.getByRole('checkbox'))
+    await utilisateur.click(dialogue.getByRole('button', { name: 'Annuler définitivement' }))
+    expect(await dialogue.findByRole('alert')).toBeInTheDocument()
+    expect(motif).toHaveValue('Saisie erronée')
+    expect(dialogue.getByRole('checkbox')).toBeChecked()
   })
 
   it('affiche le détail et permet la modification avec motif', async () => {

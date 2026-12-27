@@ -1,6 +1,6 @@
 # Modifier le compte — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.9.
 **Route / état :** /comptes/:id/modifier
 **Source :** [Web/code/frontend/src/pages/comptes/PageModifierCompte.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/comptes/PageModifierCompte.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
@@ -21,10 +21,10 @@ Modifier les attributs du compte sans réécrire les mouvements ni transformer u
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Charger compte, devise et état; nom/type avec validation et bouton Enregistrer inactif si pas de modification; afficher erreur située.
-2. Désignation épargne explicite et conséquence sur disponibilité; pas d'enveloppe virtuelle. Une réactivation n'efface pas le passé; compte désactivé affiche l'état avant les commandes.
-3. Devises tenues : afficher montants et soldes d'origine si fournis; Ajouter devise et solde de départ conformément au service (ne pas éditer rétroactivement un ancien solde).
-4. Chaque mutation a son propre retour succès/erreur et actualise les données. Aucun bouton global ne combine plusieurs opérations non atomiques.
+1. Afficher l’état et, le cas échéant, le badge Épargne dès l’en-tête. Le formulaire nom et type bloque l’enregistrement sans changement effectif et affiche les refus au niveau du champ concerné.
+2. La désignation épargne change le classement des fonds. Son retrait exige un compte vide, sans objectif en cours et dont le type diffère d’Épargne. Un compte désactivé affiche les soldes en lecture seule et propose une réactivation qui conserve son historique.
+3. Les devises tenues distinguent le solde actuel du solde de départ. Seules les devises actives non détenues sont proposées à l’ajout. Un champ de solde initial vide vaut zéro. Une fois enregistrés, la devise et ce solde de départ restent liés au compte.
+4. Chaque action confirme son résultat dans sa section et actualise les données. Les envois sont successifs pour éviter que deux réponses de modification du même compte se croisent. Une erreur dans une section conserve la saisie des autres sections.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -47,3 +47,9 @@ Modifier les attributs du compte sans réécrire les mouvements ni transformer u
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.9
+
+- Treize stories couvrent les formats, les états de chargement et d’erreur, la modification du nom, la désignation épargne, le refus de retrait, la réactivation et l’ajout de devise. L’audit automatisé d’accessibilité ne signale aucune violation.
+- Chromium a vérifié les comptes actifs, épargne et désactivés à 320, 390, 667, 768, 1024 et 1440 px en clair et en sombre. Les sections passent sur deux colonnes à partir de 1100 px, avec les devises en pleine largeur. Aucun débordement horizontal aux largeurs testées.
+- Les tests de l’application couvrent l’enregistrement indépendant des modifications, la clé d’idempotence pour l’ajout, la conservation des saisies lors d’un refus et le retour du focus aux devises après un ajout. La vérification au lecteur d’écran et au zoom à 200 % reste manuelle.

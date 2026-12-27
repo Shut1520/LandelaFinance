@@ -223,7 +223,7 @@ describe('Modifier un compte (CPT-04, CPT-05, CPT-08)', () => {
     // Le formulaire n'est pas remonté : le succès est annoncé et le focus reste sur le bouton.
     expect(screen.getByText('Enregistré.')).toBeInTheDocument()
     expect(enregistrer).toHaveFocus()
-    expect(enregistrer).toBeDisabled()
+    expect(enregistrer).toHaveAttribute('aria-disabled', 'true')
     expect(JSON.parse(urlDe(api, 'PATCH', '/comptes/2')[0][1].body)).toEqual({ nom: 'Orange Money', type_compte: 'MONNAIE_MOBILE' })
 
     await utilisateur.click(screen.getByRole('button', { name: 'En faire un compte d’épargne' }))
@@ -233,6 +233,8 @@ describe('Modifier un compte (CPT-04, CPT-05, CPT-08)', () => {
     await utilisateur.type(screen.getByLabelText('Solde de départ'), '5')
     await utilisateur.click(screen.getByRole('button', { name: 'Ajouter' }))
     await vi.waitFor(() => expect(screen.queryByLabelText('Devise à ajouter')).toBeNull())
+    expect(await screen.findByText('USD ajoutée au compte.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Devises tenues' })).toHaveFocus()
     const [[, ajout]] = urlDe(api, 'POST', '/comptes/2/devises')
     expect(JSON.parse(ajout.body)).toEqual({ devise: 'USD', solde_initial: '5' })
     expect(ajout.headers['Idempotency-Key']).toBeTruthy()
@@ -246,8 +248,14 @@ describe('Modifier un compte (CPT-04, CPT-05, CPT-08)', () => {
     })
     const utilisateur = userEvent.setup()
     rendre()
-    await utilisateur.click(await screen.findByRole('button', { name: 'Retirer la qualité d’épargne' }))
+    const nom = await screen.findByLabelText('Nom du compte')
+    const solde = await screen.findByRole('textbox', { name: 'Solde de départ' })
+    await utilisateur.type(nom, ' famille')
+    await utilisateur.type(solde, '25')
+    await utilisateur.click(screen.getByRole('button', { name: 'Retirer la qualité d’épargne' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Transférez d’abord les fonds.')
+    expect(nom).toHaveValue('M-Pesa famille')
+    expect(solde).toHaveValue('25')
   })
 
   it('propose de réactiver un compte désactivé au lieu de le modifier', async () => {

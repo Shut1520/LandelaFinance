@@ -16,7 +16,13 @@ Sur mobile, les cinq destinations sont Accueil, Opérations, + Saisir, Comptes e
 
 Le lien « Aller au contenu » cible le contenu principal. Après un changement de route, le focus rejoint le titre de la page ou, à défaut, le contenu principal. Tester à 390, 768 et 1 280 px ainsi que de part et d’autre des deux seuils.
 
-Les étapes suivantes affineront la navigation et les actions globales. Le sélecteur de thème reste à intégrer. Les couleurs actuelles suivent la préférence enregistrée ou celle du système.
+## Phase 4.3 — En-tête et actions globales
+
+La rubrique active et le lien vers la liste parente donnent le contexte sur ordinateur et tablette. Le titre principal reste celui de la page pour conserver les libellés dynamiques et le focus à la navigation.
+
+- « Nouvelle opération » ouvre /operations/nouvelle. Le lien est prioritaire sur le tableau de bord et les transactions, secondaire ailleurs et masqué pendant la saisie. Les actions métier restent dans la page.
+- La cloche ouvre le centre des alertes sans compteur. Le sélecteur propose Système, Clair et Sombre. Le choix est mémorisé localement lorsque le navigateur le permet.
+- Sur mobile, la marque, les alertes et le thème occupent le bandeau. La saisie reste dans la barre basse.
 
 ## Phase 4.2 — Navigation latérale
 

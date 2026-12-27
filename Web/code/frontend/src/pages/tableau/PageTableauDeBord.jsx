@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import ChoixPeriode from '../../components/ChoixPeriode.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
 import Montant, { MontantOuNull as MontantOuIndisponible } from '../../components/Montant.jsx'
@@ -35,7 +34,6 @@ export default function PageTableauDeBord() {
     <section className="tableau">
       <div className="entete-page">
         <h1>Tableau de bord</h1>
-        <Link className="bouton bouton--primaire" to="/operations/nouvelle">Nouvelle opération</Link>
       </div>
       <ChoixPeriode valeur={periode} onChange={setPeriode} />
       {periode.periode === 'PERSONNALISEE' && (!periode.debut || !periode.fin) && (

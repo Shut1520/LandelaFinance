@@ -57,6 +57,14 @@ describe('Mise en page', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeInTheDocument()
   })
 
+  it('propose les actions globales sans dupliquer la saisie du tableau de bord', () => {
+    simulerTableau()
+    rendreAvecFournisseurs(<Routage />)
+    const entete = within(screen.getByRole('banner'))
+    expect(entete.getByRole('link', { name: 'Centre des alertes' })).toHaveAttribute('href', '/alertes')
+    expect(screen.getByRole('link', { name: 'Nouvelle opération' })).toHaveAttribute('href', '/operations/nouvelle')
+  })
+
   it('propose un lien d’évitement vers le contenu', () => {
     simulerTableau()
     rendreAvecFournisseurs(<Routage />)

@@ -58,7 +58,6 @@ export default function PageTransactions() {
     <section className="historique">
       <div className="entete-page">
         <h1>Transactions</h1>
-        <Link className="bouton bouton--primaire" to="/operations/nouvelle">Nouvelle opération</Link>
       </div>
       <form className="historique__recherche" onSubmit={(e) => e.preventDefault()}>
         <Champ libelle="Rechercher">

@@ -1,14 +1,24 @@
-import { useEffect, useRef } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useContext, useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import BoutonDeconnexion from '../components/BoutonDeconnexion.jsx'
 import LimiteErreur from '../components/LimiteErreur.jsx'
 import { BARRE_MOBILE, GROUPES_NAVIGATION } from './navigation.js'
+import { Bell, ChevronRight, Plus } from 'lucide-react'
+import { ContexteTheme } from '../styles/themes/ContexteTheme.js'
+import '../components/Bouton.css'
 import './MiseEnPage.css'
 
 const classeLien = ({ isActive }) => `nav__lien${isActive ? ' nav__lien--actif' : ''}`
 
 export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className="nav__deconnexion" /> }) {
   const { pathname } = useLocation()
+  const apparence = useContext(ContexteTheme)
+  const chemin = pathname.replace(/\/$/, '') || '/'
+  const rubrique = chemin.startsWith('/rapports/') ? '/rapports/mensuel' : chemin
+  const groupe = GROUPES_NAVIGATION.find(g => g.liens.some(l =>
+    rubrique === l.chemin || rubrique.startsWith(l.chemin + '/')))
+  const parent = groupe?.liens.find(l => rubrique.startsWith(l.chemin + '/'))
+  const saisie = chemin === '/operations/nouvelle'
   const navigation = useRef(null)
   const contenu = useRef(null)
   const adressePrecedente = useRef(pathname)
@@ -65,13 +75,43 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
         <div className="nav__pied">{deconnexion}</div>
       </div>
 
-      <header className="entete-mobile">
-        <span className="nav__logo">LandelaFinance</span>
-      </header>
-
-      <main id="contenu" className="contenu" ref={contenu} tabIndex={-1}>
-        <LimiteErreur key={pathname}><Outlet /></LimiteErreur>
-      </main>
+      <div className="espace-page">
+        <header className="entete-globale">
+          <span className="nav__logo">LandelaFinance</span>
+          <div className="entete-globale__contexte">
+            {groupe?.titre ?? (saisie ? 'Opérations' : 'Menu')}
+            {parent && (
+              <>
+                <ChevronRight className="lf-icon lf-icon--16" aria-hidden="true" />
+                <Link to={parent.chemin}>{parent.libelle}</Link>
+              </>
+            )}
+          </div>
+          <div className="entete-globale__actions">
+            {!saisie && (
+              <Link className={`bouton entete-globale__saisie bouton--${['/', '/transactions'].includes(chemin) ? 'primaire' : 'secondaire'}`}
+                to="/operations/nouvelle">
+                <Plus className="lf-icon" aria-hidden="true" /> Nouvelle opération
+              </Link>
+            )}
+            <Link className="entete-globale__alertes" to="/alertes" aria-label="Centre des alertes"
+              aria-current={chemin === '/alertes' ? 'page' : undefined}>
+              <Bell className="lf-icon" aria-hidden="true" />
+            </Link>
+            {apparence && (
+              <select aria-label="Thème" value={apparence.theme}
+                onChange={e => apparence.changerTheme(e.target.value)}>
+                <option value="system">Système</option>
+                <option value="light">Clair</option>
+                <option value="dark">Sombre</option>
+              </select>
+            )}
+          </div>
+        </header>
+        <main id="contenu" className="contenu" ref={contenu} tabIndex={-1}>
+          <LimiteErreur key={pathname}><Outlet /></LimiteErreur>
+        </main>
+      </div>
 
       <nav className="barre-mobile" aria-label="Navigation mobile">
         {BARRE_MOBILE.map((e) => (

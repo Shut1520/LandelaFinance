@@ -1,3 +1,4 @@
+import Theme from '../styles/themes/Theme'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { expect } from 'storybook/test'
 import preview from '../../.storybook/preview'
@@ -12,7 +13,7 @@ function PageExemple() {
   const page = [...GROUPES_NAVIGATION.flatMap(groupe => groupe.liens), ...BARRE_MOBILE].find(item => item.chemin === pathname)
   return (
     <>
-      <h1>{page.libelle}</h1>
+      <h1>{pathname === '/operations/nouvelle' ? 'Nouvelle opération' : page.libelle}</h1>
       {pathname === '/' && (
         <>
           <p>Juin 2026</p>
@@ -43,15 +44,17 @@ const meta = preview.meta({
       },
     },
   },
-  render: () => (
-    <MemoryRouter>
-      <style>{base}</style>
-      <Routes>
-        <Route element={<MiseEnPage deconnexion={<button className="nav__deconnexion" disabled>Se déconnecter</button>} />}>
-          <Route path="*" element={<PageExemple />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>
+  render: (_, { globals }) => (
+    <Theme persistant={false} key={globals.apparence} initial={globals.apparence}>
+      <MemoryRouter>
+        <style>{base}</style>
+        <Routes>
+          <Route element={<MiseEnPage deconnexion={<button className="nav__deconnexion" disabled>Se déconnecter</button>} />}>
+            <Route path="*" element={<PageExemple />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </Theme>
   ),
 })
 
@@ -84,5 +87,27 @@ export const Navigation = meta.story({
     await userEvent.click(lien)
     await expect(lien).toHaveAttribute('aria-current', 'page')
     await expect(canvas.getByRole('heading', { name: 'Comptes' })).toHaveFocus()
+  },
+})
+
+export const ActionsGlobales = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const theme = canvas.getByRole('combobox', { name: 'Thème' })
+    await userEvent.selectOptions(theme, 'dark')
+    await expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    await userEvent.click(canvas.getByRole('link', { name: 'Centre des alertes' }))
+    await expect(canvas.getByRole('heading', { name: 'Alertes' })).toHaveFocus()
+    await expect(theme).toHaveValue('dark')
+  },
+})
+
+export const NouvelleOperation = meta.story({
+  name: 'Nouvelle opération',
+  play: async ({ canvas, userEvent }) => {
+    const action = canvas.queryByRole('link', { name: 'Nouvelle opération' }) ??
+      canvas.getByRole('link', { name: /Saisir/ })
+    await userEvent.click(action)
+    await expect(canvas.getByRole('heading', { name: 'Nouvelle opération' })).toHaveFocus()
+    await expect(canvas.queryByRole('link', { name: 'Nouvelle opération' })).not.toBeInTheDocument()
   },
 })

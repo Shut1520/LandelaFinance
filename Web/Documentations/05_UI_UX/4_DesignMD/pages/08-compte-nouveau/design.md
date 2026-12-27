@@ -1,6 +1,6 @@
 # Nouveau compte — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.8.
 **Route / état :** /comptes/nouveau
 **Source :** [Web/code/frontend/src/pages/comptes/PageNouveauCompte.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/comptes/PageNouveauCompte.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
@@ -21,10 +21,10 @@ Créer un compte avec des devises tenues et un solde initial réel, distinct d'u
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Nom obligatoire, type de compte, état épargne induit si type Épargne. Groupe LignesDevises : sélecteur devise, solde de départ, retrait et ajout d'une devise libre.
-2. Solde initial = argent déjà possédé à création, éventuellement zéro ou champ vide selon API; futur argent reçu doit être enregistré comme revenu. Ne pas qualifier un solde initial comme revenu courant.
-3. USD/CDF seulement et aucun code en double; format de précision fourni par DEVISES/MontantInput. Solde par devise, pas de total inventé.
-4. Créer inactive pendant mutation; erreur champ ciblée; Annuler vers comptes sans mutation. Si aucune devise libre, masquer l'ajout plutôt que simuler un troisième code.
+1. Nom obligatoire (100 caractères au plus), type de compte et option de classement dans l’épargne. Le type Épargne active automatiquement ce classement. Groupe LignesDevises : sélecteur devise, solde de départ, retrait et ajout d'une devise libre.
+2. Solde initial = argent déjà possédé à création, avec zéro envoyé si le champ est laissé vide; futur argent reçu doit être enregistré comme revenu. Ne pas qualifier un solde initial comme revenu courant.
+3. Proposer les devises actives renvoyées par le service (CDF et USD dans la configuration actuelle). Écarter les doublons et respecter la précision propre à chaque devise. Solde par devise, pas de total inventé.
+4. Pendant la création, conserver le focus sur le bouton et bloquer la nouvelle soumission. Associer les refus aux champs concernés et conserver la saisie. Annuler revient à la liste des comptes. Si aucune devise libre, masquer l'ajout plutôt que simuler un troisième code.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -35,7 +35,7 @@ Créer un compte avec des devises tenues et un solde initial réel, distinct d'u
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester compte nouveau à zéro, compte existant avec deux soldes initiaux, et montant invalide.
+- [ ] Tester compte nouveau à zéro, nouveau compte avec deux soldes initiaux, et montant invalide.
 - [ ] Vérifier les noms longs, erreur doublon de devise et rappel de solde initial.
 - [ ] Retrait de ligne rend le focus à la ligne proche.
 - [ ] Le succès renvoie à la liste ou comportement existant, pas une fausse notification.
@@ -47,3 +47,9 @@ Créer un compte avec des devises tenues et un solde initial réel, distinct d'u
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.8
+
+- Les stories présentent la saisie dans trois formats, le classement en épargne, la validation du nom, l’ajout et le retrait d’une devise ainsi que les états de chargement et de création.
+- Chromium a vérifié un compte à deux devises à 320, 390, 667, 768, 1024 et 1440 px, dans les deux thèmes. L’aide reste sous le formulaire jusqu’à 1099 px et passe à droite à partir de 1100 px. Aucun défilement horizontal aux largeurs testées.
+- Les tests de l’application couvrent la requête multidevise, la clé d’idempotence, le retour à la liste, les erreurs du serveur et le classement forcé des comptes de type Épargne. Le zoom à 200 % et la lecture avec une technologie d’assistance restent à vérifier manuellement.

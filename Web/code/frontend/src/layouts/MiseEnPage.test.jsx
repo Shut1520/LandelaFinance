@@ -34,12 +34,18 @@ function simulerTableau(routes = {}) {
 }
 
 describe('Mise en page', () => {
-  it('surligne la page active et affiche les modules à venir', () => {
+  it('regroupe les seize destinations et indique la page active', () => {
     rendreAvecFournisseurs(<Routage />, { route: '/comptes' })
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
     expect(nav.querySelector('.nav__lien--actif')).toHaveTextContent('Comptes')
     expect(screen.getByRole('link', { name: 'Sauvegardes' })).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: 'Prochainement' })).not.toBeInTheDocument()
+    const menu = within(nav)
+    expect(menu.getAllByRole('list').map(liste => liste.getAttribute('aria-label'))).toEqual([
+      'Vue générale', 'Opérations', 'Ressources', 'Planification', 'Pilotage', 'Système',
+    ])
+    const liens = menu.getAllByRole('link')
+    expect(new Set(liens.map(lien => lien.pathname)).size).toBe(16)
+    expect(menu.getByRole('link', { current: 'page' })).toHaveTextContent('Comptes')
     expect(screen.getByRole('heading', { level: 1, name: 'Comptes' })).toBeInTheDocument()
     expect(screen.getAllByText('LandelaFinance')).toHaveLength(2)
     expect(document.title).toBe('Comptes · LandelaFinance')

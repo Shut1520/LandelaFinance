@@ -1,25 +1,56 @@
-// Entrées de navigation (maquettes, nœud 14:432). Catégories et Paramètres
-// s'ajoutent au lot 1 (écrans à dessiner, INC-08).
-export const NAVIGATION_LOT1 = [
-  { chemin: '/', libelle: 'Tableau de bord', fin: true },
-  { chemin: '/transactions', libelle: 'Transactions' },
-  { chemin: '/a-qualifier', libelle: 'À qualifier' },
-  { chemin: '/doublons', libelle: 'Doublons' },
-  { chemin: '/comptes', libelle: 'Comptes' },
-  { chemin: '/taux-de-change', libelle: 'Taux de change' },
-  { chemin: '/categories', libelle: 'Catégories' },
-  { chemin: '/epargne', libelle: 'Épargne' },
-  { chemin: '/dettes', libelle: 'Dettes' },
-  { chemin: '/budgets', libelle: 'Budgets' },
-  { chemin: '/previsions', libelle: 'Prévisions' },
-  { chemin: '/alertes', libelle: 'Alertes' },
-  { chemin: '/analyses', libelle: 'Analyses' },
-  { chemin: '/rapports/mensuel', libelle: 'Rapports' },
-  { chemin: '/sauvegardes', libelle: 'Sauvegardes' },
-  { chemin: '/parametres', libelle: 'Paramètres' },
-]
+import {
+  LayoutDashboard, ArrowLeftRight, ListFilter, Copy, Wallet, RefreshCw, Tags, PiggyBank,
+  HandCoins, ChartPie, CalendarDays, Bell, ChartColumn, FileText, HardDrive, Settings,
+} from 'lucide-react'
 
-export const PROCHAINEMENT = []
+export const GROUPES_NAVIGATION = [
+  {
+    titre: 'Vue générale',
+    liens: [
+      { chemin: '/', libelle: 'Tableau de bord', fin: true, icone: LayoutDashboard },
+    ],
+  },
+  {
+    titre: 'Opérations',
+    liens: [
+      { chemin: '/transactions', libelle: 'Transactions', icone: ArrowLeftRight },
+      { chemin: '/a-qualifier', libelle: 'À qualifier', icone: ListFilter },
+      { chemin: '/doublons', libelle: 'Doublons', icone: Copy },
+    ],
+  },
+  {
+    titre: 'Ressources',
+    liens: [
+      { chemin: '/comptes', libelle: 'Comptes', icone: Wallet },
+      { chemin: '/taux-de-change', libelle: 'Taux de change', icone: RefreshCw },
+      { chemin: '/categories', libelle: 'Catégories', icone: Tags },
+    ],
+  },
+  {
+    titre: 'Planification',
+    liens: [
+      { chemin: '/budgets', libelle: 'Budgets', icone: ChartPie },
+      { chemin: '/epargne', libelle: 'Épargne', icone: PiggyBank },
+      { chemin: '/dettes', libelle: 'Dettes', icone: HandCoins },
+      { chemin: '/previsions', libelle: 'Prévisions', icone: CalendarDays },
+    ],
+  },
+  {
+    titre: 'Pilotage',
+    liens: [
+      { chemin: '/analyses', libelle: 'Analyses', icone: ChartColumn },
+      { chemin: '/rapports/mensuel', libelle: 'Rapports', icone: FileText },
+      { chemin: '/alertes', libelle: 'Alertes', icone: Bell },
+    ],
+  },
+  {
+    titre: 'Système',
+    liens: [
+      { chemin: '/sauvegardes', libelle: 'Sauvegardes', icone: HardDrive },
+      { chemin: '/parametres', libelle: 'Paramètres', icone: Settings },
+    ],
+  },
+]
 
 export const BARRE_MOBILE = [
   { chemin: '/', libelle: 'Accueil', fin: true },

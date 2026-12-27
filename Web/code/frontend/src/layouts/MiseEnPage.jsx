@@ -2,15 +2,27 @@ import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import BoutonDeconnexion from '../components/BoutonDeconnexion.jsx'
 import LimiteErreur from '../components/LimiteErreur.jsx'
-import { BARRE_MOBILE, NAVIGATION_LOT1, PROCHAINEMENT } from './navigation.js'
+import { BARRE_MOBILE, GROUPES_NAVIGATION } from './navigation.js'
 import './MiseEnPage.css'
 
 const classeLien = ({ isActive }) => `nav__lien${isActive ? ' nav__lien--actif' : ''}`
 
 export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className="nav__deconnexion" /> }) {
   const { pathname } = useLocation()
+  const navigation = useRef(null)
   const contenu = useRef(null)
   const adressePrecedente = useRef(pathname)
+  useEffect(() => {
+    const menu = navigation.current
+    const actif = menu.querySelector('[aria-current="page"]')
+    if (!actif || !menu.clientHeight) return
+    const lien = actif.getBoundingClientRect()
+    const zone = menu.getBoundingClientRect()
+    if (lien.top < zone.top || lien.bottom > zone.bottom) {
+      menu.scrollTop += lien.top - zone.top - (zone.height - lien.height) / 2
+    }
+  }, [pathname])
+
   // Après une navigation (pas au chargement), le focus va au titre de la nouvelle page
   // pour que le lecteur d'écran l'annonce. Comparer l'adresse reste juste sous StrictMode.
   useEffect(() => {
@@ -33,20 +45,22 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
           <span className="nav__logo">LandelaFinance</span>
           <span className="nav__devise">Aucun franc sans trace.</span>
         </div>
-        <nav aria-label="Navigation principale">
-          <ul className="nav__liste">
-            {NAVIGATION_LOT1.map((e) => (
-              <li key={e.chemin}><NavLink to={e.chemin} end={e.fin} className={classeLien}>{e.libelle}</NavLink></li>
-            ))}
-          </ul>
-          {PROCHAINEMENT.length > 0 && (
-            <>
-              <p className="nav__groupe" id="nav-prochainement">Prochainement</p>
-              <ul className="nav__liste nav__liste--inactive" aria-labelledby="nav-prochainement">
-                {PROCHAINEMENT.map((libelle) => <li key={libelle}>{libelle}</li>)}
+        <nav ref={navigation} className="nav__menu" aria-label="Navigation principale">
+          {GROUPES_NAVIGATION.map(({ titre, liens }) => (
+            <div key={titre}>
+              <p className="nav__groupe">{titre}</p>
+              <ul className="nav__liste" aria-label={titre}>
+                {liens.map(({ chemin, fin, libelle, icone: Icone }) => (
+                  <li key={chemin}>
+                    <NavLink to={chemin} end={fin} className={classeLien}>
+                      <Icone className="lf-icon" aria-hidden="true" />
+                      {libelle}
+                    </NavLink>
+                  </li>
+                ))}
               </ul>
-            </>
-          )}
+            </div>
+          ))}
         </nav>
         <div className="nav__pied">{deconnexion}</div>
       </div>

@@ -5,11 +5,11 @@ import base from '../styles/base.css?inline'
 import Carte from '../components/Carte'
 import Montant from '../components/Montant'
 import MiseEnPage from './MiseEnPage'
-import { BARRE_MOBILE, NAVIGATION_LOT1 } from './navigation'
+import { BARRE_MOBILE, GROUPES_NAVIGATION } from './navigation'
 
 function PageExemple() {
   const { pathname } = useLocation()
-  const page = [...NAVIGATION_LOT1, ...BARRE_MOBILE].find(item => item.chemin === pathname)
+  const page = [...GROUPES_NAVIGATION.flatMap(groupe => groupe.liens), ...BARRE_MOBILE].find(item => item.chemin === pathname)
   return (
     <>
       <h1>{page.libelle}</h1>
@@ -64,6 +64,20 @@ export const Tablette = meta.story({
 export const Mobile = meta.story({
   globals: { viewport: { value: 'mobile2' }, apparence: 'light' },
 })
+export const MenuLateral = meta.story({
+  name: 'Menu latéral',
+  globals: { viewport: { value: 'desktop' }, apparence: 'dark' },
+  play: async ({ canvas, userEvent }) => {
+    const groupe = canvas.queryByRole('list', { name: 'Système' })
+    if (!groupe) return // La barre mobile prend le relais sous 768 px.
+    const lien = canvas.getByRole('link', { name: 'Paramètres' })
+    lien.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(lien).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.getByRole('heading', { name: 'Paramètres' })).toHaveFocus()
+  },
+})
+
 export const Navigation = meta.story({
   play: async ({ canvas, userEvent }) => {
     const lien = canvas.getByRole('link', { name: 'Comptes' })

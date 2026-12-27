@@ -10,13 +10,28 @@
 | 768 à 1 023 px | Barre compacte de 216 px | 8 colonnes | 24 px |
 | Moins de 768 px | En-tête et barre basse fixe | 4 colonnes | 16 px |
 
-Le contenu est centré dans la largeur restante et limité à 72 rem. La barre latérale défile indépendamment si la hauteur manque. Le lien actif porte un repère Ember et conserve son indication accessible. La déconnexion reste en pied.
+Le contenu est centré dans la largeur restante et limité à 72 rem. Les liens défilent entre la marque et le pied de la barre latérale. Le lien actif porte un repère Ember et conserve son indication accessible. La déconnexion reste en pied.
 
 Sur mobile, les cinq destinations sont Accueil, Opérations, + Saisir, Comptes et Plus. La barre de 56 px réserve aussi la zone sûre inférieure. La marge en bas du contenu protège la dernière action.
 
 Le lien « Aller au contenu » cible le contenu principal. Après un changement de route, le focus rejoint le titre de la page ou, à défaut, le contenu principal. Tester à 390, 768 et 1 280 px ainsi que de part et d’autre des deux seuils.
 
 Les étapes suivantes affineront la navigation et les actions globales. Le sélecteur de thème reste à intégrer. Les couleurs actuelles suivent la préférence enregistrée ou celle du système.
+
+## Phase 4.2 — Navigation latérale
+
+Les six groupes restent ouverts. Chaque lien présente une icône Lucide décorative et un libellé lisible.
+
+| Groupe | Destinations |
+| --- | --- |
+| Vue générale | Tableau de bord |
+| Opérations | Transactions, À qualifier, Doublons |
+| Ressources | Comptes, Taux de change, Catégories |
+| Planification | Budgets, Épargne, Dettes, Prévisions |
+| Pilotage | Analyses, Rapports, Alertes |
+| Système | Sauvegardes, Paramètres |
+
+Vérifier au clavier que le dernier lien est accessible et que le focus rejoint le titre après activation. La marque et la déconnexion restent visibles pendant le défilement des liens. Sous 768 px, la barre mobile conserve ses cinq destinations.
 
 ## Destinations existantes
 | Libellé | Route |

@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import BoutonDeconnexion from '../components/BoutonDeconnexion.jsx'
 import LimiteErreur from '../components/LimiteErreur.jsx'
-import { BARRE_MOBILE, GROUPES_NAVIGATION } from './navigation.js'
+import { BARRE_MOBILE, GROUPES_NAVIGATION, GROUPES_PLUS } from './navigation.js'
 import { Bell, ChevronRight, Plus } from 'lucide-react'
 import { ContexteTheme } from '../styles/themes/ContexteTheme.js'
 import '../components/Bouton.css'
@@ -18,6 +18,8 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
   const groupe = GROUPES_NAVIGATION.find(g => g.liens.some(l =>
     rubrique === l.chemin || rubrique.startsWith(l.chemin + '/')))
   const parent = groupe?.liens.find(l => rubrique.startsWith(l.chemin + '/'))
+  const dansPlus = GROUPES_PLUS.some(({ liens }) => liens.some(lien =>
+    rubrique === lien.chemin || rubrique.startsWith(lien.chemin + '/')))
   const saisie = chemin === '/operations/nouvelle'
   const navigation = useRef(null)
   const contenu = useRef(null)
@@ -32,6 +34,28 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
       menu.scrollTop += lien.top - zone.top - (zone.height - lien.height) / 2
     }
   }, [pathname])
+
+  useEffect(() => {
+    const fenetreVisible = window.visualViewport
+    const page = contenu.current?.closest('.mise-en-page')
+    if (!fenetreVisible || !page) return
+
+    function actualiserClavier(e) {
+      const champ = e.type === 'focusout' ? e.relatedTarget : document.activeElement
+      const saisieTexte = champ?.matches?.('textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="email"], [type="tel"], [type="password"], [type="url"]), [contenteditable="true"]')
+      page.toggleAttribute('data-clavier', Boolean(saisieTexte &&
+        fenetreVisible.scale === 1 && window.innerHeight - fenetreVisible.height > 150))
+    }
+
+    fenetreVisible.addEventListener('resize', actualiserClavier)
+    document.addEventListener('focusin', actualiserClavier)
+    document.addEventListener('focusout', actualiserClavier)
+    return () => {
+      fenetreVisible.removeEventListener('resize', actualiserClavier)
+      document.removeEventListener('focusin', actualiserClavier)
+      document.removeEventListener('focusout', actualiserClavier)
+    }
+  }, [])
 
   // Après une navigation (pas au chargement), le focus va au titre de la nouvelle page
   // pour que le lecteur d'écran l'annonce. Comparer l'adresse reste juste sous StrictMode.
@@ -114,12 +138,26 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
       </div>
 
       <nav className="barre-mobile" aria-label="Navigation mobile">
-        {BARRE_MOBILE.map((e) => (
-          <NavLink key={e.chemin} to={e.chemin} end={e.fin}
-            className={({ isActive }) => `barre-mobile__lien${isActive ? ' barre-mobile__lien--actif' : ''}${e.accent ? ' barre-mobile__lien--accent' : ''}`}>
-            {e.libelle}
-          </NavLink>
-        ))}
+        {BARRE_MOBILE.map(({ chemin, fin, accent, libelle, icone: Icone }) => {
+          const rubriquePlus = chemin === '/plus' && dansPlus
+          if (rubriquePlus) return (
+            <Link key={chemin} to={chemin} aria-current="location" className="barre-mobile__lien barre-mobile__lien--actif">
+              <span className="barre-mobile__icone"><Icone className="lf-icon" aria-hidden="true" /></span>
+              <span>{libelle}</span>
+            </Link>
+          )
+          return (
+            <NavLink key={chemin} to={chemin} end={fin}
+              className={({ isActive }) => [
+                'barre-mobile__lien',
+                isActive && 'barre-mobile__lien--actif',
+                accent && 'barre-mobile__lien--accent',
+              ].filter(Boolean).join(' ')}>
+              <span className="barre-mobile__icone"><Icone className="lf-icon" aria-hidden="true" /></span>
+              <span>{libelle}</span>
+            </NavLink>
+          )
+        })}
       </nav>
     </div>
   )

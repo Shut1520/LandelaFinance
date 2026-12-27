@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ArrowLeftRight, ListFilter, Copy, Wallet, RefreshCw, Tags, PiggyBank,
-  HandCoins, ChartPie, CalendarDays, Bell, ChartColumn, FileText, HardDrive, Settings,
+  House, Plus, Ellipsis, SlidersHorizontal, HandCoins, ChartPie, CalendarDays, Bell, ChartColumn, FileText, HardDrive, Settings,
 } from 'lucide-react'
 
 export const GROUPES_NAVIGATION = [
@@ -53,9 +53,25 @@ export const GROUPES_NAVIGATION = [
 ]
 
 export const BARRE_MOBILE = [
-  { chemin: '/', libelle: 'Accueil', fin: true },
-  { chemin: '/transactions', libelle: 'Opérations' },
-  { chemin: '/operations/nouvelle', libelle: '+ Saisir', accent: true },
-  { chemin: '/comptes', libelle: 'Comptes' },
-  { chemin: '/plus', libelle: 'Plus' },
+  { chemin: '/', libelle: 'Accueil', fin: true, icone: House },
+  { chemin: '/transactions', libelle: 'Opérations', icone: ArrowLeftRight },
+  { chemin: '/operations/nouvelle', libelle: 'Saisir', accent: true, icone: Plus },
+  { chemin: '/comptes', libelle: 'Comptes', icone: Wallet },
+  { chemin: '/plus', libelle: 'Plus', icone: Ellipsis },
 ]
+
+const destinationsDirectes = new Set(BARRE_MOBILE.map(lien => lien.chemin))
+
+export const GROUPES_PLUS = GROUPES_NAVIGATION
+  .map(({ titre, liens }) => ({
+    titre,
+    liens: liens.flatMap(lien => {
+      if (destinationsDirectes.has(lien.chemin)) return []
+      if (lien.chemin === '/analyses') return [lien, {
+        chemin: '/analyses/habitudes', libelle: 'Habitudes et comparaison', icone: SlidersHorizontal,
+      }]
+      if (lien.chemin === '/dettes') return [{ ...lien, libelle: 'Dettes et créances' }]
+      return [lien]
+    }),
+  }))
+  .filter(groupe => groupe.liens.length)

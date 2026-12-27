@@ -12,7 +12,7 @@
 
 Le contenu est centré dans la largeur restante et limité à 72 rem. Les liens défilent entre la marque et le pied de la barre latérale. Le lien actif porte un repère Ember et conserve son indication accessible. La déconnexion reste en pied.
 
-Sur mobile, les cinq destinations sont Accueil, Opérations, + Saisir, Comptes et Plus. La barre de 56 px réserve aussi la zone sûre inférieure. La marge en bas du contenu protège la dernière action.
+Sur mobile, les cinq destinations sont Accueil, Opérations, + Saisir, Comptes et Plus. La barre de 64 px réserve aussi la zone sûre inférieure. La marge en bas du contenu protège la dernière action.
 
 Le lien « Aller au contenu » cible le contenu principal. Après un changement de route, le focus rejoint le titre de la page ou, à défaut, le contenu principal. Tester à 390, 768 et 1 280 px ainsi que de part et d’autre des deux seuils.
 
@@ -38,6 +38,12 @@ Les six groupes restent ouverts. Chaque lien présente une icône Lucide décora
 | Système | Sauvegardes, Paramètres |
 
 Vérifier au clavier que le dernier lien est accessible et que le focus rejoint le titre après activation. La marque et la déconnexion restent visibles pendant le défilement des liens. Sous 768 px, la barre mobile conserve ses cinq destinations.
+
+## Phase 4.4 — Navigation mobile
+
+La barre affiche cinq liens avec icône et libellé. Le bouton orange « Saisir » ouvre le formulaire de nouvelle opération. Le repère actif marque la destination et « Plus » signale la rubrique lors de la consultation de ses écrans.
+
+Le menu « Plus » réutilise les groupes de la barre latérale pour les destinations complémentaires et inclut le raccourci « Habitudes et comparaison ». La déconnexion suit les groupes. Une zone sûre et une marge de défilement protègent les contrôles en bas de page. Quand le navigateur signale une réduction de la zone visible pendant la saisie, la barre basse se masque le temps de la frappe.
 
 ## Destinations existantes
 | Libellé | Route |

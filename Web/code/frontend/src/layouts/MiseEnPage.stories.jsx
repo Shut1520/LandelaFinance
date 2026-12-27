@@ -5,12 +5,13 @@ import preview from '../../.storybook/preview'
 import base from '../styles/base.css?inline'
 import Carte from '../components/Carte'
 import Montant from '../components/Montant'
+import PagePlus from '../pages/PagePlus'
 import MiseEnPage from './MiseEnPage'
-import { BARRE_MOBILE, GROUPES_NAVIGATION } from './navigation'
+import { BARRE_MOBILE, GROUPES_NAVIGATION, GROUPES_PLUS } from './navigation'
 
 function PageExemple() {
   const { pathname } = useLocation()
-  const page = [...GROUPES_NAVIGATION.flatMap(groupe => groupe.liens), ...BARRE_MOBILE].find(item => item.chemin === pathname)
+  const page = [...GROUPES_NAVIGATION.flatMap(groupe => groupe.liens), ...BARRE_MOBILE, ...GROUPES_PLUS.flatMap(groupe => groupe.liens)].find(item => item.chemin === pathname)
   return (
     <>
       <h1>{pathname === '/operations/nouvelle' ? 'Nouvelle opération' : page.libelle}</h1>
@@ -44,12 +45,13 @@ const meta = preview.meta({
       },
     },
   },
-  render: (_, { globals }) => (
+  render: ({ adresse }, { globals }) => (
     <Theme persistant={false} key={globals.apparence} initial={globals.apparence}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[adresse ?? '/']}>
         <style>{base}</style>
         <Routes>
           <Route element={<MiseEnPage deconnexion={<button className="nav__deconnexion" disabled>Se déconnecter</button>} />}>
+            <Route path="/plus" element={<PagePlus deconnexion={<button className="bouton bouton--secondaire" disabled>Se déconnecter</button>} />} />
             <Route path="*" element={<PageExemple />} />
           </Route>
         </Routes>
@@ -109,5 +111,21 @@ export const NouvelleOperation = meta.story({
     await userEvent.click(action)
     await expect(canvas.getByRole('heading', { name: 'Nouvelle opération' })).toHaveFocus()
     await expect(canvas.queryByRole('link', { name: 'Nouvelle opération' })).not.toBeInTheDocument()
+  },
+})
+
+export const MenuPlus = meta.story({
+  name: 'Menu Plus',
+  args: { adresse: '/plus' },
+  globals: { viewport: { value: 'mobile2' }, apparence: 'dark' },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: 'Plus' })).toBeVisible()
+    const navigation = canvas.getByRole('navigation', { name: 'Autres destinations' })
+    await expect(navigation.querySelectorAll('a')).toHaveLength(14)
+    const habitudes = canvas.getByRole('link', { name: 'Habitudes et comparaison' })
+    await userEvent.click(habitudes)
+    await expect(canvas.getByRole('heading', { name: 'Habitudes et comparaison' })).toHaveFocus()
+    const mobile = canvas.queryByRole('navigation', { name: 'Navigation mobile' })
+    if (mobile) await expect(mobile.querySelector('a[href="/plus"]')).toHaveAttribute('aria-current', 'location')
   },
 })

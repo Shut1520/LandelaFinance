@@ -14,7 +14,7 @@ function PageExemple() {
   const page = [...GROUPES_NAVIGATION.flatMap(groupe => groupe.liens), ...BARRE_MOBILE, ...GROUPES_PLUS.flatMap(groupe => groupe.liens)].find(item => item.chemin === pathname)
   return (
     <>
-      <h1>{pathname === '/operations/nouvelle' ? 'Nouvelle opération' : page.libelle}</h1>
+      <h1>{pathname === '/operations/nouvelle' ? 'Nouvelle opération' : (page?.libelle ?? 'Synthèse annuelle')}</h1>
       {pathname === '/' && (
         <>
           <p>Juin 2026</p>
@@ -127,5 +127,23 @@ export const MenuPlus = meta.story({
     await expect(canvas.getByRole('heading', { name: 'Habitudes et comparaison' })).toHaveFocus()
     const mobile = canvas.queryByRole('navigation', { name: 'Navigation mobile' })
     if (mobile) await expect(mobile.querySelector('a[href="/plus"]')).toHaveAttribute('aria-current', 'location')
+  },
+})
+
+export const SyntheseAnnuelle = meta.story({
+  name: 'Synthèse annuelle',
+  args: { adresse: '/rapports/annuel' },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    const menu = canvas.queryByRole('navigation', { name: 'Navigation principale' })
+    if (menu) {
+      await expect(menu.querySelector('[aria-current="location"]')).toHaveTextContent('Rapports')
+    }
+
+    const eviter = canvas.getByRole('link', { name: 'Aller au contenu' })
+    await userEvent.tab()
+    await expect(eviter).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await expect(canvas.getByRole('main')).toHaveFocus()
   },
 })

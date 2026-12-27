@@ -16,7 +16,8 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
   const rubrique = chemin.startsWith('/rapports/') ? '/rapports/mensuel' : chemin
   const groupe = GROUPES_NAVIGATION.find(g => g.liens.some(l =>
     rubrique === l.chemin || rubrique.startsWith(l.chemin + '/')))
-  const parent = groupe?.liens.find(l => rubrique.startsWith(l.chemin + '/'))
+  const parent = groupe?.liens.find(l =>
+    chemin !== l.chemin && (rubrique === l.chemin || rubrique.startsWith(l.chemin + '/')))
   const dansPlus = GROUPES_PLUS.some(({ liens }) => liens.some(lien =>
     rubrique === lien.chemin || rubrique.startsWith(lien.chemin + '/')))
   const saisie = chemin === '/operations/nouvelle'
@@ -25,7 +26,7 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
   const adressePrecedente = useRef(pathname)
   useEffect(() => {
     const menu = navigation.current
-    const actif = menu.querySelector('[aria-current="page"]')
+    const actif = menu.querySelector('[aria-current="page"], [aria-current="location"]')
     if (!actif || !menu.clientHeight) return
     const lien = actif.getBoundingClientRect()
     const zone = menu.getBoundingClientRect()
@@ -70,9 +71,16 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
     }
   }, [pathname])
 
+  function allerAuContenu(e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !contenu.current) return
+    e.preventDefault()
+    contenu.current.focus()
+    contenu.current.scrollIntoView({ block: 'start' })
+  }
+
   return (
     <div className="mise-en-page">
-      <a className="lien-evitement" href="#contenu">Aller au contenu</a>
+      <a className="lien-evitement" href="#contenu" onClick={allerAuContenu}>Aller au contenu</a>
       <div className="nav">
         <div className="nav__marque">
           <span className="nav__logo">LandelaFinance</span>
@@ -85,10 +93,17 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
               <ul className="nav__liste" aria-label={titre}>
                 {liens.map(({ chemin, fin, libelle, icone: Icone }) => (
                   <li key={chemin}>
-                    <NavLink to={chemin} end={fin} className={classeLien}>
-                      <Icone className="lf-icon" aria-hidden="true" />
-                      {libelle}
-                    </NavLink>
+                    {chemin === '/rapports/mensuel' && rubrique === chemin && pathname !== chemin && pathname !== chemin + '/' ? (
+                      <Link to={chemin} aria-current="location" className="nav__lien nav__lien--actif">
+                        <Icone className="lf-icon" aria-hidden="true" />
+                        {libelle}
+                      </Link>
+                    ) : (
+                      <NavLink to={chemin} end={fin} className={classeLien}>
+                        <Icone className="lf-icon" aria-hidden="true" />
+                        {libelle}
+                      </NavLink>
+                    )}
                   </li>
                 ))}
               </ul>

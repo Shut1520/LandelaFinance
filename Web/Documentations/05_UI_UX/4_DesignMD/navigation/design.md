@@ -51,6 +51,14 @@ Le bandeau et la carte d’accès proposent le même choix entre Système, Clair
 
 Au chargement, le script de la même origine applique la préférence avant les feuilles de style et React. Le fond général, les écrans d’accès, la navigation et les pages métier partagent les couleurs du thème. Les anciens noms de variables CSS servent désormais d’alias vers les tokens. Le thème détermine aussi le rendu des contrôles natifs.
 
+## Phase 4.6 — Recette responsive et accessibilité
+
+La recette de la structure commune couvre les écrans d’accès, les parcours de navigation et les deux thèmes dans Chromium. Les tailles contrôlées sont 320, 390, 667, 767, 768, 1 023, 1 024 et 1 280 px. Le format 667 × 375 px représente le téléphone en paysage. Les contrôles portent sur le débordement horizontal, les cibles tactiles, le repère de rubrique et le focus clavier.
+
+Dans la synthèse annuelle, le lien Rapports indique la rubrique courante et conduit au bilan mensuel. Sur téléphone, Plus indique la rubrique courante. Le lien « Aller au contenu » place le focus sur le contenu principal lors de son activation.
+
+Ces contrôles s’appuient sur les exemples Storybook et Chromium. La recette des écrans métier et les essais manuels sur téléphone et lecteur d’écran sont à compléter lors des phases suivantes.
+
 ## Destinations existantes
 | Libellé | Route |
 | --- | --- |

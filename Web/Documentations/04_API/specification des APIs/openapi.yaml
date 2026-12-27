@@ -7145,13 +7145,21 @@ components:
       - operations_dependantes
       - effets
       description: Conséquences d’une annulation, présentées avant confirmation.
+    OperationCompareeDoublon:
+      allOf:
+      - $ref: '#/components/schemas/Operation'
+      - type: object
+        properties:
+          note:
+            type: [string, 'null']
+            description: Note existante, utilisée dans la comparaison et la prévisualisation du report.
     Doublon:
       type: object
       properties:
         operation_a:
-          $ref: '#/components/schemas/Operation'
+          $ref: '#/components/schemas/OperationCompareeDoublon'
         operation_b:
-          $ref: '#/components/schemas/Operation'
+          $ref: '#/components/schemas/OperationCompareeDoublon'
         decision:
           type: string
           enum:

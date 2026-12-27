@@ -610,6 +610,12 @@ def test_fusion_avec_report_de_champs(connecte: TestClient) -> None:
     })
     assert copie.status_code == 201, copie.text
     b_id = copie.json()["operation"]["id"]
+    paires = connecte.get("/api/v1/doublons-potentiels")
+    assert paires.status_code == 200, paires.text
+    paire = next(p for p in paires.json()
+                 if p["operation_a"]["id"] == a["id"] and p["operation_b"]["id"] == b_id)
+    assert paire["operation_a"]["note"] is None
+    assert paire["operation_b"]["note"] == "Facture 123"
 
     # LEGITIME avec des champs à reporter : refusé.
     refus = connecte.post("/api/v1/doublons-potentiels/decision", json={
@@ -626,6 +632,7 @@ def test_fusion_avec_report_de_champs(connecte: TestClient) -> None:
     original = fusion.json()["operation_a"]
     assert original["montant"] == {"montant": "10.00", "devise": "USD"}
     assert original["description"] == "Trajet en taxi"
+    assert original["note"] == "Facture 123"
     assert original["categorie"]["id"] == transport
     assert original["nature"] == "UTILE"
     assert fusion.json()["operation_b"]["statut"] == "ANNULEE"

@@ -1,9 +1,11 @@
 # Doublons potentiels — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.6.
 **Route / état :** /doublons
-**Source :** [Web/code/frontend/src/pages/doublons/PageDoublons.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/doublons/PageDoublons.jsx) au SHA 71b2e124e933.
+**Source historique :** [Web/code/frontend/src/pages/doublons/PageDoublons.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/doublons/PageDoublons.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
+
+[Page en cours de refonte](../../../../../code/frontend/src/pages/doublons/PageDoublons.jsx)
 
 ## 1. Intention et limite fonctionnelle
 
@@ -21,8 +23,8 @@ Décider sur une paire réellement signalée en comparant les valeurs, sans fusi
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Montrer 'Opération conservée' et 'Opération comparée' sans désigner la seconde comme erreur certaine; type, date, description, montant/devise, lien Détail. Similarité signalée selon résultat.
-2. Dialoguer avant fusion : indiquer opération maintenue et champs reportables; seule information renseignée peut être sélectionnée. Cases claires; prévisualiser les champs choisis sans modifier les montants.
+1. Montrer 'Opération conservée' et 'Opération comparée' sans présumer que la seconde est une erreur. Afficher les mêmes champs dans les deux panneaux et un lien vers chaque détail. Le serveur présente le plus petit identifiant comme opération conservée en cas de fusion. La similarité de description renforce le signalement et reste facultative.
+2. Dialoguer avant fusion : indiquer opération maintenue et champs reportables; seuls les champs renseignés et compatibles sont sélectionnables. La réponse des doublons inclut la note existante pour permettre sa prévisualisation. La catégorie doit être active, et la catégorie et la nature doivent être compatibles avec le type des deux opérations. Le montant conservé est affiché tel que fourni par le serveur.
 3. Décision de ne pas fusionner distincte et non destructive; conserver données tant que backend n'a pas répondu. Compter uniquement les anomalies réelles.
 4. Ne pas remplacer une fusion par suppression directe; garder traçabilité et historique conformément aux règles métier.
 
@@ -35,7 +37,7 @@ Décider sur une paire réellement signalée en comparant les valeurs, sans fusi
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Paire avec USD/CDF, descriptions longues et valeur absente : lecture sans ambiguïté.
+- [ ] Paires USD et CDF, descriptions longues et valeurs absentes. Une paire réelle est toujours dans une seule devise.
 - [ ] Annuler le dialogue ne change ni la paire ni les données.
 - [ ] En cas de refus serveur, message dans le dialogue et choix conservés.
 - [ ] Liste vide sans simulation de doublons.
@@ -47,3 +49,9 @@ Décider sur une paire réellement signalée en comparant les valeurs, sans fusi
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.6
+
+Les [aperçus Storybook](../../../../../code/frontend/src/pages/doublons/Doublons.stories.jsx) montrent la comparaison sur les trois formats, les états de liste, le report de champs et les deux décisions. Les tests applicatifs vérifient le choix explicite, le retour à la comparaison sans requête et la conservation des cases en cas de refus. Le test de l’API couvre la note dans la réponse de liste et son report après fusion.
+
+Le contrôle Chromium du build couvre six largeurs de 320 à 1 440 px dans les deux thèmes, avec une paire USD et une paire CDF. Le dialogue est ouvert avec une note longue sélectionnée. Le retour à la comparaison rend le focus au déclencheur sans envoyer de décision. Les essais manuels au lecteur d’écran et à 200 % de zoom restent à faire.

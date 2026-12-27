@@ -77,9 +77,13 @@ class DecisionDoublonEntree(Entree):
     champs_a_reporter: list[Literal["NOTE", "DESCRIPTION", "CATEGORIE", "NATURE"]] = []
 
 
+class OperationCompareeSortie(OperationSortie):
+    note: str | None = None
+
+
 class DoublonSortie(BaseModel):
-    operation_a: OperationSortie
-    operation_b: OperationSortie
+    operation_a: OperationCompareeSortie
+    operation_b: OperationCompareeSortie
     description_similaire: bool = False
 
 

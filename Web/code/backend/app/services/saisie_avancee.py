@@ -23,11 +23,11 @@ from app.repositories.parametres import DeviseRepository, ParametreRepository
 from app.repositories.saisie import SaisieRepository
 from app.repositories.saisie_avancee import SaisieAvanceeRepository
 from app.repositories.sources import SourceFinancementRepository
-from app.schemas.historique import OperationSortie, PaiementSortie
+from app.schemas.historique import PaiementSortie
 from app.schemas.saisie import OperationDetailSortie
 from app.schemas.saisie_avancee import (
     AQualifierEntree, AQualifierSortie, DecisionDoublonEntree, DoublonDecisionSortie,
-    DoublonSortie, ListeAQualifier, PaiementEntree, QualificationEntree, RemboursementDepenseEntree,
+    DoublonSortie, ListeAQualifier, OperationCompareeSortie, PaiementEntree, QualificationEntree, RemboursementDepenseEntree,
 )
 from app.services.historique_operations import ServiceHistoriqueOperations
 from app.services.saisie import ServiceSaisie, descriptions_similaires, detail_paiements
@@ -521,11 +521,15 @@ class ServiceSaisieAvancee:
             tolerance = 1
         return max(0, min(30, tolerance))
 
-    def _paire_sortie(self, s: Session, a_id: int, b_id: int) -> tuple[OperationSortie, OperationSortie]:
+    def _paire_sortie(self, s: Session, a_id: int, b_id: int) -> tuple[OperationCompareeSortie, OperationCompareeSortie]:
         depot = HistoriqueOperationsRepository(s)
         historique = self._historique()
         ligne_a, ligne_b = depot.lire(a_id), depot.lire(b_id)
-        return historique._sortie_operation(s, ligne_a), historique._sortie_operation(s, ligne_b)
+        def comparer(ligne: dict) -> OperationCompareeSortie:
+            operation = historique._sortie_operation(s, ligne)
+            return OperationCompareeSortie(**operation.model_dump(), note=ligne["note"])
+
+        return comparer(ligne_a), comparer(ligne_b)
 
     def doublons_lister(self) -> list[DoublonSortie]:
         with self.db.lecture() as s:

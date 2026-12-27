@@ -56,6 +56,26 @@ describe('Comptes (CPT-01, CPT-06, CPT-07, CPT-11)', () => {
     expect(document.title).toBe('Comptes · LandelaFinance')
   })
 
+  it('sur mobile, distingue un solde nul d’une devise non détenue dans une seule liste', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }))
+    const sansFonds = { ...MPESA, devises: [{ devise: 'CDF', solde: m('0', 'CDF') }] }
+    simulerApi({
+      'GET /comptes': () => [200, { elements: [sansFonds] }],
+      'GET /patrimoine': () => [200, PATRIMOINE],
+      'GET /devises': () => [200, DEVISES],
+    })
+    rendreAvecFournisseurs(<PageComptes />)
+    const liste = await screen.findByRole('list', { name: 'Soldes des comptes' })
+    const carte = within(liste).getByRole('listitem')
+    expect(within(carte).getAllByRole('term').map(terme => terme.textContent)).toEqual(['USD', 'CDF'])
+    expect(within(carte).getByText('Pas de USD')).toBeInTheDocument()
+    expect(within(carte).getByText('0')).toBeInTheDocument()
+    expect(within(carte).getByRole('link', { name: 'Mouvements de M-Pesa' })).toHaveAttribute('href', '/comptes/2/mouvements')
+    expect(screen.queryByRole('table', { name: 'Soldes des comptes' })).not.toBeInTheDocument()
+  })
+
   it('sans taux, montre chaque devise à part et invite à fixer le taux', async () => {
     simulerApi({
       'GET /comptes': () => [200, { elements: [] }],

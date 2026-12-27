@@ -1,0 +1,108 @@
+.comptes,
+.comptes__registre {
+  display: grid;
+  gap: var(--lf-space-16);
+  min-width: 0;
+}
+
+.comptes__entete,
+.comptes__filtres,
+.comptes__actions,
+.comptes__badges,
+.comptes__pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lf-space-8);
+}
+
+.comptes__entete { justify-content: space-between; gap: var(--lf-space-12); }
+.comptes__entete .bouton { text-decoration: none; }
+.comptes :is(h1, h2, p.legende) { margin: 0; }
+.comptes__registre h2, .comptes .patrimoine > h2 { font: var(--lf-font-heading-2); }
+
+.comptes__filtres .bouton[aria-pressed="true"] {
+  background: var(--lf-background-subtle);
+  box-shadow: inset 0 -3px var(--lf-status-info);
+  font-weight: 600;
+}
+
+.comptes__identite {
+  display: grid;
+  justify-items: start;
+  gap: var(--lf-space-4);
+  overflow-wrap: anywhere;
+}
+
+.comptes__actions a,
+.comptes__actions .bouton,
+.comptes__entete .bouton,
+.comptes__filtres .bouton,
+.comptes__pagination .bouton {
+  min-height: 44px;
+}
+
+.comptes__actions a,
+.comptes__actions .bouton--lien {
+  display: inline-flex;
+  align-items: center;
+  color: var(--lf-status-info);
+  font: var(--lf-font-caption);
+}
+
+.comptes .lf-registre { margin: 0; }
+.comptes .lf-registre :is(th, td) { padding: var(--lf-space-8) var(--lf-space-12); }
+.comptes .lf-registre td.montant-cellule { white-space: normal; }
+
+.comptes__cartes {
+  display: grid;
+  gap: var(--lf-space-12);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.comptes__cartes .lf-carte,
+.comptes .patrimoine {
+  display: grid;
+  gap: var(--lf-space-12);
+  min-width: 0;
+  margin: 0;
+}
+
+.comptes__soldes,
+.patrimoine__devises { margin: 0; }
+
+.comptes__soldes > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--lf-space-12);
+  padding-block: var(--lf-space-8);
+  border-block-start: 1px solid var(--lf-border-default);
+}
+
+.comptes__soldes dd,
+.patrimoine__devises dd {
+  margin: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.comptes__soldes dt,
+.patrimoine__devises dt { color: var(--lf-text-secondary); }
+.patrimoine__total { margin: 0; overflow-wrap: anywhere; }
+
+.patrimoine__devises {
+  display: flex;
+  gap: var(--lf-space-8);
+  flex-wrap: wrap;
+}
+
+.patrimoine__devises > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lf-space-12);
+  padding: var(--lf-space-8) var(--lf-space-12);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-background-subtle);
+}

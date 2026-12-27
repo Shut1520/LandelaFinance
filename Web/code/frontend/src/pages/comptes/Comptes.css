@@ -1,20 +1,9 @@
 .entete-page { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .entete-page .bouton { text-decoration: none; }
 
-.patrimoine { margin: 28px 0 20px; }
-.patrimoine h2 { font-family: var(--police-texte); font-weight: 400; font-size: var(--taille-legende); }
-.patrimoine__total { margin: 4px 0; }
-.patrimoine__devises { list-style: none; padding: 0; margin: 4px 0; display: flex; gap: 32px; flex-wrap: wrap; }
-
 .onglets { display: flex; gap: 24px; margin: 8px 0 20px; }
 .onglet { font: inherit; font-size: 14px; background: none; border: none; padding: 2px 0; color: var(--graphite-doux); cursor: pointer; border-bottom: 3px solid transparent; }
 .onglet--actif { color: var(--graphite); font-weight: 500; border-bottom-color: var(--surligneur); }
-
-.compte__nom { display: block; font-family: var(--police-titre); font-weight: 600; font-size: 16px; }
-.compte__type { display: block; }
-.compte--inactif .compte__nom { color: var(--graphite-doux); }
-.compte__actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.compte__actions a, .compte__actions .bouton--lien { font-size: 13px; }
 
 .formulaire-carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 24px; max-width: 520px; margin-top: 24px; }
 .formulaire-carte h2 { font-size: 18px; margin: 8px 0 16px; }

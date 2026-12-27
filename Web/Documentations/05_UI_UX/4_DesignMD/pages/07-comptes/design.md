@@ -1,13 +1,15 @@
 # Comptes — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.7.
 **Route / état :** /comptes
-**Source :** [Web/code/frontend/src/pages/comptes/PageComptes.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/comptes/PageComptes.jsx) au SHA 71b2e124e933.
+**Source historique :** [Web/code/frontend/src/pages/comptes/PageComptes.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/comptes/PageComptes.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
+
+[Page Comptes](../../../../../code/frontend/src/pages/comptes/PageComptes.jsx)
 
 ## 1. Intention et limite fonctionnelle
 
-Identifier le patrimoine par compte et devise, l’état du compte et les fonds disponibles ou d'épargne. L'écran préserve le contrat existant : règles métier, API, calculs, motifs et historique. Les compositions sont des propositions de refonte, pas de nouvelles fonctions métier. Signaler tout écart code/règle.
+Consulter le patrimoine des comptes actifs et les soldes de chaque compte par devise. Le type, l’état et le badge Épargne permettent d’identifier chaque compte. Les règles métier, les calculs, les motifs et l’historique restent gérés par le contrat existant.
 
 ## 2. Organisation visuelle
 
@@ -22,8 +24,8 @@ Identifier le patrimoine par compte et devise, l’état du compte et les fonds 
 ## 3. Informations, commandes et comportements spécifiques
 
 1. Nom, type, indicateur épargne et état; montant USD/CDF séparé; un tiret pour devise non tenue avec libellé accessible, zéro affiché seulement si valeur réelle zéro.
-2. Patrimoine total converti seulement avec taux; si absent lien pour le fixer. Épargne et argent disponible ne sont pas mélangés dans un KPI ambigu.
-3. Onglets Actifs, Désactivés, Tous préservent sélection; pagination « Afficher plus » sans retour en haut.
+2. La synthèse porte sur les comptes actifs, épargne comprise, quel que soit le filtre du registre. Afficher les soldes par devise et reprendre le total de référence lorsqu’il est fourni. Proposer de fixer le taux si la conversion manque. L’API de patrimoine ne ventile pas les fonds disponibles et l’épargne. Le badge Épargne identifie les comptes concernés.
+3. Les filtres Actifs, Désactivés et Tous conservent leur sélection dans l’adresse. Pagination « Afficher plus » sans retour en haut.
 4. Mouvements et Modifier via routes de compte; Désactiver avec motif facultatif et explication de conservation historique; Réactiver distinct. Pas de bouton Supprimer définitif.
 
 ## 4. Thèmes, états et accessibilité
@@ -36,7 +38,7 @@ Identifier le patrimoine par compte et devise, l’état du compte et les fonds 
 ## 5. Cas de recette propres à cette vue
 
 - [ ] Tester compte Airtel Money USD/CDF, compte CDF uniquement, compte épargne, compte désactivé.
-- [ ] Pas de mouvement possible sur compte désactivé; historique toujours accessible.
+- [ ] Pas de mouvement possible sur compte désactivé. L’historique reste accessible.
 - [ ] Dialogues confirmation correctement libellés avec nom du compte.
 - [ ] Absence de taux n'empêche pas lecture des soldes en devise originale.
 
@@ -47,3 +49,9 @@ Identifier le patrimoine par compte et devise, l’état du compte et les fonds 
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Vérifications de la phase 5.7
+
+- Neuf stories couvrent les trois formats, le taux manquant, le registre vide, le chargement, l’erreur, la réactivation et la confirmation de désactivation. Le contrôle automatisé d’accessibilité ne relève aucune violation sur ces stories.
+- Chromium vérifie le tableau à partir de 768 px et les cartes en dessous, aux largeurs 320, 390, 667, 768, 1024 et 1440 px dans les deux thèmes. Les données de démonstration tiennent sans défilement horizontal et les actions testées atteignent 44 px de hauteur.
+- Les tests de l’application vérifient notamment le périmètre des soldes, le taux indisponible, la différence entre zéro et devise absente, ainsi que les actions et les refus de l’API. Le zoom à 200 % et la recette au lecteur d’écran restent à vérifier manuellement.

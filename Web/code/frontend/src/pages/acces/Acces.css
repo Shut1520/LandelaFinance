@@ -4,7 +4,7 @@
   width: 100%; max-width: 440px; background: var(--feuille);
   border: 1px solid var(--trait-pale); padding: 40px 48px;
 }
-.acces__logo { font: var(--lf-font-heading-2); font-weight: 600; color: var(--lf-slate-600); margin: 0; overflow-wrap: anywhere; }
+.acces__logo { font: var(--lf-font-heading-2); font-weight: 600; color: var(--lf-text-primary); margin: 0; overflow-wrap: anywhere; }
 .acces__devise { font-family: var(--police-titre); font-style: italic; font-size: 13px; color: var(--graphite-doux); margin: 4px 0 24px; }
 .acces__titre { font-size: 26px; margin-bottom: 8px; }
 .acces__intro { font-size: 13px; color: var(--graphite-doux); margin: 0 0 20px; }
@@ -24,3 +24,6 @@
   .acces__carte { border: none; padding: 32px 0; background: transparent; }
 }
 .acces__champs { border: none; padding: 0; margin: 0; min-width: 0; }
+
+.acces__apparence { display: flex; justify-content: flex-end; margin-bottom: var(--lf-space-16); }
+.acces__apparence:empty { display: none; }

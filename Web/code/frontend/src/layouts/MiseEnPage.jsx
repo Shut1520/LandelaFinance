@@ -1,10 +1,10 @@
-import { useContext, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import BoutonDeconnexion from '../components/BoutonDeconnexion.jsx'
 import LimiteErreur from '../components/LimiteErreur.jsx'
 import { BARRE_MOBILE, GROUPES_NAVIGATION, GROUPES_PLUS } from './navigation.js'
 import { Bell, ChevronRight, Plus } from 'lucide-react'
-import { ContexteTheme } from '../styles/themes/ContexteTheme.js'
+import ChoixTheme from '../styles/themes/ChoixTheme.jsx'
 import '../components/Bouton.css'
 import './MiseEnPage.css'
 
@@ -12,7 +12,6 @@ const classeLien = ({ isActive }) => `nav__lien${isActive ? ' nav__lien--actif' 
 
 export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className="nav__deconnexion" /> }) {
   const { pathname } = useLocation()
-  const apparence = useContext(ContexteTheme)
   const chemin = pathname.replace(/\/$/, '') || '/'
   const rubrique = chemin.startsWith('/rapports/') ? '/rapports/mensuel' : chemin
   const groupe = GROUPES_NAVIGATION.find(g => g.liens.some(l =>
@@ -122,14 +121,7 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
               aria-current={chemin === '/alertes' ? 'page' : undefined}>
               <Bell className="lf-icon" aria-hidden="true" />
             </Link>
-            {apparence && (
-              <select aria-label="Thème" value={apparence.theme}
-                onChange={e => apparence.changerTheme(e.target.value)}>
-                <option value="system">Système</option>
-                <option value="light">Clair</option>
-                <option value="dark">Sombre</option>
-              </select>
-            )}
+            <ChoixTheme />
           </div>
         </header>
         <main id="contenu" className="contenu" ref={contenu} tabIndex={-1}>

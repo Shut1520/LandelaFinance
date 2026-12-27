@@ -21,7 +21,3 @@
 @media (max-width: 767px) {
   .montant--grande .montant__valeur { font-size: 1.875rem; }
 }
-/* Les anciens écrans conservent des surfaces claires pendant la migration. */
-html[data-theme=dark] #root :is(.montant, .montant-indisponible) {
-  background: var(--lf-background-surface);
-}

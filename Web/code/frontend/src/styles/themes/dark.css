@@ -1,4 +1,5 @@
 [data-theme="dark"] {
+  color-scheme: dark;
   --lf-background-canvas: var(--lf-neutral-ink);
   --lf-background-surface: var(--lf-neutral-surface);
   --lf-background-subtle: var(--lf-neutral-subtle);

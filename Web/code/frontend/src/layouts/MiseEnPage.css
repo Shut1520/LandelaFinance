@@ -75,16 +75,6 @@
   margin-inline: auto;
   padding: var(--lf-grid-margin);
 }
-/* Relier les anciennes surfaces métier aux thèmes pendant leur migration. */
-[data-theme="dark"] .contenu {
-  --papier: var(--lf-background-canvas);
-  --feuille: var(--lf-background-surface);
-  --graphite: var(--lf-text-primary);
-  --graphite-doux: var(--lf-text-secondary);
-  --trait-pale: var(--lf-border-default);
-  --encre-bleue: var(--lf-status-info);
-  --stylo-rouge: var(--lf-status-danger);
-}
 .lien-evitement {
   position: fixed;
   inset: var(--lf-space-8) auto auto var(--lf-space-8);
@@ -111,7 +101,7 @@
 .entete-globale__contexte { color: var(--lf-text-secondary); }
 .entete-globale__contexte a { color: var(--lf-status-info); }
 .entete-globale__actions { margin-inline-start: auto; }
-.entete-globale__actions select, .entete-globale__alertes {
+.entete-globale__alertes {
   background: var(--lf-background-surface);
   color: var(--lf-text-primary);
   font: var(--lf-font-body);

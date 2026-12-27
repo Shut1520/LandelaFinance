@@ -48,14 +48,6 @@
   outline: 2px solid var(--lf-text-primary);
   outline-offset: 2px;
 }
-[data-theme=dark] .champ { color-scheme: dark; }
-[data-theme=light] .champ { color-scheme: light; }
-/* Assurer le contraste sur les pages dont le fond clair reste à migrer. */
-html[data-theme=dark] #root .champ {
-  background: var(--lf-background-canvas);
-  padding: var(--lf-space-8);
-  border-radius: var(--lf-radius-container);
-}
 @media (max-width: 767px), (pointer: coarse) {
   .champ :is(input:where(:not([type=checkbox],[type=radio],[type=hidden])), select, textarea) {
     min-height: 44px;

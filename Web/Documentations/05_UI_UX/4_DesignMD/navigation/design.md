@@ -45,6 +45,12 @@ La barre affiche cinq liens avec icône et libellé. Le bouton orange « Saisir 
 
 Le menu « Plus » réutilise les groupes de la barre latérale pour les destinations complémentaires et inclut le raccourci « Habitudes et comparaison ». La déconnexion suit les groupes. Une zone sûre et une marge de défilement protègent les contrôles en bas de page. Quand le navigateur signale une réduction de la zone visible pendant la saisie, la barre basse se masque le temps de la frappe.
 
+## Phase 4.5 — Thèmes de l’application
+
+Le bandeau et la carte d’accès proposent le même choix entre Système, Clair et Sombre. Les modes explicites sont enregistrés dans ce navigateur. Système efface le choix explicite et suit immédiatement la préférence du système, y compris si elle change pendant la session.
+
+Au chargement, le script de la même origine applique la préférence avant les feuilles de style et React. Le fond général, les écrans d’accès, la navigation et les pages métier partagent les couleurs du thème. Les anciens noms de variables CSS servent désormais d’alias vers les tokens. Le thème détermine aussi le rendu des contrôles natifs.
+
 ## Destinations existantes
 | Libellé | Route |
 | --- | --- |

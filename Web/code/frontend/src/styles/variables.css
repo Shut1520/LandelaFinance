@@ -1,14 +1,16 @@
-/* Fondations visuelles « cahier de comptes » (Figma, nœud 14:3). */
-:root {
-  --papier: #f1f3f6;          /* fond de l'application */
-  --feuille: #fafbfc;         /* zones de saisie, listes */
-  --encre-bleue: #1f3f9e;     /* actions et liens, jamais un montant */
-  --graphite: #22262e;        /* texte et montants */
-  --graphite-doux: #5b6170;   /* légendes */
-  --trait-pale: #c9d2e3;      /* lignes du cahier */
-  --stylo-rouge: #c0392b;     /* annulé, refusé, corrigé ; marge */
-  --surligneur: #f7dc5a;      /* page ou onglet actif */
+/* Alias pour les pages qui utilisent encore les anciens noms. */
+:root, [data-theme] {
+  --papier: var(--lf-background-canvas);
+  --feuille: var(--lf-background-surface);
+  --encre-bleue: var(--lf-status-info);
+  --graphite: var(--lf-text-primary);
+  --graphite-doux: var(--lf-text-secondary);
+  --trait-pale: var(--lf-border-default);
+  --stylo-rouge: var(--lf-status-danger);
+  --surligneur: var(--lf-accent-primary);
+}
 
+:root {
   --police-titre: var(--lf-font-family);
   --police-texte: var(--lf-font-family);
 

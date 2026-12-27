@@ -1,5 +1,6 @@
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   --lf-background-canvas: var(--lf-ivory-200);
   --lf-background-surface: var(--lf-ivory-50);
   --lf-background-subtle: var(--lf-ivory-100);

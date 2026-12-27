@@ -1,13 +1,42 @@
+import { expect } from 'storybook/test'
+import Theme from '../../styles/themes/Theme'
 import preview from '../../../.storybook/preview'
 import base from '../../styles/base.css?inline'
 import CarteAcces from './CarteAcces'
 
 const meta = preview.meta({
   component: CarteAcces,
-  decorators: [Story => <><style>{base}</style><Story /></>],
+  decorators: [(Story, { globals }) => (
+    <Theme key={globals.apparence} initial={globals.apparence} persistant={false}>
+      <style>{base}</style>
+      <Story />
+    </Theme>
+  )],
 })
 
 export const Marque = meta.story({})
 export const PremierLancement = meta.story({
   args: { titre: 'Bienvenue dans LandelaFinance', intro: 'Créez l’accès à votre application.' },
+})
+
+export const Apparence = meta.story({
+  args: { titre: 'Connexion', intro: 'Accédez à vos comptes.' },
+  play: async ({ canvas, userEvent }) => {
+    const controle = canvas.getByRole('combobox', { name: 'Thème' })
+    const carte = canvas.getByRole('region', { name: 'Connexion' })
+    const racine = document.documentElement
+    const systeme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+
+    await userEvent.selectOptions(controle, 'light')
+    await expect(racine).toHaveAttribute('data-theme', 'light')
+    const clair = getComputedStyle(carte).color
+
+    await userEvent.selectOptions(controle, 'dark')
+    await expect(racine).toHaveAttribute('data-theme', 'dark')
+    await expect(getComputedStyle(carte).color).not.toBe(clair)
+    await expect(getComputedStyle(controle).colorScheme).toBe('dark')
+
+    await userEvent.selectOptions(controle, 'system')
+    await expect(racine).toHaveAttribute('data-theme', systeme)
+  },
 })

@@ -1,9 +1,11 @@
 # Nouvelle opération — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.4.
 **Route / état :** /operations/nouvelle
-**Source :** [Web/code/frontend/src/pages/operations/PageNouvelleOperation.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/operations/PageNouvelleOperation.jsx) au SHA 71b2e124e933.
+**Source historique :** [Web/code/frontend/src/pages/operations/PageNouvelleOperation.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/operations/PageNouvelleOperation.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
+
+[Page en cours de refonte](../../../../../code/frontend/src/pages/operations/PageNouvelleOperation.jsx)
 
 ## 1. Intention et limite fonctionnelle
 
@@ -13,7 +15,7 @@ Enregistrer un mouvement quotidien rapidement, même minime, sans sacrifier exac
 
 | Cadre | Composition à respecter |
 | --- | --- |
-| Desktop — 1440 px / 12 col | En-tête 12 col; onglets Dépense/Revenu/Transfert/À qualifier sur 12; formulaire 8 col, panneau récapitulatif/simulation proposé 4 col; groupes compte/devise, montant, qualification et détails; actions en bas. |
+| Desktop — 1440 px / 12 col | En-tête 12 col; onglets Dépense/Revenu/Transfert/À qualifier sur 12; formulaire 8 col, panneau récapitulatif et simulation 4 col; groupes compte/devise, montant, qualification et détails; actions en bas. |
 | Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : formulaire 8 col et récapitulatif dessous; mobile : onglets sur deux lignes ou liste déroulante accessible; un champ par rangée, montant et devise voisins si place; CTA accessible au-dessus de navigation mobile. |
 | Action dominante | Enregistrer (une validation par type) |
 
@@ -21,11 +23,11 @@ Enregistrer un mouvement quotidien rapidement, même minime, sans sacrifier exac
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Dépense : compte, devise, montant, montant réglé maintenant, devise du premier paiement, taux seulement si différente, catégorie, nature, description. Sources facultatives avec restant et montant alloué; Simuler donne verdict explicite. Si insuffisant, ne pas confirmer tant que provenance de l'excédent n'est pas enregistrée/justifiée par le parcours existant; lien vers saisie de revenu ou remboursement approprié, sans inventer de fonds.
+1. Dépense : compte, devise, montant, montant réglé maintenant, devise du premier paiement, taux seulement si différente, catégorie, nature, description. Sources facultatives avec restant et montant alloué; Simuler donne verdict explicite. La simulation vérifie le solde du compte dans la devise débitée et prend le montant réglé maintenant en cas de paiement partiel. Si les fonds sont insuffisants, la saisie identique reste bloquée jusqu’à une nouvelle simulation favorable ou une modification du paiement. Enregistrer au préalable le revenu ou le remboursement réel si nécessaire. Le serveur valide la répartition et le taux lors de l’enregistrement.
 2. Revenu : compte, devise, montant, catégorie, description, nature régulier/exceptionnel; don d'ami = exceptionnel. Afficher l'alerte doublon et décision explicite avant confirmation éventuelle.
 3. Transfert : source/destination et leurs devises, montant, description; montrer taux/équivalence uniquement fournis par backend ou si le formulaire l'expose. L'épargne est une sortie du disponible dans le suivi, même si mouvement de compte; ne pas la traiter comme revenu.
 4. À qualifier : compte, sens entrée/sortie, devise, montant, date, description, note; expliquer que solde est impacté mais revenus/dépenses/budgets/analyses ne le sont pas avant qualification.
-5. Ne pas effacer la saisie sur rejet; signaler les champs requis, prévenir changement d'onglet avec saisie non enregistrée (proposition UX à valider). Désactiver le bouton pendant POST.
+5. Ne pas effacer la saisie sur rejet; signaler les champs requis, conserver un brouillon par type pendant la visite de la page. Désactiver les champs et l’enregistrement pendant l’envoi.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -48,3 +50,11 @@ Enregistrer un mouvement quotidien rapidement, même minime, sans sacrifier exac
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.4
+
+Les [aperçus Storybook](../../../../../code/frontend/src/pages/operations/NouvelleOperation.stories.jsx) couvrent les trois formats ainsi que le chargement, l’enregistrement, les fonds insuffisants, le doublon et une erreur de saisie renvoyée par le service. Les exemples utilisent des données fictives.
+
+Le contrôle Chromium sur le build de production couvre les quatre types, en clair et sombre, à six largeurs de 320 à 1 440 px. Il vérifie la conservation du brouillon sur changement de type, le paiement partiel interdevise et le blocage après une simulation insuffisante. Aucun enregistrement ne part pendant la simulation.
+
+Les essais manuels au lecteur d’écran et à 200 % de zoom restent à faire.

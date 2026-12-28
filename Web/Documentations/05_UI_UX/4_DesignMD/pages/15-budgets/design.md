@@ -1,8 +1,8 @@
 # Budgets — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.15, en attente de validation visuelle.
 **Route / état :** /budgets
-**Source :** [Web/code/frontend/src/pages/budgets/PageBudgets.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/budgets/PageBudgets.jsx) au SHA 71b2e124e933.
+**Source :** [PageBudgets.jsx](../../../../../code/frontend/src/pages/budgets/PageBudgets.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -13,7 +13,7 @@ Comparer limite et consommation sur une période, adapter le budget sans perdre 
 
 | Cadre | Composition à respecter |
 | --- | --- |
-| Desktop — 1440 px / 12 col | En-tête 12 col; filtre statut; formulaire nouveau budget 5 col; liste 7 col avec suivi; cartes consommation alignées et limite catégorie; détails modification/clôture. |
+| Desktop — 1440 px / 12 col | En-tête 12 col; formulaire nouveau budget 5 col; liste 7 col avec filtre statut et suivi; cartes consommation alignées et limite catégorie; détails modification/clôture. |
 | Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : création 8 col et suivi dessous; mobile : carte libellé, période, limite, dépensé, restant et pourcentage; catégories verticales. |
 | Action dominante | Créer un budget |
 
@@ -27,6 +27,12 @@ Comparer limite et consommation sur une période, adapter le budget sans perdre 
 4. Clôturer via action secondaire avec contexte, statut après réponse; montrer dépassements par catégorie et version pertinente selon résultats.
 5. Vue de suivi mobile : nombre exact visible et barre plafonnée graphiquement, signaler >100% par texte et couleur de statut.
 
+Les deux dates peuvent être identiques. La fin ne peut pas précéder le début. Les montants du suivi, le reste et la projection proviennent du service et sont affichés dans la devise de chaque montant. Le suivi cumule les dépenses de la période selon la version applicable à leur date. La limite affichée est celle de la version courante.
+
+Le registre charge les budgets par page et le suivi par carte. La liste fournit la version courante. Le détail, chargé à l’ouverture de l’historique, fournit les versions, leurs dates d’effet, leurs motifs et leurs limites. La modification d’un budget actif sur sa période crée une version applicable à la date retenue par le service. Elle conserve le libellé, la devise, la période et la portée. Pour un budget par catégorie, les limites soumises remplacent celles de la version courante.
+
+La clôture demande une confirmation nommant le budget. Le service l’autorise à partir de la fin de période. Un refus reste affiché dans la confirmation et l’historique reste consultable après clôture.
+
 ## 4. Thèmes, états et accessibilité
 
 - Clair/sombre : background.canvas/surface/subtle, text.primary/secondary; navigation text.on-navigation; accent.primary pour action dominante, Ink foreground. Pas de hex locaux.
@@ -36,15 +42,18 @@ Comparer limite et consommation sur une période, adapter le budget sans perdre 
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester budget global, catégoriel, USD/CDF, 80%, 100%, 120%, période passée.
-- [ ] Tester modification avec motif et vérifier sauvegarde de version; pas de rétroaction arbitraire.
-- [ ] Filtre vide, requête de suivi d'un budget en erreur : les autres budgets restent consultables.
-- [ ] Les dates début/fin invalides ne partent pas au serveur.
+- [x] Tester budget global, catégoriel, USD/CDF, 80%, 100%, 120%, période passée.
+- [x] Tester modification avec motif et vérifier sauvegarde de version; pas de rétroaction arbitraire.
+- [x] Filtre vide, requête de suivi d'un budget en erreur : les autres budgets restent consultables.
+- [x] Les dates début/fin invalides ne partent pas au serveur.
+
+Les stories couvrent ces cas et la confirmation de clôture. Le test clavier dans Chromium vérifie qu’Échap ferme le dialogue et rend le focus au bouton.
 
 ## 6. Définition de terminé
 
-- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [x] Contrôler le rendu de 320 à 1440 px dans Chromium en clair et sombre. Aucun débordement horizontal sur les données de recette.
+- [ ] Vérifier le zoom natif à 200 %, les libellés longs et le parcours avec un lecteur d’écran.
 - [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
-- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [x] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
-- [ ] Tests existants conservés et enrichis, données de test anonymes.
+- [x] Tests existants conservés et enrichis, données de test anonymes.

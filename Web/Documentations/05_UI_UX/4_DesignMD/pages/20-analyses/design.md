@@ -1,8 +1,8 @@
 # Analyses — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.20, en attente de validation visuelle.
 **Route / état :** /analyses
-**Source :** [Web/code/frontend/src/pages/analyses/PageAnalyses.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/analyses/PageAnalyses.jsx) au SHA 71b2e124e933.
+**Sources :** [Analyses.jsx](../../../../../code/frontend/src/pages/analyses/Analyses.jsx) et [PageAnalyses.jsx](../../../../../code/frontend/src/pages/analyses/PageAnalyses.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -21,10 +21,11 @@ Repérer où part l’argent, grâce à une ventilation des dépenses sur une p�
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Utiliser les choix réels de regroupement du composant; période valide requise; option dépenses nettes clairement libellée, ne pas confondre dépense brute.
-2. Total des dépenses en devise de référence si calcul possible, sinon Taux manquant; parts et ventilation selon données, tableau accessible même si graphique barres proposé.
-3. Afficher constats renvoyés par backend sans jugement moral ('poste principal' plutôt que 'vous gaspillez'); pas de recommandation calculée côté UI sans données.
-4. Si absent, aucune dépense pour période; indiquer période et regroupement au-dessus du résultat, éviter mélange de périodes.
+1. Regrouper les dépenses par catégorie, nature, compte ou mois. La consultation est nette par défaut. Décocher « Déduire les remboursements » demande les dépenses brutes. Une période personnalisée requiert deux dates dans l’ordre, avec égalité autorisée.
+2. Indiquer les dates effectives renvoyées par le service, le regroupement et le mode au-dessus des résultats. Une réponse ne s’affiche que pour la sélection qui l’a produite.
+3. Afficher les montants dans la devise de référence utilisée par le service. Un montant absent à cause d’un taux manquant est distinct d’un montant nul. Un total nul ou négatif ne fournit pas de part exploitable. Un registre vide indique qu’aucune dépense ne correspond à la période.
+4. Le service trie les postes par montant décroissant et fournit les parts arrondies à deux décimales. Le détail conserve ces valeurs, y compris les parts négatives ou supérieures à 100 %. Le calcul d’affichage historique s’applique uniquement aux anciennes réponses qui omettent le champ de part. Il utilise les montants déjà convertis par le service.
+5. Les barres représentent jusqu’à trois postes du classement lorsque toutes les parts sont disponibles et se situent entre 0 et 100 %. Le tableau sémantique donne toutes les lignes. La route de ventilation ne renvoie pas de constats éditoriaux. Le lien « Habitudes et comparaison » ouvre les analyses complémentaires.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -35,15 +36,18 @@ Repérer où part l’argent, grâce à une ventilation des dépenses sur une p�
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester regroupement, net/brut, taux manquant, aucune dépense et fort poste dominant.
-- [ ] Les pourcentages concordent avec les totaux, cas arrondis documentés sans falsifier.
-- [ ] Graphique non obligatoire et jamais seul moyen de lecture.
-- [ ] Pas de code couleur rouge automatiquement pour toutes dépenses.
+- [x] Tester regroupement, net/brut, taux manquant, aucune dépense et fort poste dominant.
+- [x] Afficher les parts du service à deux décimales sans les borner. Couvrir un total nul, un taux manquant et des parts hors de 0 à 100 %.
+- [x] Le registre présente toutes les lignes, y compris lorsque le graphique ne peut pas représenter leurs parts.
+- [x] Les barres utilisent la couleur sémantique d’information.
+
+Le test clavier vérifie que le registre reçoit le focus. Les tests d’intégration vérifient l’absence de requête pour une plage inversée et l’envoi explicite du mode brut.
 
 ## 6. Définition de terminé
 
-- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [x] Contrôler six largeurs de 320 à 1440 px en clair et sombre avec les deux dates personnalisées et des libellés longs. Aucun défilement horizontal dans Chromium sur les données de recette.
+- [ ] Vérifier le zoom natif à 200 % et un parcours avec un lecteur d’écran.
 - [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
-- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [x] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
-- [ ] Tests existants conservés et enrichis, données de test anonymes.
+- [x] Tests existants conservés et enrichis, données de test anonymes.

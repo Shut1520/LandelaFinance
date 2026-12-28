@@ -1,16 +1,4 @@
 .analyses__filtres { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; margin-bottom: 16px; }
-.analyses__options { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; }
-.analyses__case { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
-.analyses__entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; margin: 20px 0; }
-.analyses__total { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px 24px; min-width: 260px; }
-.analyses__total > .legende { display: block; margin-bottom: 8px; }
-.analyses__constat { margin: 0; color: var(--graphite-doux); }
-.analyses__liste { list-style: none; padding: 0; margin: 0; }
-.analyses__ligne { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 16px 20px; margin-bottom: 12px; }
-.analyses__ligne-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 10px; }
-.analyses__libelle { font-family: var(--police-titre); font-size: 18px; }
-.analyses__jauge { height: 8px; background: var(--trait-pale); overflow: hidden; margin-bottom: 6px; }
-.analyses__jauge-remplie { display: block; height: 100%; background: var(--encre-bleue); }
 
 /* Blocs partagés des analyses avancées et des rapports (L3-AN). */
 .an-bloc { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px 24px; margin-bottom: 16px; }
@@ -29,8 +17,4 @@
 
 @media (max-width: 720px) {
   .analyses__filtres { flex-direction: column; align-items: stretch; }
-  .analyses__options { flex-direction: column; align-items: stretch; gap: 12px; }
-  .analyses__entete { flex-direction: column; align-items: stretch; }
-  .analyses__total { min-width: 0; }
-  .analyses__ligne-entete { flex-direction: column; gap: 4px; }
 }

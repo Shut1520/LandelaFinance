@@ -1,8 +1,8 @@
 # Nouvelle prévision — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.17, en attente de validation visuelle.
 **Route / état :** /previsions/nouvelle
-**Source :** [Web/code/frontend/src/pages/previsions/PagePrevision.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/previsions/PagePrevision.jsx) au SHA 71b2e124e933.
+**Sources :** [NouvellePrevision.jsx](../../../../../code/frontend/src/pages/previsions/NouvellePrevision.jsx) et [PagePrevision.jsx](../../../../../code/frontend/src/pages/previsions/PagePrevision.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -15,16 +15,16 @@ Créer une dépense future estimée ou précise, éventuellement récurrente, sa
 | --- | --- |
 | Desktop — 1440 px / 12 col | Retour + titre 12 col; formulaire 8 col, récapitulatif proposé 4 col; groupes identité, montant/devise/estimation, compte/date, récurrence, frais prévus. |
 | Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : récapitulatif sous formulaire 8 col; mobile : groupe date, fréquence et jours conditionnels en pile; frais répétés avec libellé + montant + retirer. |
-| Action dominante | Enregistrer la prévision |
+| Action dominante | Créer la prévision |
 
 **Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Libellé max 100, montant prévu, devise, estimation oui/non, catégorie et compte suggéré facultatif, date d'échéance; expliquer compte suggéré non débité.
-2. Récurrence optionnelle : fréquence, jour du mois quand applicable, règle jour inexistant, règle non ouvré, première/dernière échéance (vide sans fin). Conserver choix légitimes du backend.
-3. Frais prévus : libellé et montant par ligne, Ajouter frais/Retirer; distinguer total et frais si API fournit; aucun frais vide enregistré. Ne pas calculer un débit à ce stade.
-4. Présenter une synthèse de l'échéance et de la portée sans promettre calendrier exact si non disponible; retour liste secondaire; en attente pas de double envoi.
+1. Le libellé (100 caractères maximum), la catégorie de dépense active, la devise et un montant strictement positif sont requis. Le compte suggéré est facultatif. La saisie accepte la virgule ou le point pour les USD (deux décimales maximum) et des montants entiers en CDF.
+2. Sans récurrence, la date d’échéance est obligatoire. Pour une série, le champ d’échéance simple laisse place à une date de début obligatoire et à une date de fin facultative. La date de début renseigne aussi le champ technique date_echeance requis par l’API. Le service détermine ensuite la première occurrence effective. Le jour du mois ne concerne que la fréquence mensuelle. La règle des jours inexistants concerne les fréquences mensuelle et annuelle. La règle des jours non ouvrés suit les réglages du service.
+3. Les frais prévus utilisent la devise du montant principal. Une ligne entièrement vide est ignorée. Une ligne partielle doit être complétée ou retirée. Le récapitulatif liste les frais séparément, sans présenter de débit ni de montant agrégé.
+4. Le récapitulatif reprend les valeurs saisies, dont la date d’échéance simple ou le début de la série. Il ne projette pas de calendrier. La création revient au registre après confirmation du service. Un refus conserve la saisie.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -35,15 +35,18 @@ Créer une dépense future estimée ou précise, éventuellement récurrente, sa
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester une dépense simple, estimée, jour 31, week-end, récurrence sans fin.
-- [ ] Tester compte non choisi et mauvais montant : erreur accessible, saisie préservée.
-- [ ] Enregistrement ne modifie pas le solde ou les statistiques réelles.
-- [ ] Les champs de récurrence sont cachés/inactifs si non choisis.
+- [x] Tester une dépense simple, estimée, jour 31, week-end, récurrence sans fin.
+- [x] Tester la création sans compte, l’erreur de montant et la conservation de la saisie après un refus.
+- [x] Vérifier que l’enregistrement ne modifie pas le solde et ne crée aucun mouvement réel.
+- [x] Les champs de récurrence sont cachés/inactifs si non choisis.
+
+Le clavier permet de retirer une ligne de frais. Le focus retourne alors au bouton « Ajouter un frais prévu ».
 
 ## 6. Définition de terminé
 
-- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [x] Contrôler six largeurs de 320 à 1440 px en clair et sombre, formulaire et récurrence remplis avec des libellés longs. Aucun débordement horizontal dans Chromium.
+- [ ] Vérifier le zoom natif à 200 % et un parcours avec un lecteur d’écran.
 - [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
-- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [x] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
-- [ ] Tests existants conservés et enrichis, données de test anonymes.
+- [x] Tests existants conservés et enrichis, données de test anonymes.

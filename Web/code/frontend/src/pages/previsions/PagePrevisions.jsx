@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
-import { CLES as CLES_COMPTES, listerComptes } from '../../services/comptes.js'
+import { CLES as CLES_COMPTES, listerComptesPourPrevisions } from '../../services/comptes.js'
 import { CLES_CATEGORIES, listerCategories } from '../../services/categories.js'
 import {
   CLES_PREVISIONS, annulerPrevision, listerPrevisions, occurrencesPrevisions,
@@ -15,17 +15,6 @@ const ACTIONS = {
   annulation: annulerPrevision,
   suspension: suspendrePrevision,
   reprise: reprendrePrevision,
-}
-
-async function listerComptesDisponibles() {
-  const comptes = []
-  let curseur
-  do {
-    const page = await listerComptes({ etat: 'actifs', curseur })
-    comptes.push(...page.elements)
-    curseur = page.curseur_suivant
-  } while (curseur)
-  return comptes
 }
 
 export default function PagePrevisions() {
@@ -45,8 +34,8 @@ export default function PagePrevisions() {
     getNextPageParam: page => page.curseur_suivant ?? undefined,
   })
   const comptes = useQuery({
-    queryKey: [...CLES_COMPTES.comptes, 'selection-previsions'],
-    queryFn: listerComptesDisponibles,
+    queryKey: CLES_COMPTES.selectionPrevisions,
+    queryFn: listerComptesPourPrevisions,
   })
   const categories = useQuery({
     queryKey: [...CLES_CATEGORIES, 'liste', 'DEPENSE'],

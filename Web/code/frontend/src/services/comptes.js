@@ -3,6 +3,7 @@ import { appelerApi } from './api.js'
 
 export const CLES = {
   comptes: ['comptes'],
+  selectionPrevisions: ['comptes', 'selection-previsions'],
   liste: (filtre) => ['comptes', 'liste', filtre],
   compte: (id) => ['comptes', 'detail', id],
   mouvements: (id, filtres) => ['comptes', 'mouvements', id, filtres],
@@ -16,6 +17,16 @@ const PARAMETRE_ACTIF = { actifs: true, desactives: false, tous: undefined }
 
 export const listerComptes = ({ etat = 'actifs', curseur } = {}) =>
   appelerApi('/comptes', { parametres: { actif: PARAMETRE_ACTIF[etat], limite: 200, curseur } })
+export async function listerComptesPourPrevisions() {
+  const comptes = []
+  let curseur
+  do {
+    const page = await listerComptes({ etat: 'actifs', curseur })
+    comptes.push(...page.elements)
+    curseur = page.curseur_suivant
+  } while (curseur)
+  return comptes
+}
 export const lireCompte = (id) => appelerApi(`/comptes/${id}`)
 export const creerCompte = (corps, cleIdempotence) =>
   appelerApi('/comptes', { methode: 'POST', corps, idempotent: true, cleIdempotence })

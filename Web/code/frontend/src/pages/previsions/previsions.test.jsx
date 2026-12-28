@@ -1,4 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
 import PagePrevisions from './PagePrevisions.jsx'
@@ -72,8 +73,14 @@ describe('Prévisions (PRV-01 à PRV-11)', () => {
         return [201, { ...PREVISION, libelle: corps.libelle, montant: { montant: corps.montant, devise: corps.devise } }]
       },
     }))
-    rendreAvecFournisseurs(<PagePrevision />, { route: '/previsions/nouvelle' })
-    await screen.findByLabelText('Libellé')
+    rendreAvecFournisseurs(
+      <Routes>
+        <Route path="/previsions/nouvelle" element={<PagePrevision />} />
+        <Route path="/previsions" element={<h1>Registre des prévisions</h1>} />
+      </Routes>,
+      { route: '/previsions/nouvelle' },
+    )
+    await screen.findByRole('option', { name: 'Logement' })
 
     fireEvent.change(screen.getByLabelText('Libellé'), { target: { value: 'Internet' } })
     fireEvent.change(screen.getByLabelText('Montant prévu'), { target: { value: '25.00' } })
@@ -81,7 +88,7 @@ describe('Prévisions (PRV-01 à PRV-11)', () => {
     fireEvent.change(screen.getByLabelText('Date d’échéance'), { target: { value: '2026-12-20' } })
     fireEvent.click(screen.getByRole('button', { name: 'Créer la prévision' }))
 
-    expect(await screen.findByLabelText('Libellé')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Registre des prévisions' })).toBeVisible()
     expect(corpsRecu).toMatchObject({
       libelle: 'Internet', montant: '25.00', devise: 'USD', categorie_id: 3, date_echeance: '2026-12-20',
     })
@@ -145,5 +152,95 @@ describe('Prévisions (PRV-01 à PRV-11)', () => {
     expect(await screen.findByText(/Échéance reportée/)).toBeInTheDocument()
     expect(reporter).toHaveBeenCalledExactlyOnceWith({ date_report: '2026-12-21' })
     expect(screen.getByText('21/12/2026')).toBeVisible()
+  })
+
+  it('envoie le début de la série comme date d’échéance exigée par l’API, sans compte suggéré', async () => {
+    const creer = vi.fn(() => [201, PREVISION])
+    simulerApi(apiDeBase({ 'POST /previsions': creer }))
+    rendreAvecFournisseurs(<PagePrevision />, { route: '/previsions/nouvelle' })
+    await screen.findByRole('option', { name: 'Logement' })
+
+    fireEvent.change(screen.getByLabelText('Libellé'), { target: { value: 'Abonnement' } })
+    fireEvent.change(screen.getByLabelText('Montant prévu'), { target: { value: '25,50' } })
+    fireEvent.change(screen.getByLabelText('Catégorie'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Répéter la prévision' }))
+    expect(screen.queryByLabelText('Date d’échéance')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Début de la récurrence'), { target: { value: '2027-01-31' } })
+    fireEvent.change(screen.getByLabelText('Jour du mois'), { target: { value: '31' } })
+    fireEvent.change(screen.getByLabelText('Si le jour est non ouvré'), { target: { value: 'APRES' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Montant estimé' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un frais prévu' }))
+    fireEvent.change(screen.getByLabelText('Libellé du frais 1'), { target: { value: ' Commission ' } })
+    const bouton = screen.getByRole('button', { name: 'Créer la prévision' })
+    expect(bouton).toBeDisabled()
+    fireEvent.submit(bouton.closest('form'))
+    expect(creer).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Montant du frais 1'), { target: { value: '1,25' } })
+    fireEvent.click(bouton)
+    await waitFor(() => expect(creer).toHaveBeenCalledExactlyOnceWith({
+      libelle: 'Abonnement', montant: '25.50', estimation: true, devise: 'USD', categorie_id: 3,
+      date_echeance: '2027-01-31',
+      recurrence: {
+        frequence: 'MENSUELLE', jour_du_mois: 31, date_debut: '2027-01-31',
+        regle_jour_absent: 'DERNIER_JOUR', regle_jour_non_ouvre: 'APRES',
+      },
+      frais_prevus: [{ libelle: 'Commission', montant: '1.25' }],
+    }))
+  })
+
+  it('conserve le brouillon et la clé de création quand une écriture identique est retentée', async () => {
+    const requetes = simulerApi(apiDeBase({
+      'POST /previsions': () => [409, { code: 'PREVISION_REFUSEE', message: 'Création refusée.' }],
+    }))
+    rendreAvecFournisseurs(<PagePrevision />, { route: '/previsions/nouvelle' })
+    await screen.findByRole('option', { name: 'Logement' })
+
+    fireEvent.change(screen.getByLabelText('Libellé'), { target: { value: 'Internet' } })
+    fireEvent.change(screen.getByLabelText('Montant prévu'), { target: { value: '25.00' } })
+    fireEvent.change(screen.getByLabelText('Catégorie'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Date d’échéance'), { target: { value: '2027-01-15' } })
+    const bouton = screen.getByRole('button', { name: 'Créer la prévision' })
+    fireEvent.click(bouton)
+    expect(await screen.findByText('Création refusée.')).toBeVisible()
+    expect(screen.getByLabelText('Libellé')).toHaveValue('Internet')
+    expect(screen.getByLabelText('Montant prévu')).toHaveValue('25.00')
+
+    fireEvent.click(bouton)
+    const cles = () => requetes.mock.calls.filter(([, options]) => options.method === 'POST')
+      .map(([, options]) => options.headers['Idempotency-Key'])
+    await waitFor(() => expect(cles()).toHaveLength(2))
+    expect(cles()[0]).toBeTruthy()
+    expect(cles()[1]).toBe(cles()[0])
+    await waitFor(() => expect(bouton).toBeEnabled())
+    fireEvent.change(screen.getByLabelText('Montant prévu'), { target: { value: '26.00' } })
+    fireEvent.click(bouton)
+    await waitFor(() => expect(cles()).toHaveLength(3))
+    expect(cles()[2]).not.toBe(cles()[0])
+  })
+
+  it('conserve la route et la requête de modification avec les comptes partagés', async () => {
+    const modifier = vi.fn(() => [200, PREVISION])
+    simulerApi(apiDeBase({
+      'GET /previsions/1': () => [200, PREVISION],
+      'PATCH /previsions/1': modifier,
+    }))
+    rendreAvecFournisseurs(
+      <Routes>
+        <Route path="/previsions/:id/modifier" element={<PagePrevision />} />
+        <Route path="/previsions" element={<h1>Registre des prévisions</h1>} />
+      </Routes>,
+      { route: '/previsions/1/modifier' },
+    )
+    const libelle = await screen.findByLabelText('Libellé')
+    expect(libelle).toHaveValue('Loyer')
+    expect(screen.getByLabelText('Compte suggéré')).toHaveValue('1')
+    fireEvent.change(libelle, { target: { value: 'Loyer révisé' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+    expect(await screen.findByRole('heading', { name: 'Registre des prévisions' })).toBeVisible()
+    expect(modifier).toHaveBeenCalledExactlyOnceWith({
+      libelle: 'Loyer révisé', montant: '50.00', estimation: true, categorie_id: 3,
+      compte_suggere_id: 1, portee: 'CETTE_OCCURRENCE', date_echeance: '2026-12-15',
+    })
   })
 })

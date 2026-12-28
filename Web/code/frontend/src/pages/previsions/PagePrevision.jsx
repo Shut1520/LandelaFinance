@@ -1,12 +1,12 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
 import EtatRequete from '../../components/EtatRequete.jsx'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
 import { nouvelleCleIdempotence } from '../../services/api.js'
-import { CLES as CLES_COMPTES, listerComptes } from '../../services/comptes.js'
+import { CLES as CLES_COMPTES, listerComptesPourPrevisions } from '../../services/comptes.js'
 import { CLES_CATEGORIES, listerCategories } from '../../services/categories.js'
 import {
   CLES_PREVISIONS, creerPrevision, lirePrevision, modifierPrevision,
@@ -15,15 +15,19 @@ import {
   FREQUENCES_RECURRENCE, PORTES_PREVISION, REGLES_JOUR_ABSENT,
   REGLES_JOUR_NON_OUVRE, messageErreur,
 } from '../../utils/libelles.js'
+import NouvellePrevision from './NouvellePrevision.jsx'
 import './Previsions.css'
 
 /** Écran « créer ou modifier » une prévision (UC-048 / UC-049). */
 export default function PagePrevision() {
-  useTitrePage('Prévision')
   const { id } = useParams()
+  useTitrePage(id ? 'Modifier la prévision' : 'Nouvelle prévision')
+  const client = useQueryClient()
+  const naviguer = useNavigate()
+  const tentative = useRef(null)
   const comptes = useQuery({
-    queryKey: CLES_COMPTES.liste('actifs'),
-    queryFn: () => listerComptes({ etat: 'actifs', limite: 200 }),
+    queryKey: CLES_COMPTES.selectionPrevisions,
+    queryFn: listerComptesPourPrevisions,
   })
   const categories = useQuery({
     queryKey: [...CLES_CATEGORIES, 'liste', 'DEPENSE'],
@@ -34,19 +38,37 @@ export default function PagePrevision() {
     queryFn: () => lirePrevision(id),
     enabled: Boolean(id),
   })
+  const creation = useMutation({
+    mutationFn: ({ corps, cle }) => creerPrevision(corps, cle),
+    onSuccess: () => client.invalidateQueries({ queryKey: CLES_PREVISIONS.racine }),
+  })
+
+  function enregistrer(corps) {
+    if (creation.isPending) return
+    const signature = JSON.stringify(corps)
+    if (signature !== tentative.current?.signature) {
+      tentative.current = { signature, cle: nouvelleCleIdempotence() }
+    }
+    creation.mutate({ corps, cle: tentative.current.cle }, {
+      onSuccess: () => {
+        tentative.current = null
+        naviguer('/previsions')
+      },
+    })
+  }
+
+  if (!id) {
+    return <NouvellePrevision categories={categories} comptes={comptes} enregistrement={creation} surEnregistrer={enregistrer} />
+  }
 
   return (
     <section className="previsions">
-      <h1>{id ? 'Modifier la prévision' : 'Nouvelle prévision'}</h1>
+      <h1>Modifier la prévision</h1>
       <EtatRequete requete={comptes} chargement="" />
       <EtatRequete requete={categories} chargement="Chargement des catégories…" />
-      {id && <EtatRequete requete={prevision} chargement="Chargement de la prévision…" />}
-      {categories.data && comptes.data && (!id || prevision.data) && (
-        <FormulairePrevision
-          prevision={prevision.data}
-          categories={categories.data}
-          comptes={comptes.data.elements ?? []}
-        />
+      <EtatRequete requete={prevision} chargement="Chargement de la prévision…" />
+      {categories.data && comptes.data && prevision.data && (
+        <FormulairePrevision prevision={prevision.data} categories={categories.data} comptes={comptes.data} />
       )}
     </section>
   )
@@ -54,8 +76,6 @@ export default function PagePrevision() {
 
 function FormulairePrevision({ prevision, categories, comptes }) {
   const naviguer = useNavigate()
-  const edition = Boolean(prevision)
-  const [cle] = useState(nouvelleCleIdempotence)
   const [libelle, setLibelle] = useState(prevision?.libelle ?? '')
   const [montant, setMontant] = useState(prevision?.montant.montant ?? '')
   const [estimation, setEstimation] = useState(prevision?.estimation ?? false)
@@ -64,7 +84,6 @@ function FormulairePrevision({ prevision, categories, comptes }) {
   const [compteSuggereId, setCompteSuggereId] = useState(
     prevision?.compte_suggere_id ? String(prevision.compte_suggere_id) : '')
   const [dateEcheance, setDateEcheance] = useState(prevision?.date_echeance ?? '')
-  const [avecRecurrence, setAvecRecurrence] = useState(Boolean(prevision?.recurrence))
   const [frequence, setFrequence] = useState(prevision?.recurrence?.frequence ?? 'MENSUELLE')
   const [jourDuMois, setJourDuMois] = useState(
     prevision?.recurrence?.jour_du_mois ? String(prevision.recurrence.jour_du_mois) : '')
@@ -74,16 +93,11 @@ function FormulairePrevision({ prevision, categories, comptes }) {
   const [dateFin, setDateFin] = useState(prevision?.recurrence?.date_fin ?? '')
   const [portee, setPortee] = useState('CETTE_OCCURRENCE')
   const [modifierRecurrence, setModifierRecurrence] = useState(false)
-  const [frais, setFrais] = useState([{ libelle: '', montant: '' }])
 
-  const recurrenceDemandee = !edition
-    ? avecRecurrence
-    : portee === 'LES_SUIVANTES' && modifierRecurrence
+  const recurrenceDemandee = portee === 'LES_SUIVANTES' && modifierRecurrence
 
   const enregistrement = useMutation({
-    mutationFn: (corps) => (edition
-      ? modifierPrevision(prevision.id, corps)
-      : creerPrevision(corps, cle)),
+    mutationFn: (corps) => modifierPrevision(prevision.id, corps),
     onSuccess: () => naviguer('/previsions'),
   })
 
@@ -100,30 +114,15 @@ function FormulairePrevision({ prevision, categories, comptes }) {
 
   function soumettre(e) {
     e.preventDefault()
-    if (edition) {
-      enregistrement.mutate({
-        libelle: libelle.trim(),
-        montant: montant.trim(),
-        estimation,
-        categorie_id: Number(categorieId),
-        compte_suggere_id: compteSuggereId ? Number(compteSuggereId) : null,
-        portee,
-        ...(portee === 'CETTE_OCCURRENCE' ? { date_echeance: dateEcheance } : {}),
-        ...(recurrenceDemandee ? { recurrence: corpsRecurrence() } : {}),
-      })
-      return
-    }
     enregistrement.mutate({
       libelle: libelle.trim(),
       montant: montant.trim(),
       estimation,
-      devise,
       categorie_id: Number(categorieId),
-      ...(compteSuggereId ? { compte_suggere_id: Number(compteSuggereId) } : {}),
-      date_echeance: dateEcheance,
-      ...(avecRecurrence ? { recurrence: corpsRecurrence() } : {}),
-      frais_prevus: frais.filter((l) => l.libelle.trim() && l.montant.trim())
-        .map((l) => ({ libelle: l.libelle.trim(), montant: l.montant.trim() })),
+      compte_suggere_id: compteSuggereId ? Number(compteSuggereId) : null,
+      portee,
+      ...(portee === 'CETTE_OCCURRENCE' ? { date_echeance: dateEcheance } : {}),
+      ...(recurrenceDemandee ? { recurrence: corpsRecurrence() } : {}),
     })
   }
 
@@ -136,7 +135,7 @@ function FormulairePrevision({ prevision, categories, comptes }) {
         <input required inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} />
       </Champ>
       <Champ libelle="Devise" obligatoire>
-        <select value={devise} onChange={(e) => setDevise(e.target.value)} disabled={edition}>
+        <select value={devise} onChange={(e) => setDevise(e.target.value)} disabled>
           <option value="USD">USD</option>
           <option value="CDF">CDF</option>
         </select>
@@ -159,7 +158,6 @@ function FormulairePrevision({ prevision, categories, comptes }) {
       <Champ
         libelle="Date d’échéance"
         obligatoire
-        aide={!edition && avecRecurrence ? 'Dérivée de la première occurrence de la récurrence' : undefined}
       >
         <input
           required type="date" value={dateEcheance}
@@ -168,7 +166,7 @@ function FormulairePrevision({ prevision, categories, comptes }) {
         />
       </Champ>
 
-      {edition && prevision.recurrence && (
+      {prevision.recurrence && (
         <>
           <Champ libelle="Portée de la modification">
             <select value={portee} onChange={(e) => setPortee(e.target.value)}>
@@ -183,11 +181,6 @@ function FormulairePrevision({ prevision, categories, comptes }) {
             </Champ>
           )}
         </>
-      )}
-      {!edition && (
-        <Champ libelle="Récurrence (plusieurs échéances)">
-          <input type="checkbox" checked={avecRecurrence} onChange={(e) => setAvecRecurrence(e.target.checked)} />
-        </Champ>
       )}
 
       {recurrenceDemandee && (
@@ -221,7 +214,7 @@ function FormulairePrevision({ prevision, categories, comptes }) {
               ))}
             </select>
           </Champ>
-          <Champ libelle="Première échéance" obligatoire={!edition}>
+          <Champ libelle="Première échéance">
             <input type="date" value={dateDebut} onChange={(e) => setDateDebut(e.target.value)} />
           </Champ>
           <Champ libelle="Dernière échéance (vide = sans fin)">
@@ -230,36 +223,12 @@ function FormulairePrevision({ prevision, categories, comptes }) {
         </fieldset>
       )}
 
-      {!edition && (
-        <fieldset className="previsions__recurrence">
-          <legend>Frais prévus</legend>
-          {frais.map((ligne, index) => (
-            <div key={index} className="previsions__frais-ligne">
-              <Champ libelle="Libellé du frais prévu">
-                <input value={ligne.libelle} onChange={(e) => setFrais((actuel) => actuel.map((l, i) => (i === index ? { ...l, libelle: e.target.value } : l)))} />
-              </Champ>
-              <Champ libelle="Montant du frais prévu">
-                <input inputMode="decimal" value={ligne.montant} onChange={(e) => setFrais((actuel) => actuel.map((l, i) => (i === index ? { ...l, montant: e.target.value } : l)))} />
-              </Champ>
-              <Bouton
-                variante="secondaire"
-                onClick={() => setFrais((actuel) => actuel.filter((_, i) => i !== index))}
-              >
-                Retirer
-              </Bouton>
-            </div>
-          ))}
-          <Bouton variante="secondaire" onClick={() => setFrais((actuel) => [...actuel, { libelle: '', montant: '' }])}>
-            Ajouter un frais prévu
-          </Bouton>
-        </fieldset>
-      )}
 
       {enregistrement.isError && (
         <p className="bandeau-erreur" role="alert">{messageErreur(enregistrement.error)}</p>
       )}
       <Bouton type="submit" disabled={enregistrement.isPending || !libelle.trim() || !montant.trim() || !categorieId}>
-        {enregistrement.isPending ? 'Enregistrement…' : edition ? 'Enregistrer les modifications' : 'Créer la prévision'}
+        {enregistrement.isPending ? 'Enregistrement…' : 'Enregistrer les modifications'}
       </Bouton>
       <Bouton variante="secondaire" onClick={() => naviguer('/previsions')}>Retour à la liste</Bouton>
     </form>

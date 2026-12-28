@@ -1,13 +1,13 @@
 # Mouvements du compte — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.10.
 **Route / état :** /comptes/:id/mouvements
 **Source :** [Web/code/frontend/src/pages/comptes/PageMouvements.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/comptes/PageMouvements.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
 
-Consulter le journal des mouvements d’un compte dans la devise choisie. L'écran préserve le contrat existant : règles métier, API, calculs, motifs et historique. Les compositions sont des propositions de refonte, pas de nouvelles fonctions métier. Signaler tout écart code/règle.
+Consulter le journal des mouvements d’un compte sur la période choisie, pour toutes les devises tenues ou pour une seule. L'écran préserve le contrat existant : règles métier, API, calculs, motifs et historique. Les compositions sont des propositions de refonte, pas de nouvelles fonctions métier. Signaler tout écart code/règle.
 
 ## 2. Organisation visuelle
 
@@ -21,10 +21,10 @@ Consulter le journal des mouvements d’un compte dans la devise choisie. L'écr
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Le compte reste identifié par son nom et état si disponible; choix de devises limité à celles réellement tenues.
-2. Afficher date, libellé, montant et devise dans l'ordre serveur; direction/signe selon données; ne pas convertir les lignes pour rendre la table plus uniforme.
-3. Requête invalide (compte absent/devise incorrecte) : erreur contextualisée; liste vide par devise et chargement séparés.
-4. Pagination conserve les lignes déjà reçues; retour vers Comptes; ne pas inventer de modification directe du mouvement.
+1. Le nom et l’état du compte restent visibles. « Toutes les devises » affiche le relevé dans les devises d’origine. Le solde actuel s’affiche lorsque le filtre vise une seule devise, y compris lorsque le compte n’en tient qu’une. Il est indépendant de la période filtrée.
+2. Respecter l’ordre du serveur. Chaque ligne affiche la date, le libellé et le montant dans sa devise d’origine. Le solde de départ est une ligne distincte. Les opérations annulées restent identifiées par le texte et leur montant est barré.
+3. La période personnalisée exige deux dates dans l’ordre chronologique avant tout envoi. Indiquer les erreurs du compte, du relevé ou du filtre concerné. Distinguer le chargement du relevé vide.
+4. La pagination conserve les lignes déjà reçues, y compris si la page suivante échoue. Le bouton reste en place à la fin des résultats pour préserver le focus. Le relevé est en lecture seule et permet de revenir à la liste des comptes.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -37,8 +37,8 @@ Consulter le journal des mouvements d’un compte dans la devise choisie. L'écr
 
 - [ ] Tester changement USD→CDF, compte désactivé, aucune ligne, liste longue.
 - [ ] Absence de devise ne signifie pas montant zéro.
-- [ ] Les montants longs restent lisibles et right-aligned.
-- [ ] Retour au compte sans altérer son historique.
+- [ ] Les montants longs restent lisibles et alignés à droite.
+- [ ] Retour à la liste des comptes après consultation du relevé.
 
 ## 6. Définition de terminé
 
@@ -47,3 +47,9 @@ Consulter le journal des mouvements d’un compte dans la devise choisie. L'écr
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.10
+
+- Treize stories couvrent les formats, le compte désactivé, les filtres, le chargement, la liste vide, les erreurs et la pagination. L’audit automatisé d’accessibilité ne signale aucune violation.
+- Chromium a vérifié le tableau et la liste à 320, 390, 667, 768, 1024 et 1440 px, dans les deux thèmes. Les montants restent alignés à droite, sans défilement horizontal aux largeurs testées.
+- Les tests de l’application vérifient l’ordre des lignes, le filtre devise, les dates incomplètes ou inversées, le curseur de pagination et le relevé mobile d’un compte désactivé. Le lecteur d’écran et le zoom à 200 % restent à vérifier manuellement.

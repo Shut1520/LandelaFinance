@@ -304,6 +304,24 @@ describe('Mouvements d’un compte (CPT-09)', () => {
     expect(document.title).toBe('Mouvements · Espèces · LandelaFinance')
   })
 
+  it('affiche le relevé historique d’un compte désactivé en liste sur mobile', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }))
+    simulerApi({
+      'GET /comptes/1': () => [200, { ...ESPECES, actif: false }],
+      'GET /comptes/1/mouvements': () => [200, RELEVE],
+    })
+    rendre()
+    const liste = await screen.findByRole('list', { name: 'Mouvements du compte' })
+    const [annule, revenu, ouverture] = within(liste).getAllByRole('listitem')
+    expect(screen.getByText('Désactivé')).toBeInTheDocument()
+    expect(annule).toHaveClass('mouvement--annule')
+    expect(revenu).toHaveTextContent('Revenu')
+    expect(ouverture).toHaveTextContent('Solde de départ (USD)')
+    expect(screen.queryByRole('table', { name: 'Mouvements du compte' })).not.toBeInTheDocument()
+  })
+
   it('filtre par devise et attend les deux dates d’une période choisie', async () => {
     const api = simulerApi({
       'GET /comptes/1': () => [200, ESPECES],
@@ -324,6 +342,11 @@ describe('Mouvements d’un compte (CPT-09)', () => {
     await vi.waitFor(() => expect(Object.fromEntries(urlDe(api, 'GET', '/mouvements').at(-1)[0].searchParams)).toEqual({
       devise: 'CDF', periode: 'PERSONNALISEE', debut: '2026-10-01', fin: '2026-10-31',
     }))
+    const apres = urlDe(api, 'GET', '/mouvements').length
+    await utilisateur.clear(screen.getByLabelText('Au'))
+    await utilisateur.type(screen.getByLabelText('Au'), '2026-09-30')
+    expect(screen.getByText('La date de fin doit être égale ou postérieure à la date de début.')).toBeInTheDocument()
+    expect(urlDe(api, 'GET', '/mouvements')).toHaveLength(apres)
   })
 })
 

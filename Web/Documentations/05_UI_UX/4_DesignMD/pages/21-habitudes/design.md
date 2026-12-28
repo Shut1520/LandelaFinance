@@ -1,8 +1,8 @@
 # Habitudes et comparaison — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.21, en attente de validation visuelle.
 **Route / état :** /analyses/habitudes
-**Source :** [Web/code/frontend/src/pages/analyses/PageHabitudes.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/analyses/PageHabitudes.jsx) au SHA 71b2e124e933.
+**Sources :** [Habitudes.jsx](../../../../../code/frontend/src/pages/analyses/Habitudes.jsx), [ComparaisonHabitudes.jsx](../../../../../code/frontend/src/pages/analyses/ComparaisonHabitudes.jsx) et [PageHabitudes.jsx](../../../../../code/frontend/src/pages/analyses/PageHabitudes.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -21,10 +21,10 @@ Détecter petites dépenses cumulées, répétitions et différences entre péri
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Petites dépenses : seuil en devise de référence, période, règle de significativité affichée; par catégorie nombre/total/part/cumul significatif. Dépenses répétitives : description/catégorie/occurrences/total/moyenne/écart/première/dernière.
-2. Comparer référence A et comparée B avec 4 dates et regroupement; bouton équivalence selon composant; préciser sens de variation et afficher base de calcul, pas de pourcentage si base nulle/indisponible.
-3. Ventilation réelle, planifiée, non planifiée et prévisionnelle séparée; conserver justification serveur. Dépassements budget limite/dépense/dépassement/récurrent.
-4. Constats contextuels neutres : cumul significatif ≠ automatiquement inutile; les valeurs invalides, périodes vides ou taux manquant sont explicites.
+1. Les résultats des habitudes indiquent le seuil effectivement utilisé, sa devise de référence et la période renvoyée. Le bouton « Appliquer les filtres » soumet la période et le seuil saisis. Un seuil vide reprend le paramètre global. Le seuil personnalisé est positif et accepte jusqu’à quatre décimales. La virgule est normalisée pour l’API. La règle de significativité et les constats sont ceux du service.
+2. La comparaison distingue la période A de référence et la période B comparée. Elle se recharge pour les sélections valides. Chacune exige deux dates ordonnées, avec égalité autorisée. La proposition remplace A par une période de même durée que B, se terminant la veille de B. Elle laisse A modifiable. La variation vaut B moins A. Le service calcule le pourcentage sur A et laisse la part vide si la base vaut zéro ou si les montants sont indisponibles.
+3. La ventilation porte sur la période B. Les dépenses réelles, planifiées, non planifiées et prévisionnelles restent séparées. Les prévisionnelles représentent le restant à payer. Lorsque l’indicateur des dépenses non planifiées n’est pas calculé, l’écran le distingue d’un taux manquant et reprend la justification du service.
+4. Les registres présentent les catégories, répétitions, variations et dépassements avec leurs valeurs d’origine. Sur petit écran, ils sont accessibles dans des régions nommées et défilent horizontalement. Les deux requêtes restent indépendantes en cas de chargement ou d’erreur.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -35,15 +35,18 @@ Détecter petites dépenses cumulées, répétitions et différences entre péri
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester petite dépense fréquente, seuil modifié, répétitions, zéro base de référence, dates inversées.
-- [ ] Les catégories et variations restent consultables sans graphique.
-- [ ] Mobile : tableau large dans conteneur scrollable nommé ou listes structurées; aucun champ/date tronqué.
-- [ ] Ne pas comparer des périodes non valides ou masquer l'absence de taux.
+- [x] Tester petite dépense fréquente, seuil modifié, répétitions, zéro base de référence, dates inversées.
+- [x] Les catégories et variations restent consultables sans graphique.
+- [x] Vérifier le défilement horizontal au clavier dans le registre nommé sur mobile, sans élargir la page.
+- [x] Bloquer les périodes invalides et signaler les taux manquants.
+
+Les tests d’intégration vérifient que le seuil décimal est transmis à la validation du formulaire et qu’une période inversée ne lance aucune comparaison.
 
 ## 6. Définition de terminé
 
-- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [x] Contrôler six largeurs de 320 à 1440 px en clair et sombre avec des libellés longs et les dates personnalisées ouvertes. Aucun débordement horizontal de la page dans Chromium.
+- [ ] Vérifier le zoom natif à 200 % et un parcours avec un lecteur d’écran.
 - [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
-- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [x] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
-- [ ] Tests existants conservés et enrichis, données de test anonymes.
+- [x] Tests existants conservés et enrichis, données de test anonymes.

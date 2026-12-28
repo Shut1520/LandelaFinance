@@ -1,23 +1,116 @@
-.dettes__formulaire { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; max-width: 900px; margin: 24px 0; padding: 20px; background: var(--feuille); border: 1px solid var(--trait-pale); }
-.dettes__formulaire h2, .dettes__formulaire > [role="alert"], .dettes__formulaire > [role="status"], .dettes__formulaire > button, .dettes__nouveau-tier { grid-column: 1 / -1; }
-.dettes__nouveau-tier { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; border-top: 1px solid var(--trait-pale); padding-top: 12px; }
-.dettes__filtre { max-width: 220px; margin: 16px 0; }
-.dettes__liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.dettes__engagement { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
-.dettes__engagement header { display: flex; justify-content: space-between; gap: 16px; }
-.dettes__engagement h2 { margin: 0 0 4px; }
-.dettes__remboursement { margin-top: 16px; border-top: 1px solid var(--trait-pale); padding-top: 12px; }
-.dettes__remboursement summary { cursor: pointer; font-weight: 600; }
-.dettes__remboursement form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-.dettes__remboursement form > [role="alert"], .dettes__remboursement form > [role="status"], .dettes__remboursement form > button { grid-column: 1 / -1; }
-
-@media (max-width: 800px) {
-  .dettes__liste { grid-template-columns: 1fr; }
-  .dettes__formulaire { grid-template-columns: 1fr 1fr; }
+.dettes,
+.dettes__grille,
+.dettes__registre,
+.dettes__liste,
+.dettes__creation-contenu {
+  display: grid;
+  min-width: 0;
+  gap: var(--lf-space-16);
 }
 
-@media (max-width: 640px) {
-  .dettes__formulaire, .dettes__remboursement form { grid-template-columns: 1fr; }
-  .dettes__engagement header { flex-direction: column; }
-  .dettes__nouveau-tier { grid-template-columns: 1fr; }
+.dettes__sens,
+.dettes__entete,
+.dettes__pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-space-12);
+}
+
+.dettes__sens .bouton[aria-pressed="true"] {
+  background: var(--lf-background-subtle);
+  box-shadow: inset 0 -3px var(--lf-status-info);
+  font-weight: 600;
+}
+
+.dettes__entete { align-items: end; justify-content: space-between; }
+.dettes__entete .champ { margin: 0; }
+
+.dettes__creation { align-self: start; }
+.dettes__creation summary h2 {
+  display: inline;
+  font: var(--lf-font-heading-2);
+  margin-inline-start: var(--lf-space-4);
+}
+.dettes__creation-contenu { margin-block-start: var(--lf-space-12); }
+.dettes__creation-contenu p, .dettes__registre > p { margin: 0; }
+.dettes__creation-contenu a, .dettes__registre .dettes__lien, .dettes__succes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lf-status-info);
+  text-underline-offset: 3px;
+}
+
+.dettes__champs { border: 0; padding: 0; margin: 0; min-width: 0; }
+.dettes__champs .champ { margin-block-end: var(--lf-space-12); }
+.dettes .bouton, .dettes .champ :is(input, select), .dettes summary { min-height: 44px; }
+.dettes summary { align-content: center; cursor: pointer; }
+.dettes summary:focus-visible { outline-offset: 2px; }
+.dettes .bouton[aria-busy="true"] { cursor: progress; }
+
+.dettes .bouton[aria-disabled="true"]:not([aria-busy="true"]) {
+  cursor: not-allowed;
+  color: var(--lf-text-secondary);
+  background: var(--lf-background-subtle);
+}
+
+.dettes__engagement > header h3 { margin-block-end: 0; }
+.dettes__engagement > header { margin-block-end: var(--lf-space-12); }
+.dettes__montants, .dettes__dates { margin: 0; }
+
+.dettes__montants > div,
+.dettes__dates > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--lf-space-8);
+  align-items: baseline;
+  padding-block: var(--lf-space-4);
+}
+
+.dettes__montants > div + div,
+.dettes__dates > div + div { border-block-start: 1px solid var(--lf-border-default); }
+.dettes__montants dt, .dettes__dates dt { color: var(--lf-text-secondary); }
+.dettes__montants dd, .dettes__dates dd { text-align: end; margin: 0; overflow-wrap: anywhere; }
+
+.dettes__montants .dettes__restant {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lf-space-4);
+  margin-block-end: var(--lf-space-8);
+  padding: var(--lf-space-12);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-background-subtle);
+}
+.dettes__restant dd { text-align: start; }
+.dettes__dates { margin-block-start: var(--lf-space-12); }
+
+.dettes__remboursement, .dettes__nouveau-tier { border-block-start: 1px solid var(--lf-border-default); }
+.dettes__remboursement summary, .dettes__nouveau-tier summary { font-weight: 600; }
+.dettes__remboursement form, .dettes__nouveau-tier form { margin-block-start: var(--lf-space-4); }
+.dettes form > .lf-alerte { margin-block-end: var(--lf-space-12); }
+.dettes form > p.legende { margin: 0 0 var(--lf-space-12); }
+.dettes .dettes__succes { color: var(--lf-status-success); margin: 0; }
+.dettes form .dettes__succes { margin-block-start: var(--lf-space-8); }
+
+.dettes__vide {
+  display: grid;
+  gap: var(--lf-space-12);
+  justify-items: start;
+}
+
+@media (max-width: 560px) {
+  .dettes__entete > .champ { flex-basis: 100%; }
+}
+
+@media (min-width: 768px) {
+  .dettes, .dettes__grille { gap: var(--lf-space-24); }
+  .dettes__saisie-dates, .dettes__saisie-remboursement {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lf-space-12);
+  }
+}
+
+@media (min-width: 1100px) {
+  .dettes__grille { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 }

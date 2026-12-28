@@ -3,6 +3,7 @@ import { appelerApi } from './api.js'
 
 export const CLES_PREVISIONS = {
   racine: ['previsions'],
+  listes: ['previsions', 'liste'],
   liste: (etat, du, au) => ['previsions', 'liste', etat, du, au],
   detail: (id) => ['previsions', 'detail', id],
   occurrences: (du, au) => ['previsions', 'occurrences', du, au],

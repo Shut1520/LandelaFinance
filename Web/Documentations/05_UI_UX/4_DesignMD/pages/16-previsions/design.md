@@ -1,8 +1,8 @@
 # Prévisions — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.16, en attente de validation visuelle.
 **Route / état :** /previsions
-**Source :** [Web/code/frontend/src/pages/previsions/PagePrevisions.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/previsions/PagePrevisions.jsx) au SHA 71b2e124e933.
+**Source :** [PagePrevisions.jsx](../../../../../code/frontend/src/pages/previsions/PagePrevisions.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -22,10 +22,10 @@ Anticiper les dépenses planifiées sans les débiter avant une réalisation exp
 ## 3. Informations, commandes et comportements spécifiques
 
 1. Afficher état, libellé, montant prévu, date, estimation, devise, règle récurrence/échéance et frais si fournis; distinguer visuellement prévue, reportée, en retard, réalisée, annulée.
-2. Filtrer par état/du/au; bloc Occurrences à venir avec fenêtre choisie et bouton Afficher les occurrences; distinguer occurrence calculée d'une transaction.
+2. Filtrer par état et par échéance effective (report, ajustement ou date initiale). La fenêtre « Occurrences à venir » est indépendante et se fonde sur la date théorique ou initiale. Elle accepte une fin égale au début et jusqu’à 366 jours d’écart. Le service peut créer les échéances manquantes des récurrences actives dans cette fenêtre. Cette action ne crée aucune dépense. Afficher la date retenue pour la fenêtre et l’échéance effective quand elles diffèrent.
 3. Réaliser (payer) : compte, montant réel, devise, nature, date/heure, taux ponctuel si devise diffère, frais réels; différencier prévu du réel, aucun débit à l'ouverture.
-4. Reporter : nouvelle date et contexte/motif si offert; annuler via action distincte, motif selon règles; modification par route id. Récurrence : bascule/état et portée selon backend.
-5. Prévision échue non payée ne devient pas automatiquement dépense réelle; confirmation utilisateur et rapprochement selon règles métier. Ne pas inventer de paiement.
+4. Le report demande une date strictement postérieure à l’échéance effective. Il ne collecte pas de motif. L’annulation demande confirmation avec le libellé, un motif facultatif et, pour une prévision récurrente, la portée. Arrêter la récurrence annule l’occurrence sélectionnée et les suivantes non réalisées. La modification et la création restent sur leurs routes dédiées.
+5. Un paiement crée une dépense sur confirmation et actualise les montants réglés et restants selon la réponse du service. Les frais saisis utilisent la devise du paiement. La réussite, y compris celle d’un paiement partiel, s’annonce seulement après la réponse du service. Le tableau de bord actualise l’état « En retard » indépendamment des paiements.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -36,15 +36,18 @@ Anticiper les dépenses planifiées sans les débiter avant une réalisation exp
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester échéance dépassée, report, annulation, récurrence, paiement autre devise avec frais.
+- [x] Tester échéance dépassée, report, annulation, récurrence, paiement autre devise avec frais.
 - [ ] Prévu et payé ne sont pas intégrés deux fois aux dépenses.
-- [ ] État vide d'une plage n'est pas absence globale de prévisions.
-- [ ] Le formulaire de réalisation ne confirme pas paiement en cas d'erreur.
+- [x] État vide d'une plage n'est pas absence globale de prévisions.
+- [x] Le formulaire de réalisation ne confirme pas paiement en cas d'erreur.
+
+Les stories couvrent les états du registre, la fenêtre d’occurrences et les actions. Dans Chromium, Échap ferme la confirmation d’annulation et rend le focus au bouton.
 
 ## 6. Définition de terminé
 
-- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [x] Contrôler six largeurs de 320 à 1440 px, en clair et sombre, avec un libellé long et le formulaire de paiement ouvert. Aucun débordement horizontal dans Chromium.
+- [ ] Vérifier le zoom natif à 200 % et le parcours avec un lecteur d’écran.
 - [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
-- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [x] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
-- [ ] Tests existants conservés et enrichis, données de test anonymes.
+- [x] Tests existants conservés et enrichis, données de test anonymes.

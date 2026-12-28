@@ -57,8 +57,8 @@ describe('Prévisions (PRV-01 à PRV-11)', () => {
     rendreAvecFournisseurs(<PagePrevisions />)
     await screen.findByRole('heading', { name: 'Loyer' })
 
-    fireEvent.change(screen.getAllByLabelText('Du')[0], { target: { value: '2026-01-01' } })
-    fireEvent.change(screen.getAllByLabelText('Au')[0], { target: { value: '2026-03-31' } })
+    fireEvent.change(screen.getByLabelText('Début des occurrences'), { target: { value: '2026-01-01' } })
+    fireEvent.change(screen.getByLabelText('Fin des occurrences'), { target: { value: '2026-03-31' } })
     fireEvent.click(screen.getByRole('button', { name: 'Afficher les occurrences' }))
 
     expect(await screen.findByText(/31\/01\/2026/)).toBeInTheDocument()
@@ -86,5 +86,64 @@ describe('Prévisions (PRV-01 à PRV-11)', () => {
       libelle: 'Internet', montant: '25.00', devise: 'USD', categorie_id: 3, date_echeance: '2026-12-20',
     })
     expect(corpsRecu.recurrence).toBeUndefined()
+  })
+
+  it('envoie le paiement en CDF avec taux et frais, puis conserve les valeurs si le service refuse', async () => {
+    const payer = vi.fn(() => [409, { code: 'PAIEMENT_REFUSE', message: 'Paiement refusé.' }])
+    simulerApi(apiDeBase({ 'POST /previsions/1/realisation': payer }))
+    rendreAvecFournisseurs(<PagePrevisions />)
+
+    await screen.findByRole('heading', { name: 'Loyer' })
+    fireEvent.click(screen.getByText('Actions de la prévision', { selector: 'summary' }))
+    fireEvent.click(screen.getByText('Réaliser (payer)', { selector: 'summary' }))
+    expect(payer).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Compte'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Devise du paiement'), { target: { value: 'CDF' } })
+    expect(screen.getByLabelText('Montant réellement payé')).toHaveValue('')
+    fireEvent.change(screen.getByLabelText('Montant réellement payé'), { target: { value: '75000' } })
+    fireEvent.change(screen.getByLabelText('Taux ponctuel'), { target: { value: '2500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un frais réel' }))
+    fireEvent.change(screen.getByLabelText('Libellé du frais 1'), { target: { value: 'Commission' } })
+    expect(screen.getByRole('button', { name: 'Confirmer le paiement' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Montant du frais 1'), { target: { value: '250' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer le paiement' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Paiement refusé.')
+    expect(payer).toHaveBeenCalledExactlyOnceWith({
+      compte_id: 1, devise: 'CDF', montant_reel: '75000', taux: '2500', nature: 'NECESSAIRE',
+      frais: [{ libelle: 'Commission', montant_reel: '250' }],
+    })
+    expect(screen.getByLabelText('Montant réellement payé')).toHaveValue('75000')
+    expect(screen.getByLabelText('Montant du frais 1')).toHaveValue('250')
+    expect(screen.queryByText(/Paiement enregistré/)).not.toBeInTheDocument()
+  })
+
+  it('exige une date postérieure au report en vigueur et actualise l’échéance enregistrée', async () => {
+    let ligne = { ...PREVISION, etat: 'REPORTEE', date_report: '2026-12-20' }
+    const reporter = vi.fn(corps => {
+      ligne = { ...ligne, date_report: corps.date_report }
+      return [200, ligne]
+    })
+    simulerApi(apiDeBase({
+      'GET /previsions': () => [200, { elements: [ligne] }],
+      'POST /previsions/1/report': reporter,
+    }))
+    rendreAvecFournisseurs(<PagePrevisions />)
+
+    await screen.findByRole('heading', { name: 'Loyer' })
+    fireEvent.click(screen.getByText('Actions de la prévision', { selector: 'summary' }))
+    fireEvent.click(screen.getByText('Reporter', { selector: 'summary' }))
+    const date = screen.getByLabelText('Nouvelle échéance')
+    const bouton = screen.getByRole('button', { name: 'Confirmer le report' })
+    fireEvent.change(date, { target: { value: '2026-12-20' } })
+    expect(date).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.submit(bouton.closest('form'))
+    expect(reporter).not.toHaveBeenCalled()
+
+    fireEvent.change(date, { target: { value: '2026-12-21' } })
+    fireEvent.click(bouton)
+    expect(await screen.findByText(/Échéance reportée/)).toBeInTheDocument()
+    expect(reporter).toHaveBeenCalledExactlyOnceWith({ date_report: '2026-12-21' })
+    expect(screen.getByText('21/12/2026')).toBeVisible()
   })
 })

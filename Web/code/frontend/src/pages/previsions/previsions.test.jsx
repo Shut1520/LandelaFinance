@@ -239,8 +239,56 @@ describe('Prévisions (PRV-01 à PRV-11)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
     expect(await screen.findByRole('heading', { name: 'Registre des prévisions' })).toBeVisible()
     expect(modifier).toHaveBeenCalledExactlyOnceWith({
-      libelle: 'Loyer révisé', montant: '50.00', estimation: true, categorie_id: 3,
-      compte_suggere_id: 1, portee: 'CETTE_OCCURRENCE', date_echeance: '2026-12-15',
+      libelle: 'Loyer révisé', portee: 'CETTE_OCCURRENCE',
     })
+  })
+
+  it('envoie uniquement les valeurs changées et la règle choisie pour les occurrences suivantes', async () => {
+    const source = {
+      ...PREVISION, etat: 'REPORTEE', date_report: '2026-12-19',
+      recurrence: {
+        id: 4, etat: 'ACTIVE', frequence: 'MENSUELLE', jour_du_mois: 15,
+        date_debut: '2026-01-15', date_fin: null, regle_jour_absent: 'DERNIER_JOUR', regle_jour_non_ouvre: 'AUCUNE',
+      },
+    }
+    const modifier = vi.fn(() => [409, { code: 'CONFLIT_TEST', message: 'La prévision a changé.' }])
+    simulerApi(apiDeBase({
+      'GET /previsions/1': () => [200, source],
+      'PATCH /previsions/1': modifier,
+    }))
+    rendreAvecFournisseurs(
+      <Routes><Route path="/previsions/:id/modifier" element={<PagePrevision />} /></Routes>,
+      { route: '/previsions/1/modifier' },
+    )
+    const portee = await screen.findByLabelText('Portée de la modification')
+    fireEvent.change(screen.getByLabelText('Date d’échéance'), { target: { value: '2026-12-16' } })
+    fireEvent.change(portee, { target: { value: 'LES_SUIVANTES' } })
+    expect(screen.queryByLabelText('Date d’échéance')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Montant prévu'), { target: { value: '75,00' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Modifier la règle de récurrence' }))
+    expect(screen.getByLabelText('Début de la récurrence')).toHaveValue('2026-12-15')
+    fireEvent.change(screen.getByLabelText('Fréquence'), { target: { value: 'HEBDOMADAIRE' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+
+    expect(await screen.findByText('La prévision a changé.')).toBeVisible()
+    expect(modifier).toHaveBeenCalledExactlyOnceWith({
+      portee: 'LES_SUIVANTES', montant: '75.00',
+      recurrence: { frequence: 'HEBDOMADAIRE', regle_jour_non_ouvre: 'AUCUNE', date_debut: '2026-12-15' },
+    })
+    expect(portee).toHaveValue('LES_SUIVANTES')
+    expect(screen.getByLabelText('Montant prévu')).toHaveValue('75,00')
+    expect(screen.getByLabelText('Fréquence')).toHaveValue('HEBDOMADAIRE')
+  })
+
+  it('affiche le retour au registre si la prévision est introuvable', async () => {
+    simulerApi(apiDeBase({ 'GET /previsions/9': () => [404, { code: 'NON_TROUVE', message: 'Prévision absente.' }] }))
+    rendreAvecFournisseurs(
+      <Routes><Route path="/previsions/:id/modifier" element={<PagePrevision />} /></Routes>,
+      { route: '/previsions/9/modifier' },
+    )
+    expect(await screen.findByText('Prévision introuvable.')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Retour aux prévisions' })).toHaveAttribute('href', '/previsions')
+    expect(screen.queryByRole('button', { name: 'Enregistrer les modifications' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Créer la prévision' })).not.toBeInTheDocument()
   })
 })

@@ -1,8 +1,8 @@
 # Modifier la prévision — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.18, en attente de validation visuelle.
 **Route / état :** /previsions/:id/modifier
-**Source :** [Web/code/frontend/src/pages/previsions/PagePrevision.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/previsions/PagePrevision.jsx) au SHA 71b2e124e933.
+**Sources :** [ModifierPrevision.jsx](../../../../../code/frontend/src/pages/previsions/ModifierPrevision.jsx) et [PagePrevision.jsx](../../../../../code/frontend/src/pages/previsions/PagePrevision.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -21,10 +21,11 @@ Adapter une prévision existante et choisir la portée de l'évolution sans touc
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Charger prévision id, compte/catégorie; formulaire prérempli; devise verrouillée en édition telle que source. Expliquer la raison du verrou, ne pas masquer la devise.
-2. Sur récurrence : choix de portée du composant et case Modifier la règle de récurrence; rendre visibles les échéances concernées selon données, ne pas appliquer rétroactivement aux clôturées.
-3. Champs identiques à création selon éligibilité, estimé, date, compte suggéré, frais; différencier 'nouvelle règle' des données modifiées sur occurrence.
-4. Retour liste et sauvegarde explicite; en erreur API garder modifications et portée; si prévision introuvable, ne pas charger un formulaire vide pouvant créer autre prévision.
+1. Charger la prévision par son identifiant. Préremplir les champs en gardant la devise lisible en lecture seule, car elle constitue l’unité de suivi. Une prévision réalisée ou annulée reste consultable.
+2. La portée « Cette occurrence et les suivantes » est disponible sur les prévisions récurrentes. Elle vise les occurrences ouvertes à la date théorique sélectionnée ou après. Le formulaire transmet uniquement les champs modifiés pour préserver les valeurs propres aux autres occurrences.
+3. Une date d’échéance isolée se modifie avec la portée « Cette occurrence ». Le report enregistré conserve sa priorité. La nouvelle règle de récurrence est explicite et s’applique avec la portée étendue. Son début est proposé à la date théorique sélectionnée. Le service rattache les occurrences concernées en conservant leurs dates déjà enregistrées.
+4. Les frais prévus et réels sont affichés en lecture seule. Le contrat de modification ne reçoit ni frais ni devise et ne crée aucun paiement.
+5. Le succès ramène au registre. Un refus conserve le brouillon et la portée. Une prévision introuvable affiche un état dédié avec le retour au registre.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -35,15 +36,18 @@ Adapter une prévision existante et choisir la portée de l'évolution sans touc
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester édition simple, récurrente portée unique/future selon valeurs API, frais modifiés.
-- [ ] Devise non éditable et lisible; aucune mutation de paiement enregistré.
-- [ ] Tester conflit ou état non modifiable : message serveur et retour.
-- [ ] Le succès ne duplique pas une occurrence et détails reflètent nouvelles valeurs.
+- [x] Tester édition simple, récurrente portée unique ou étendue, nouvelle règle et frais en lecture seule.
+- [x] Devise non éditable et lisible; aucune mutation de paiement enregistré.
+- [x] Tester conflit ou état non modifiable : message serveur et retour.
+- [x] Vérifier que la modification met à jour les occurrences par identifiant et revient au registre après confirmation du service.
+
+La touche Espace ouvre les champs de la nouvelle règle depuis sa case à cocher. Le formulaire de création réutilise la même règle de saisie.
 
 ## 6. Définition de terminé
 
-- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [x] Contrôler six largeurs de 320 à 1440 px en clair et sombre, avec un libellé long et le formulaire de nouvelle règle ouvert. Aucun débordement horizontal dans Chromium.
+- [ ] Vérifier le zoom natif à 200 % et un parcours avec un lecteur d’écran.
 - [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
-- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [x] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
-- [ ] Tests existants conservés et enrichis, données de test anonymes.
+- [x] Tests existants conservés et enrichis, données de test anonymes.

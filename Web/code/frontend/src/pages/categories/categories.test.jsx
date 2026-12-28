@@ -53,6 +53,34 @@ describe('Catégories (CAT-01 à CAT-05)', () => {
     expect(await screen.findByText('Désactivée')).toBeInTheDocument()
   })
 
+  it('masque les actions système et rend le focus au filtre quand une catégorie quitte la liste mobile', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }))
+    let liste = [ALIMENTATION, JARDIN]
+    simulerApi({
+      'GET /categories': () => [200, liste],
+      'POST /categories/16/desactivation': () => {
+        liste = [ALIMENTATION]
+        return [200, { ...JARDIN, active: false }]
+      },
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageCategories />)
+    const registre = await screen.findByRole('list', { name: 'Catégories' })
+    const [origineSysteme] = within(registre).getAllByRole('listitem')
+    expect(origineSysteme).toHaveTextContent('Par défaut')
+    expect(within(origineSysteme).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+    await utilisateur.click(within(registre).getByRole('button', { name: 'Désactiver Jardin' }))
+    const confirmation = screen.getByRole('dialog', { name: 'Désactiver « Jardin » ?' })
+    await utilisateur.click(within(confirmation).getByRole('button', { name: 'Désactiver' }))
+    expect(await screen.findByText('« Jardin » désactivée.')).toBeInTheDocument()
+    expect(screen.queryByText('Jardin', { exact: true })).not.toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Actives' })).toHaveFocus())
+  })
+
   it('filtre revenus et désactivées', async () => {
     const api = simulerApi({
       'GET /categories': () => [200, [{ id: 13, nom: 'Salaire', sens: 'REVENU', personnalisee: false, active: true }]],

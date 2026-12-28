@@ -1,6 +1,6 @@
 # Taux de change — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.11.
 **Route / état :** /taux-de-change
 **Source :** [Web/code/frontend/src/pages/taux/PageTaux.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/taux/PageTaux.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
@@ -22,9 +22,9 @@ Fixer un taux USD/CDF explicite, convertir un montant et consulter la trace des 
 ## 3. Informations, commandes et comportements spécifiques
 
 1. État initial sans taux : afficher Fixer le taux de départ et désactiver conversion jusqu'au taux valide, pas de taux par défaut arbitraire.
-2. Fixation : nouveau taux exprimé CDF pour 1 USD; motif obligatoire pour changement ultérieur; confirmation avec ancien/nouveau et raison; ne pas appliquer rétroactivement le taux aux opérations passées.
-3. Convertisseur montant, devise de, devise vers; résultat identifié comme estimation calculée au taux courant, sans mutation de compte.
-4. Historique : date, valeur et motif d'après service; pagination et ordre d'historique, garder toutes versions.
+2. Le taux s’exprime en CDF pour 1 USD, avec quatre décimales au maximum. Le taux de départ s’enregistre directement et le motif y est facultatif. Un remplacement exige un motif et une confirmation qui montre l’ancien taux, le nouveau et le motif. Les opérations précédentes conservent leur taux.
+3. Le convertisseur simule les deux sens au taux courant via le serveur. Le résultat est identifié comme une estimation et rappelle le taux ainsi que l’arrondi utilisé. Une modification du montant ou du sens retire l’ancienne estimation. La simulation ne modifie aucun compte.
+4. L’historique affiche l’année en cours par défaut. Le filtre de période permet de consulter les autres versions dans leur ordre serveur, avec date, taux et motif. Les lignes chargées restent visibles si la page suivante échoue.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -47,3 +47,9 @@ Fixer un taux USD/CDF explicite, convertir un montant et consulter la trace des 
 - [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
 - [ ] Tests existants conservés et enrichis, données de test anonymes.
+
+## 7. Recette de la phase 5.11
+
+- Dix-sept stories couvrent les formats, l’initialisation, le remplacement et ses refus, la simulation dans les deux sens, les états de chargement et la pagination. L’audit automatisé d’accessibilité ne signale aucune violation.
+- Chromium a vérifié le premier usage et l’estimation à 320, 390, 667, 768, 1024 et 1440 px dans les deux thèmes. Les panneaux passent côte à côte à partir de 768 px. La confirmation avec un motif long tient à 320 px.
+- Les tests de l’application contrôlent l’envoi idempotent du taux, le motif affiché dans la confirmation, les réponses du serveur et la disparition de l’ancienne estimation lors d’une nouvelle saisie. Le lecteur d’écran et le zoom à 200 % restent à vérifier manuellement.

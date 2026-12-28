@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
@@ -72,6 +72,7 @@ describe('Taux de change (FXR-01 à FXR-04)', () => {
     await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer le taux' }))
     const boite = await screen.findByRole('dialog', { hidden: true })
     expect(boite.textContent).toContain('1 USD = 2\u00A0800 CDF → 2\u00A0850 CDF')
+    expect(boite).toHaveTextContent('Motif du changement · Hausse du marché')
     expect(appels(api, 'POST', '/taux-change')).toHaveLength(0)
     await utilisateur.click(within(boite).getByRole('button', { name: 'Remplacer le taux', hidden: true }))
     expect(await screen.findByText('Taux enregistré.')).toBeInTheDocument()
@@ -146,6 +147,9 @@ describe('Revue : saisie et historique', () => {
     await utilisateur.type(await screen.findByLabelText('Montant'), '1234')
     expect(await screen.findByText(/Simple calcul/)).toBeInTheDocument()
     expect(appels(api, 'POST', '/simulation').map(([, o]) => JSON.parse(o.body).montant)).toEqual(['1234'])
+    fireEvent.change(screen.getByLabelText('Montant'), { target: { value: '12345' } })
+    expect(screen.queryByText(/Simple calcul/)).toBeNull()
+    expect(screen.getByText('Calcul de l’estimation…')).toBeInTheDocument()
   })
 
   it('demande les deux dates d’une période choisie', async () => {

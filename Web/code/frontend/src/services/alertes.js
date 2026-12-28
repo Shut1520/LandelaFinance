@@ -2,6 +2,7 @@
 import { appelerApi } from './api.js'
 
 export const CLES_ALERTES = {
+  racine: ['alertes'],
   liste: (statut, niveau) => ['alertes', statut, niveau],
   evolution: (id) => ['alertes', 'evolution', id],
 }

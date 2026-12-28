@@ -1,8 +1,8 @@
 # Alertes — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.19, en attente de validation visuelle.
 **Route / état :** /alertes
-**Source :** [Web/code/frontend/src/pages/alertes/PageAlertes.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/alertes/PageAlertes.jsx) au SHA 71b2e124e933.
+**Sources :** [Alertes.jsx](../../../../../code/frontend/src/pages/alertes/Alertes.jsx) et [PageAlertes.jsx](../../../../../code/frontend/src/pages/alertes/PageAlertes.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -21,10 +21,10 @@ Comprendre les alertes en cours, celles résolues et leurs changements d'état. 
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Niveaux Information/Attention/Critique associés à info/warning/danger + texte et icône; états Active/Résolue séparés du niveau de gravité.
-2. Chaque entrée : type lisible, description et dates de création/résolution selon réponse, historique déroulable (requête indépendante).
-3. Évaluation : bouton secondaire, chargement et état de réussite explicites; ne pas présenter une alerte non évaluée comme résolue.
-4. Filtrer toutes/actives/résolues et niveau; aucune alerte pour ce filtre, jamais notification artificielle. Lien paramètres si réglage nécessaire et disponible.
+1. La gravité (« Information », « Attention », « Critique ») associe texte, icône et couleur. Le statut (« Active », « Résolue ») est affiché séparément. Une alerte résolue garde son dernier niveau de gravité.
+2. Chaque carte reprend le type, le message et les dates de création et de résolution fournies par le service. L’ouverture de l’historique déclenche une requête indépendante qui affiche les niveaux et les commentaires enregistrés. La résolution peut être enregistrée sans changement de niveau. Une erreur dans l’historique ne masque pas le registre.
+3. « Évaluer les alertes » est une action secondaire explicite qui bloque un nouvel envoi pendant le traitement. Le service évalue les alertes budgétaires. Sa réponse ne recense pas toutes les résolutions. Le registre et les historiques ouverts sont donc relus après succès. L’écran affiche une confirmation d’exécution sans déduire un nombre de résolutions.
+4. Les filtres de statut et de niveau se combinent et s’appliquent à toutes les pages. L’écran distingue un registre vide d’un filtre sans résultat. Le lien « Paramètres des alertes » ouvre les réglages disponibles.
 
 ## 4. Thèmes, états et accessibilité
 
@@ -35,15 +35,18 @@ Comprendre les alertes en cours, celles résolues et leurs changements d'état. 
 
 ## 5. Cas de recette propres à cette vue
 
-- [ ] Tester filtre sans résultat, évaluation réussie/échouée, alerte critique et résolue.
-- [ ] Ne pas utiliser uniquement coloration ou icône pour gravité.
-- [ ] L'historique se charge sur demande sans déplacer le focus.
-- [ ] Éviter notification clignotante et rappel sonore non demandé.
+- [x] Tester filtre sans résultat, évaluation réussie/échouée, alerte critique et résolue.
+- [x] Vérifier que le niveau de gravité est indiqué par du texte sur chaque carte.
+- [x] Ouvrir l’historique au clavier. Le chargement conserve le focus sur le résumé.
+- [x] Présenter le résultat de l’évaluation par un message textuel, sans clignotement ni son.
+
+Le test d’intégration couvre une résolution absente de la réponse d’évaluation. Le statut et l’historique actualisés l’affichent après relecture.
 
 ## 6. Définition de terminé
 
-- [ ] Frames 1440, 768, 390 px clair/sombre; contrôle 320 px/zoom 200 %, sans chevauchement ou coupure; données longues.
+- [x] Contrôler six largeurs de 320 à 1440 px en clair et sombre, avec un message long et un historique ouvert. Aucun débordement horizontal dans Chromium.
+- [ ] Vérifier le zoom natif à 200 % et un parcours avec un lecteur d’écran.
 - [ ] États et parcours représentés sans chiffre fictif en production; comparer rendu au Design System et capturer les thèmes.
-- [ ] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
+- [x] Contrôles réutilisables, variables sémantiques; pas de changement silencieux des routes, API, validations ou calculs.
 - [ ] Cas de recette de cette vue et critères communs du socle vérifiés.
-- [ ] Tests existants conservés et enrichis, données de test anonymes.
+- [x] Tests existants conservés et enrichis, données de test anonymes.

@@ -1,8 +1,8 @@
 # Premier lancement — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en React et CSS, en attente de validation visuelle.
 **Route / état :** État de GardeSession sans accès existant
-**Source :** [Web/code/frontend/src/pages/acces/PagePremierLancement.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/acces/PagePremierLancement.jsx) au SHA 71b2e124e933.
+**Sources :** [page](../../../../../code/frontend/src/pages/acces/PagePremierLancement.jsx), [vue](../../../../../code/frontend/src/pages/acces/PremierLancement.jsx) et [code de récupération](../../../../../code/frontend/src/pages/acces/CodeRecuperation.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 La phase 4.1 harmonise le nom visible et les titres d’onglet avec LandelaFinance. Les règles d’accès et les routes restent inchangées.
@@ -15,8 +15,8 @@ Créer l’accès initial unique et faire noter le code de récupération. L'éc
 
 | Cadre | Composition à respecter |
 | --- | --- |
-| Desktop — 1440 px / 12 col | Sans shell; carte 480 px max, titre, nom, mot de passe et confirmation, aide 10 caractères min; après réponse bloc CodeRecuperation 480 px. |
-| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : carte 480 px centrée; mobile : pleine largeur utile, champs en pile, aucune zone coupée lors d'affichage clavier. |
+| Desktop — 1440 px / 12 col | Sans shell; carte 480 px max, titre, nom, mot de passe et confirmation, aide 10 caractères min; après confirmation du serveur, une carte de 480 px est dédiée au code de récupération. |
+| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : carte 480 px centrée; mobile : carte de la largeur disponible avec des marges de 16 px. La page défile lorsque le clavier réduit la zone visible. |
 | Action dominante | Créer l’accès; puis Continuer après confirmation du code |
 
 **Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
@@ -24,9 +24,9 @@ Créer l’accès initial unique et faire noter le code de récupération. L'éc
 ## 3. Informations, commandes et comportements spécifiques
 
 1. Champs Nom d'utilisateur, mot de passe nouveau, confirmation, min 10 caractères issu du formulaire.js; validation concordance. Ne pas ajouter e-mail ou parcours marketing absent.
-2. Au succès, désactiver formulaire de création et afficher code généré une seule fois; l'utilisateur doit le noter. Pas de re-génération en arrière-plan.
+2. Après succès, retirer le formulaire et afficher le code fourni par le serveur. La garde de session conserve cette étape avant l’ouverture de l’application.
 3. Code lisible et sélectionnable, non tronqué, avertir qu'il ne sera plus affiché et qu'il permet de retrouver l'accès. Case « J’ai noté ce code », CTA inactif avant coche.
-4. Déplacer focus au titre code récupération et signaler erreurs de création; pas de sauvegarde code en local ou capture automatique.
+4. Le focus passe au titre du code de récupération. Le code n’est pas conservé après la confirmation et aucun stockage local ne le mémorise. Pendant la création, la progression est annoncée et une nouvelle soumission est bloquée.
 
 ## 4. Thèmes, états et accessibilité
 

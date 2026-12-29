@@ -1,29 +1,7 @@
-.connexion__formulaire {
-  display: grid;
-  gap: var(--lf-space-16);
-}
-
-.connexion__formulaire .champ { margin: 0; min-width: 0; }
-
-.connexion__formulaire :is(input, .bouton),
-.connexion__recuperation .bouton {
-  min-height: 44px;
-  max-width: 100%;
-}
-
-.connexion__formulaire input { font-size: 1rem; }
-
-.connexion__formulaire [aria-disabled="true"] { cursor: progress; }
-
-.connexion__statut {
-  color: var(--lf-text-secondary);
-  font: var(--lf-font-body);
-  margin: var(--lf-space-8) 0 0;
-  text-align: center;
-}
-
 .connexion__recuperation {
   display: flex;
   justify-content: center;
   margin-block-start: var(--lf-space-16);
 }
+
+.connexion__recuperation .bouton { min-height: 44px; max-width: 100%; }

@@ -33,7 +33,7 @@ export default function Connexion({ surConnecter, onMotDePasseOublie }) {
   return (
     <CarteAcces titre="Connexion" afficherMarque
       intro="Utilisez le nom d’utilisateur choisi à la création de votre accès.">
-      <form className="connexion__formulaire" noValidate aria-busy={enCours}
+      <form className="acces__formulaire" noValidate aria-busy={enCours}
         onChange={() => { if (erreurConnexion) setErreurConnexion('') }}
         onSubmit={e => {
           e.preventDefault()
@@ -52,7 +52,7 @@ export default function Connexion({ surConnecter, onMotDePasseOublie }) {
           Se connecter
         </Bouton>
       </form>
-      <p className={enCours ? 'connexion__statut' : 'visuellement-cache'} role="status">
+      <p className={enCours ? 'acces__statut' : 'visuellement-cache'} role="status">
         {enCours ? 'Connexion en cours…' : ''}
       </p>
       <div className="connexion__recuperation">

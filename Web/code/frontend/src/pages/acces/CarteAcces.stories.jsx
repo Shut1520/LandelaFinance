@@ -16,7 +16,7 @@ const meta = preview.meta({
 
 export const Marque = meta.story({})
 export const PremierLancement = meta.story({
-  args: { titre: 'Bienvenue dans LandelaFinance', intro: 'Créez l’accès à votre application.' },
+  args: { titre: 'Créer votre accès', intro: 'Choisissez le nom d’utilisateur et le mot de passe de votre accès à LandelaFinance.', afficherMarque: true, large: true },
 })
 
 export const Apparence = meta.story({

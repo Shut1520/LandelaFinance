@@ -41,6 +41,9 @@ describe('Premier lancement (AUT-01)', () => {
 
     expect(await screen.findByText('K7QD-92LM-X4RT-B8WE')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Votre code de récupération' })).toHaveFocus()
+    expect(screen.queryByLabelText('Nom d’utilisateur')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Mot de passe', { exact: true })).not.toBeInTheDocument()
+    expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
     const envoi = api.mock.calls.find(([, o]) => o?.method === 'POST')
     expect(JSON.parse(envoi[1].body)).toEqual({ nom_utilisateur: 'emmanuel', mot_de_passe: 'motdepasse-solide' })
     const continuer = screen.getByRole('button', { name: 'Continuer vers LandelaFinance' })

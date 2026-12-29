@@ -3,10 +3,11 @@ import ChoixTheme from '../../styles/themes/ChoixTheme.jsx'
 import './Acces.css'
 
 /** Mise en page commune des écrans d’accès. Un écran titré peut aussi afficher la marque. */
-export default function CarteAcces({ titre, titreOnglet, intro, afficherMarque = false, children }) {
+export default function CarteAcces({ titre, titreOnglet, intro, afficherMarque = false, large = false, children }) {
   useTitrePage(titreOnglet ?? titre)
+  const classes = ['acces', afficherMarque && 'acces--avec-marque', large && 'acces--large'].filter(Boolean).join(' ')
   return (
-    <main className={afficherMarque ? 'acces acces--avec-marque' : 'acces'}>
+    <main className={classes}>
       <section className="acces__carte" aria-labelledby="acces-titre">
         <div className="acces__apparence"><ChoixTheme /></div>
         {titre ? (

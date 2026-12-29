@@ -9,7 +9,7 @@
 .acces__titre { font-size: 26px; margin-bottom: 8px; }
 .acces__intro { font-size: 13px; color: var(--graphite-doux); margin: 0 0 20px; }
 .acces__envoyer { width: 100%; margin-top: 8px; }
-.acces__lien { display: block; margin: 24px auto 0; }
+.acces__lien { display: flex; min-height: 44px; margin: var(--lf-space-16) auto 0; }
 
 .code-recuperation__valeur {
   font-family: var(--police-titre); font-weight: 600; font-size: 20px; letter-spacing: 0.08em;

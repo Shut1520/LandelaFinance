@@ -27,11 +27,3 @@ export function afficherErreursChamps(erreur, setError) {
 export function erreurGenerale(erreur) {
   return erreur && Object.keys(erreur.champs).length === 0 ? erreur : null
 }
-
-/**
- * Soumission qui ignore les clics répétés pendant l'envoi, sans désactiver le bouton :
- * un bouton désactivé perd le focus clavier (WCAG 2.4.3).
- */
-export function soumettreUneFois(mutation) {
-  return (valeurs) => { if (!mutation.isPending) mutation.mutate(valeurs) }
-}

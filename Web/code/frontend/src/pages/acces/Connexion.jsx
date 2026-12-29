@@ -8,7 +8,7 @@ import CarteAcces from './CarteAcces.jsx'
 import { OBLIGATOIRE } from './formulaire.js'
 import './Connexion.css'
 
-export default function Connexion({ surConnecter, onMotDePasseOublie }) {
+export default function Connexion({ surConnecter, onMotDePasseOublie, focusTitre }) {
   const { register, handleSubmit, reset, formState: { errors } } = useForm()
   const [erreurConnexion, setErreurConnexion] = useState('')
   const [enCours, setEnCours] = useState(false)
@@ -31,7 +31,7 @@ export default function Connexion({ surConnecter, onMotDePasseOublie }) {
   }
 
   return (
-    <CarteAcces titre="Connexion" afficherMarque
+    <CarteAcces titre="Connexion" afficherMarque focusTitre={focusTitre}
       intro="Utilisez le nom d’utilisateur choisi à la création de votre accès.">
       <form className="acces__formulaire" noValidate aria-busy={enCours}
         onChange={() => { if (erreurConnexion) setErreurConnexion('') }}

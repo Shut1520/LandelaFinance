@@ -1,8 +1,8 @@
 # Récupération de l’accès — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en React et CSS, en attente de validation visuelle.
 **Route / état :** État de GardeSession après Mot de passe oublié
-**Source :** [Web/code/frontend/src/pages/acces/PageRecuperation.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/acces/PageRecuperation.jsx) au SHA 71b2e124e933.
+**Sources :** [page](../../../../../code/frontend/src/pages/acces/PageRecuperation.jsx), [vue](../../../../../code/frontend/src/pages/acces/RecuperationAcces.jsx) et [garde de session](../../../../../code/frontend/src/pages/acces/GardeSession.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 La phase 4.1 harmonise le nom visible et les titres d’onglet avec LandelaFinance. Les règles d’accès et les routes restent inchangées.
@@ -15,8 +15,8 @@ Réinitialiser le mot de passe avec le code de récupération et gérer le nouve
 
 | Cadre | Composition à respecter |
 | --- | --- |
-| Desktop — 1440 px / 12 col | Sans shell; carte 480 px max, titre, code, nouveau mot de passe, confirmation, CTA, Retour connexion; état success avec CodeRecuperation. |
-| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Mobile : colonne unique, champs et code en pleine largeur, retour accessible au tactile et au clavier. |
+| Desktop — 1440 px / 12 col | Sans shell; carte 480 px max, titre, code, nouveau mot de passe, confirmation, CTA, Retour connexion; après succès, carte dédiée au nouveau code avec confirmation obligatoire. |
+| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Carte centrée de 480 px maximum sur tablette. Sur téléphone, les champs et le code occupent la largeur utile. La page défile si la hauteur disponible diminue. |
 | Action dominante | Changer le mot de passe |
 
 **Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
@@ -24,9 +24,9 @@ Réinitialiser le mot de passe avec le code de récupération et gérer le nouve
 ## 3. Informations, commandes et comportements spécifiques
 
 1. Code de récupération autoComplete off/spellCheck false, nouveau mot de passe 10 caractères min, confirmation; pas de question secrète/OTP/email non prévu.
-2. Retour à connexion depuis GardeSession; pendant envoi désactiver actions critiques pour éviter double envoi, garder erreurs côté formulaire.
-3. Après succès, présenter nouveau code fourni par service, message de rotation et case notée; suivre composant commun, jamais afficher l'ancien code.
-4. Respect confidentialité et neutralité : code erroné → message serveur, ne pas exposer détails de sécurité.
+2. Le parcours reste dans la garde de session. Le focus passe au titre de la récupération puis au titre de la connexion au retour. Pendant l’envoi, la progression est annoncée, le retour est désactivé et toute autre soumission est bloquée.
+3. Après succès, afficher le nouveau code fourni par le serveur, avec le composant partagé et le focus sur son titre. Le retour à la connexion nécessite la case « J’ai noté ce code ». Le code reste en mémoire le temps de cette étape, puis est retiré.
+4. Un code refusé reçoit un message générique associé à son champ. Le serveur reste responsable de la vérification du code et du délai après plusieurs échecs.
 
 ## 4. Thèmes, états et accessibilité
 

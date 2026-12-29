@@ -3,10 +3,10 @@ import Bouton from '../../components/Bouton.jsx'
 import { useDefinirSession, useSession } from '../../hooks/useSession.js'
 import { MESSAGES_ERREUR } from '../../utils/libelles.js'
 import CarteAcces from './CarteAcces.jsx'
-import CodeRecuperation from './CodeRecuperation.jsx'
 import PageConnexion from './PageConnexion.jsx'
 import PagePremierLancement from './PagePremierLancement.jsx'
 import PageRecuperation from './PageRecuperation.jsx'
+import RecuperationAcces from './RecuperationAcces.jsx'
 
 /**
  * Au démarrage, l'état de session (AUT-04) décide de l'écran : création de l'accès,
@@ -19,15 +19,15 @@ export default function GardeSession({ children }) {
   const definirSession = useDefinirSession()
   const [accesCree, setAccesCree] = useState(null)
   const [codeRecupere, setCodeRecupere] = useState(null)
-  const [recuperation, setRecuperation] = useState(false)
+  const [ecranAcces, setEcranAcces] = useState('connexion')
+
+  function revenirConnexion() {
+    setCodeRecupere(null)
+    setEcranAcces('retour-connexion')
+  }
 
   if (codeRecupere) {
-    const retour = () => { setCodeRecupere(null); setRecuperation(false) }
-    return (
-      <CarteAcces titre="Accès retrouvé" intro="Votre mot de passe est changé et l’ancien code ne fonctionne plus.">
-        <CodeRecuperation code={codeRecupere} libelleContinuer="Retour à la connexion" onContinuer={retour} />
-      </CarteAcces>
-    )
+    return <RecuperationAcces nouveauCode={codeRecupere} surRetour={revenirConnexion} />
   }
   if (accesCree) {
     const terminer = () => {
@@ -51,9 +51,9 @@ export default function GardeSession({ children }) {
   }
   if (!session.data.acces_existant) return <PagePremierLancement onCree={setAccesCree} />
   if (!session.data.connecte) {
-    return recuperation
-      ? <PageRecuperation onCodeRecu={setCodeRecupere} onRetour={() => setRecuperation(false)} />
-      : <PageConnexion onMotDePasseOublie={() => setRecuperation(true)} />
+    return ecranAcces === 'recuperation'
+      ? <PageRecuperation onCodeRecu={setCodeRecupere} onRetour={revenirConnexion} />
+      : <PageConnexion focusTitre={ecranAcces === 'retour-connexion'} onMotDePasseOublie={() => setEcranAcces('recuperation')} />
   }
   return children
 }

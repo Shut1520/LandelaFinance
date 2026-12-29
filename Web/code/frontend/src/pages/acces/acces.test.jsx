@@ -160,9 +160,9 @@ describe('Connexion (AUT-02)', () => {
     const utilisateur = userEvent.setup()
     rendre()
     await utilisateur.click(await screen.findByRole('button', { name: 'Mot de passe oublié ?' }))
-    expect(screen.getByRole('heading', { name: 'Retrouver l’accès' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Retrouver l’accès' })).toHaveFocus()
     await utilisateur.click(screen.getByRole('button', { name: 'Retour à la connexion' }))
-    expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
     expect(screen.getByLabelText('Mot de passe')).toHaveValue('')
   })
 
@@ -193,11 +193,18 @@ describe('Récupération (AUT-06)', () => {
 
     expect(await screen.findByText('NVCD-QX4R-TB8W-E7QD')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Votre code de récupération' })).toHaveFocus()
+    expect(screen.queryByLabelText('Code de récupération')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument()
+    expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retour à la connexion' })).toBeDisabled()
     const envoi = api.mock.calls.find(([, o]) => o?.method === 'POST')
     expect(JSON.parse(envoi[1].body)).toEqual({ code_recuperation: 'k7qd 92lm x4rt b8we', nouveau_mot_de_passe: 'nouveau-secret-1' })
     await utilisateur.click(screen.getByLabelText('J’ai noté ce code'))
     await utilisateur.click(screen.getByRole('button', { name: 'Retour à la connexion' }))
     expect(within(screen.getByRole('main')).getByRole('button', { name: 'Se connecter' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
+    expect(screen.getByLabelText('Mot de passe')).toHaveValue('')
+    expect(screen.queryByText('NVCD-QX4R-TB8W-E7QD')).not.toBeInTheDocument()
   })
 
   it('garde le nouveau code affiché malgré un rafraîchissement de session en échec', async () => {

@@ -1,8 +1,8 @@
 # Bilan mensuel — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en phase 5.22, en attente de validation visuelle.
 **Route / état :** /rapports/mensuel
-**Source :** [Web/code/frontend/src/pages/rapports/PageRapportMensuel.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/rapports/PageRapportMensuel.jsx) au SHA 71b2e124e933.
+**Sources :** [BilanMensuel.jsx](../../../../../code/frontend/src/pages/rapports/BilanMensuel.jsx) et [PageRapportMensuel.jsx](../../../../../code/frontend/src/pages/rapports/PageRapportMensuel.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -23,8 +23,8 @@ Présenter le bilan d'un mois civil, les dépenses et les budgets, puis exporter
 
 1. Sélecteur mois civil AAAA-MM (affichage FR); uniquement mois valide; signaler mois actif. Résumé/budget/total converti selon données du serveur et taux.
 2. Répartition par catégorie puis nature; libellé, montant/devise, part; budgets et dépassements y compris absence de budget applicable.
-3. Comparaison avec mois précédent : distinguer périodes, variations signe/valeur/%, pas de % trompeur base zéro. Aucun chiffre extrapolé.
-4. Export PDF/XLSX de la période et mêmes données; pendant téléchargement signaler format en cours, désactiver les deux actions pour éviter double requête; erreur visible. Lien annuel.
+3. La comparaison indique les dates de référence A et du mois B telles que fournies par le service, y compris au changement d’année. Les variations absolues portent leur signe. Une base nulle rend le pourcentage indisponible. Les tableaux larges disposent de leur propre zone de défilement accessible au clavier.
+4. Le service génère le PDF ou le XLSX pour le mois affiché. Pendant l’export, les deux boutons et le sélecteur de mois sont verrouillés. La confirmation indique la remise du fichier au navigateur après réception. Un refus réactive les commandes et affiche le message du serveur. Le lien annuel ouvre la synthèse existante.
 
 ## 4. Thèmes, états et accessibilité
 

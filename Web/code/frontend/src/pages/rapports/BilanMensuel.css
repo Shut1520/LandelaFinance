@@ -1,0 +1,52 @@
+.bilan-mensuel,
+.bilan-mensuel__bloc,
+.bilan-mensuel__commandes,
+.bilan-mensuel__repartition,
+.bilan-mensuel__indicateurs {
+  display: grid;
+  min-width: 0;
+  gap: var(--lf-space-16);
+}
+.bilan-mensuel__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lf-space-12); }
+.bilan-mensuel > header { justify-content: space-between; }
+.bilan-mensuel :is(h1, h2, h3, p) { margin: 0; overflow-wrap: anywhere; }
+.bilan-mensuel__bloc + .bilan-mensuel__bloc {
+  border-block-start: 1px solid var(--lf-border-default);
+  padding-block-start: var(--lf-space-16);
+}
+.bilan-mensuel__commandes { align-items: end; }
+.bilan-mensuel__commandes .champ { margin: 0; }
+.bilan-mensuel__commandes > .lf-alerte { grid-column: 1 / -1; }
+.bilan-mensuel :is(.bouton, input) { min-height: 44px; }
+.bilan-mensuel__indicateurs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.bilan-mensuel__indicateurs .lf-carte { display: grid; align-content: start; gap: var(--lf-space-8); }
+.bilan-mensuel__indicateurs h3 { font: var(--lf-font-body); font-weight: 600; }
+.bilan-mensuel__indicateurs .montant { text-align: start; }
+.bilan-mensuel__indicateurs .montant__valeur { font: var(--lf-font-heading-2); }
+.bilan-mensuel__repartition > div,
+.bilan-mensuel__budgets .an-carte { min-width: 0; }
+.bilan-mensuel__budgets .an-carte {
+  background: var(--lf-background-surface);
+  border-color: var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+}
+.bilan-mensuel .lf-registre { margin-block-end: 0; }
+.bilan-mensuel .lf-registre :is(th, td) { overflow-wrap: anywhere; min-height: 48px; }
+.bilan-mensuel .lf-registre tbody tr { height: 48px; }
+.bilan-mensuel__repartition .lf-registre table { table-layout: fixed; }
+.bilan-mensuel__repartition th:first-child { width: 44%; }
+.bilan-mensuel__repartition .lf-registre td.montant-cellule { white-space: normal; }
+.bilan-mensuel__budgets .lf-registre table,
+.bilan-mensuel__bloc[aria-labelledby="bilan-comparaison-titre"] table { min-width: 42rem; }
+.bilan-mensuel .an-constat { border-color: var(--lf-status-info); }
+.bilan-mensuel .an-constat p { color: var(--lf-text-secondary); }
+@media (min-width: 768px) {
+  .bilan-mensuel { gap: var(--lf-space-24); }
+  .bilan-mensuel__commandes { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+@media (min-width: 1100px) {
+  .bilan-mensuel__repartition { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .bilan-mensuel__repartition .lf-registre :is(th, td) { padding-inline: var(--lf-space-8); }
+}

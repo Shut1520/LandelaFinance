@@ -182,11 +182,14 @@ describe('Export Excel/PDF des rapports (EXP-02)', () => {
     rendreAvecFournisseurs(<PageRapportMensuel />)
     await screen.findByText('66,67 %')
 
+    fireEvent.change(screen.getByLabelText('Mois'), { target: { value: BILAN.mois } })
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Exporter en PDF' })).toBeEnabled())
     await utilisateur.click(screen.getByRole('button', { name: 'Exporter en PDF' }))
     await vi.waitFor(() => {
       const urls = espion.mock.calls.map(([url]) => String(url))
-      expect(urls.some((u) => u.includes('/export/rapport') && u.includes('rapport=MENSUEL') && u.includes('format=PDF'))).toBe(true)
+      expect(urls.some((u) => u.includes('/export/rapport') && u.includes('rapport=MENSUEL') && u.includes('format=PDF') && u.includes('mois=2026-12'))).toBe(true)
     })
+    expect(await screen.findByText('Export PDF transmis au navigateur.')).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

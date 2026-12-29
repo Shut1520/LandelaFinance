@@ -1,8 +1,8 @@
 # Connexion — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en React et CSS, en attente de validation visuelle.
 **Route / état :** État de GardeSession (pas de route dédiée)
-**Source :** [Web/code/frontend/src/pages/acces/PageConnexion.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/acces/PageConnexion.jsx) au SHA 71b2e124e933.
+**Sources :** [intégration à la garde de session](../../../../../code/frontend/src/pages/acces/PageConnexion.jsx) et [formulaire](../../../../../code/frontend/src/pages/acces/Connexion.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 La phase 4.1 harmonise le nom visible et les titres d’onglet avec LandelaFinance. Les règles d’accès et les routes restent inchangées.
@@ -15,8 +15,8 @@ Permettre l'accès existant avec un formulaire court et sécurisant. L'écran pr
 
 | Cadre | Composition à respecter |
 | --- | --- |
-| Desktop — 1440 px / 12 col | Sans shell ni données financières; fond canvas, carte surface centrée largeur max 440 px, marge 32 px; titre et explication utile, formulaire, CTA, lien oubli. |
-| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : carte 440 px max; mobile : carte largeur disponible avec marges 16 px et padding 24 px, formulaire accessible même avec clavier. |
+| Desktop — 1440 px / 12 col | Sans shell ni données financières; fond canvas, carte surface centrée largeur max 440 px, marge 32 px; marque LandelaFinance, titre Connexion, formulaire, bouton principal et accès à la récupération. |
+| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : carte de 440 px maximum. Sur mobile, la carte garde sa surface avec des marges de 16 px et un padding de 24 px. La page défile si le clavier réduit la hauteur disponible. |
 | Action dominante | Se connecter |
 
 **Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
@@ -24,9 +24,9 @@ Permettre l'accès existant avec un formulaire court et sécurisant. L'écran pr
 ## 3. Informations, commandes et comportements spécifiques
 
 1. Nom utilisateur autoComplete username; mot de passe type password autoComplete current-password; les deux requis. Utiliser marque LandelaFinance (migration du libellé FinTrack existant).
-2. Message connexion en cours près du CTA, empêcher double clic, erreur d'identifiants générique selon service, pas de divulgation d'existence de compte.
+2. La progression est annoncée près du bouton. Une tentative en cours bloque les soumissions répétées. Un refus des identifiants reste générique et le délai imposé reprend la durée renvoyée par le serveur.
 3. Lien Mot de passe oublié affiche état récupération via GardeSession, pas création arbitraire de route URL. Ne pas ajouter OAuth, inscription multi-utilisateur ou illustration marketing.
-4. Switch thème disponible dans zone stable commune des écrans accès (proposition, peut recevoir préférence locale); respect des deux palettes.
+4. Le sélecteur partagé propose Système, Clair et Sombre. Le même choix local s’applique à la connexion et à la récupération.
 
 ## 4. Thèmes, états et accessibilité
 

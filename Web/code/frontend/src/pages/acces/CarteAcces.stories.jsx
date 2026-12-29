@@ -40,3 +40,11 @@ export const Apparence = meta.story({
     await expect(racine).toHaveAttribute('data-theme', systeme)
   },
 })
+
+export const AvecMarque = meta.story({
+  args: {
+    titre: 'Connexion',
+    afficherMarque: true,
+    intro: 'Utilisez le nom d’utilisateur choisi à la création de votre accès.',
+  },
+})

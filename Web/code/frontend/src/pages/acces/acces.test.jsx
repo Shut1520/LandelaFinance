@@ -127,6 +127,42 @@ describe('Connexion (AUT-02)', () => {
     expect(await screen.findByText('Application ouverte')).toBeInTheDocument()
   })
 
+  it('attend la réponse du serveur et ignore plusieurs soumissions au clavier', async () => {
+    const utilisateur = userEvent.setup()
+    const attente = Promise.withResolvers()
+    const api = simulerApi({ 'GET /auth/session': () => [200, SESSION_FERMEE], 'POST /auth/connexion': () => [200, SESSION_OUVERTE] })
+    vi.stubGlobal('fetch', (url, options) => {
+      const reponse = api(url, options)
+      return options?.method === 'POST' ? attente.promise.then(() => reponse) : reponse
+    })
+    rendre()
+    await utilisateur.type(await screen.findByLabelText('Nom d’utilisateur'), 'emmanuel')
+    const motDePasse = screen.getByLabelText('Mot de passe')
+    await utilisateur.type(motDePasse, 'motdepasse-solide')
+    try {
+      await utilisateur.keyboard('{Enter}{Enter}')
+      expect(await screen.findByText('Connexion en cours…')).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Se connecter' })).toHaveAttribute('aria-disabled', 'true')
+      expect(motDePasse).toHaveFocus()
+      expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
+      expect(api.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1)
+    } finally {
+      attente.resolve()
+    }
+    expect(await screen.findByText('Application ouverte')).toBeInTheDocument()
+  })
+
+  it('permet le retour depuis la récupération sans changer de route', async () => {
+    simulerApi({ 'GET /auth/session': () => [200, SESSION_FERMEE] })
+    const utilisateur = userEvent.setup()
+    rendre()
+    await utilisateur.click(await screen.findByRole('button', { name: 'Mot de passe oublié ?' }))
+    expect(screen.getByRole('heading', { name: 'Retrouver l’accès' })).toBeInTheDocument()
+    await utilisateur.click(screen.getByRole('button', { name: 'Retour à la connexion' }))
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Mot de passe')).toHaveValue('')
+  })
+
   it('n’affiche l’erreur qu’après un échec', async () => {
     await seConnecter(() => [401, { code: 'IDENTIFIANTS_INVALIDES', message: 'Identifiants incorrects.', details: {} }])
     expect(await screen.findByRole('alert')).toHaveTextContent('Identifiants incorrects.')

@@ -20,6 +20,8 @@ describe('Garde de session', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
     rendre()
     expect(await screen.findByRole('alert')).toHaveTextContent('ne répond pas')
+    expect(screen.getByRole('heading', { name: 'Vérification de la session impossible' })).toHaveFocus()
+    expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
     simulerApi({ 'GET /auth/session': () => [200, SESSION_OUVERTE] })
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
     expect(await screen.findByText('Application ouverte')).toBeInTheDocument()

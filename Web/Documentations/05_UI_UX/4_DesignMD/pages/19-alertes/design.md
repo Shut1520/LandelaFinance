@@ -1,6 +1,6 @@
 # Alertes — spécification design
 
-**Version :** 1.1 · **Statut :** Implémentée en phase 5.19, en attente de validation visuelle.
+**Version** 1.2 · **Statut** Implémentée. Le périmètre vérifié figure dans la [recette globale](../../recette-globale.md).
 **Route / état :** /alertes
 **Sources :** [Alertes.jsx](../../../../../code/frontend/src/pages/alertes/Alertes.jsx) et [PageAlertes.jsx](../../../../../code/frontend/src/pages/alertes/PageAlertes.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).

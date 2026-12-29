@@ -1,6 +1,6 @@
 # Modifier la prévision — spécification design
 
-**Version :** 1.1 · **Statut :** Implémentée en phase 5.18, en attente de validation visuelle.
+**Version** 1.2 · **Statut** Implémentée. Le périmètre vérifié figure dans la [recette globale](../../recette-globale.md).
 **Route / état :** /previsions/:id/modifier
 **Sources :** [ModifierPrevision.jsx](../../../../../code/frontend/src/pages/previsions/ModifierPrevision.jsx) et [PagePrevision.jsx](../../../../../code/frontend/src/pages/previsions/PagePrevision.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).

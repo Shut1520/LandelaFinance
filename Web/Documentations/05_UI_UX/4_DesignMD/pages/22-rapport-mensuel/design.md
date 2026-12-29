@@ -1,6 +1,6 @@
 # Bilan mensuel — spécification design
 
-**Version :** 1.1 · **Statut :** Implémentée en phase 5.22, en attente de validation visuelle.
+**Version** 1.2 · **Statut** Implémentée. Le périmètre vérifié figure dans la [recette globale](../../recette-globale.md).
 **Route / état :** /rapports/mensuel
 **Sources :** [BilanMensuel.jsx](../../../../../code/frontend/src/pages/rapports/BilanMensuel.jsx) et [PageRapportMensuel.jsx](../../../../../code/frontend/src/pages/rapports/PageRapportMensuel.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).

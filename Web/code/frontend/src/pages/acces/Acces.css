@@ -88,6 +88,7 @@
 }
 
 .acces__formulaire input { font-size: 1rem; }
+.acces--avec-marque .lf-erreur-requete .bouton { min-height: 44px; }
 
 .acces__formulaire [aria-disabled="true"] { cursor: progress; }
 

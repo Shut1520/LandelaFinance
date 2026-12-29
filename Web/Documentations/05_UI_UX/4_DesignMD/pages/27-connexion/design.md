@@ -1,6 +1,6 @@
 # Connexion — spécification design
 
-**Version :** 1.1 · **Statut :** Implémentée en React et CSS, en attente de validation visuelle.
+**Version** 1.2 · **Statut** Implémentée. Le périmètre vérifié figure dans la [recette globale](../../recette-globale.md).
 **Route / état :** État de GardeSession (pas de route dédiée)
 **Sources :** [intégration à la garde de session](../../../../../code/frontend/src/pages/acces/PageConnexion.jsx) et [formulaire](../../../../../code/frontend/src/pages/acces/Connexion.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).

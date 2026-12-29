@@ -7,7 +7,7 @@ Ce dossier complète la charte graphique Word et le [Figma](https://www.figma.co
 
 ## Phases 4.1 à 4.6 — Structure commune
 
-Le [socle](socle/design.md) décrit les fondations et la [navigation](navigation/design.md) les seuils d’affichage. La branche de travail est `design/landela-ui`. Les liens GitHub au SHA 71b2e124e933 décrivent le point de départ historique. Les fiches métier restent des cibles de conception.
+Le [socle](socle/design.md) décrit les fondations et la [navigation](navigation/design.md) les seuils d’affichage. La branche de travail est `design/landela-ui`. Les liens GitHub au SHA 71b2e124e933 décrivent le point de départ historique. Les fiches décrivent la refonte et renvoient aux résultats des vérifications.
 
 - [Structure React](../../../code/frontend/src/layouts/MiseEnPage.jsx) et [destinations](../../../code/frontend/src/layouts/navigation.js)
 - [Aperçus des trois formats](../../../code/frontend/src/layouts/MiseEnPage.stories.jsx)
@@ -15,13 +15,13 @@ Le [socle](socle/design.md) décrit les fondations et la [navigation](navigation
 
 ## Phase 5 — Écrans métier
 
-La [fiche Tableau de bord](pages/01-tableau-de-bord/design.md) tient compte du bandeau global et des données effectivement exposées par les trois requêtes de la vue.
+Les 29 vues et états actifs du périmètre ont été refondus. La [recette globale](recette-globale.md) détaille les parcours avec l’API, les contrôles de présentation et les validations manuelles restantes.
 
 ## Utilisation
 1. Lire [socle/design.md](socle/design.md), puis [navigation/design.md](navigation/design.md).
-2. Ouvrir la fiche de la vue. Elle donne sections, grille, comportements, interactions, tests de recette et source figée.
-3. Concevoir les composants et la maquette Figma dans les deux thèmes, valider les propositions UI puis implémenter. Ce n'est ni une maquette validée ni une nouvelle règle métier.
-4. Conserver tests/contrats existants; signaler écarts. Geist et les tokens LandelaFinance sont intégrés. Les pages métier migrent progressivement.
+2. Ouvrir la fiche de la vue. Elle donne les sections, la grille, les comportements, les interactions, les cas de recette et les sources.
+3. Pour une évolution, vérifier la fiche, les composants Storybook et le contrat métier, puis valider les deux thèmes.
+4. Conserver les tests et le contrat existants. Consigner les écarts et le périmètre vérifié dans la recette.
 5. /rapports et * sont redirections, pas des pages; connexion/récupération sont états de GardeSession, non routes URL.
 
 ## Index des vues
@@ -63,4 +63,4 @@ La [fiche Tableau de bord](pages/01-tableau-de-bord/design.md) tient compte du b
 - [Code de récupération](etats-acces/code-recuperation/design.md)
 
 ## Limites
-Placements, seuils responsive CSS, composants, persistance thème et navigation tablette/mobile proposés demandent validation. Analyse du code sans test en exécution. Données de démonstration fictives. Figma ne contient pas encore ces maquettes métier.
+La recette utilise des données fictives. Les résultats documentent le frontend React en exécution et les scénarios Storybook. Les fiches Markdown restent la référence du périmètre des écrans.

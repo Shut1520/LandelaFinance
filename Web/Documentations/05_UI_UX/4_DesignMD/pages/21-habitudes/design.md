@@ -1,6 +1,6 @@
 # Habitudes et comparaison — spécification design
 
-**Version :** 1.1 · **Statut :** Implémentée en phase 5.21, en attente de validation visuelle.
+**Version** 1.2 · **Statut** Implémentée. Le périmètre vérifié figure dans la [recette globale](../../recette-globale.md).
 **Route / état :** /analyses/habitudes
 **Sources :** [Habitudes.jsx](../../../../../code/frontend/src/pages/analyses/Habitudes.jsx), [ComparaisonHabitudes.jsx](../../../../../code/frontend/src/pages/analyses/ComparaisonHabitudes.jsx) et [PageHabitudes.jsx](../../../../../code/frontend/src/pages/analyses/PageHabitudes.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).

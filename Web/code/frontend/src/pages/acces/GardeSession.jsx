@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import Bouton from '../../components/Bouton.jsx'
 import { useDefinirSession, useSession } from '../../hooks/useSession.js'
-import { MESSAGES_ERREUR } from '../../utils/libelles.js'
-import CarteAcces from './CarteAcces.jsx'
 import PageConnexion from './PageConnexion.jsx'
 import PagePremierLancement from './PagePremierLancement.jsx'
 import PageRecuperation from './PageRecuperation.jsx'
 import RecuperationAcces from './RecuperationAcces.jsx'
+import VerificationSession from './VerificationSession.jsx'
 
 /**
  * Au démarrage, l'état de session (AUT-04) décide de l'écran : création de l'accès,
@@ -37,17 +35,9 @@ export default function GardeSession({ children }) {
     }
     return <PagePremierLancement acces={accesCree} onTerminer={terminer} />
   }
-  if (session.isPending) {
-    return <CarteAcces titreOnglet="Chargement"><p className="legende" role="status">Chargement…</p></CarteAcces>
-  }
-  // Une erreur de rafraîchissement n'interrompt pas l'écran en cours : seul un premier échec l'affiche.
-  if (session.isError && session.data === undefined) {
-    return (
-      <CarteAcces titreOnglet="Serveur injoignable">
-        <p className="bandeau-erreur" role="alert">{MESSAGES_ERREUR[session.error.code] ?? session.error.message}</p>
-        <Bouton className="acces__envoyer" onClick={() => session.refetch()}>Réessayer</Bouton>
-      </CarteAcces>
-    )
+  // Une erreur de rafraîchissement conserve l’écran associé à la dernière session connue.
+  if (session.isPending || (session.isError && session.data === undefined)) {
+    return <VerificationSession requete={session} />
   }
   if (!session.data.acces_existant) return <PagePremierLancement onCree={setAccesCree} />
   if (!session.data.connecte) {

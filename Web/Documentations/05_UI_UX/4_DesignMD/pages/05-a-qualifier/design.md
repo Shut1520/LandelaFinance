@@ -1,6 +1,6 @@
 # Opérations à qualifier — spécification design
 
-**Version** 1.1 · **Statut** Spécification actualisée pour la phase 5.5.
+**Version** 1.2 · **Statut** Implémentée. Le périmètre vérifié figure dans la [recette globale](../../recette-globale.md).
 **Route / état :** /a-qualifier
 **Source historique :** [Web/code/frontend/src/pages/aqualifier/PageAQualifier.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/aqualifier/PageAQualifier.jsx) au SHA 71b2e124e933.
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).

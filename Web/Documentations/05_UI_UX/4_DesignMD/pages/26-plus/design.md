@@ -1,6 +1,6 @@
 # Plus — spécification design
 
-**Version :** 1.1 · **Statut :** Implémentée en React et CSS, en attente de validation visuelle.
+**Version** 1.2 · **Statut** Implémentée. Le périmètre vérifié figure dans la [recette globale](../../recette-globale.md).
 **Route / état :** /plus
 **Sources :** [page](../../../../../code/frontend/src/pages/PagePlus.jsx) et [destinations](../../../../../code/frontend/src/layouts/navigation.js).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).

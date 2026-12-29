@@ -1,8 +1,8 @@
 # Sauvegardes — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en React et CSS, en attente de validation visuelle.
 **Route / état :** /sauvegardes
-**Source :** [Web/code/frontend/src/pages/sauvegardes/PageSauvegardes.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/sauvegardes/PageSauvegardes.jsx) au SHA 71b2e124e933.
+**Sources :** [page](../../../../../code/frontend/src/pages/sauvegardes/PageSauvegardes.jsx) et [vue](../../../../../code/frontend/src/pages/sauvegardes/Sauvegardes.jsx).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -21,10 +21,10 @@ Préserver la base et exporter l'historique sans masquer les risques d'une resta
 
 ## 3. Informations, commandes et comportements spécifiques
 
-1. Liste : nom fichier, date, type, version, taille, empreinte si exposée; aucun affichage du contenu sensible; état de téléchargement réel et erreurs.
-2. Restaurer : action danger, confirmation avec fichier ciblé et conséquences, sauvegarde de sécurité si le service la prévoit; ne rien réinitialiser avant succès serveur.
-3. Journal des restaurations : date, sauvegarde restaurée, sauvegarde sécurité, résultat; export journal et résultat lisibles.
-4. Export transactions CSV/XLSX/PDF : période, compte, catégorie, type, statut; seulement format/filtre réellement supportés; période valide avant export; distinct d'une sauvegarde complète.
+1. Liste : nom fichier, date, type, version, taille, identifiant et empreinte disponibles sur demande dans les détails du fichier. La progression, la remise du fichier au navigateur et les erreurs sont annoncées.
+2. Restaurer : action danger, confirmation modale avec nom du fichier, effet du remplacement et création préalable de la sauvegarde de sécurité. Une erreur reste dans la modale. L’interface recharge ses données après confirmation du succès par le serveur.
+3. Journal des restaurations : date, sauvegarde restaurée, sauvegarde sécurité, résultat; les références renvoient aux identifiants des fichiers. L’export CSV conserve le périmètre existant, jusqu’à 200 entrées de chaque registre.
+4. Export transactions CSV/XLSX/PDF : période, compte, catégorie, type, statut; seulement format/filtre réellement supportés; dates présentes et ordonnées pour une période personnalisée. L’export reste distinct de la sauvegarde complète.
 5. Ne pas exposer données, fichiers, clés ou informations sensibles en logs UI; pas d'upload inventé si code non prévu.
 
 ## 4. Thèmes, états et accessibilité

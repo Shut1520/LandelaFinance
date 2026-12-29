@@ -1,8 +1,8 @@
 # Plus — spécification design
 
-**Version :** 1.0 · **Statut :** Spécification cible du redesign, non encore maquettée ni validée écran par écran.
+**Version :** 1.1 · **Statut :** Implémentée en React et CSS, en attente de validation visuelle.
 **Route / état :** /plus
-**Source :** [Web/code/frontend/src/pages/PagePlus.jsx](https://github.com/Shut1520/LandelaFinance/blob/71b2e124e9339e0371fdab2dbd85cd16ae699b36/Web/code/frontend/src/pages/PagePlus.jsx) au SHA 71b2e124e933.
+**Sources :** [page](../../../../../code/frontend/src/pages/PagePlus.jsx) et [destinations](../../../../../code/frontend/src/layouts/navigation.js).
 **Références :** [socle](../../socle/design.md), [navigation](../../navigation/design.md), [Figma](https://www.figma.com/design/8qL022sd0Uos4rDlPMXHFq).
 
 ## 1. Intention et limite fonctionnelle
@@ -14,7 +14,7 @@ Accéder aux modules secondaires depuis la barre mobile, sans inventer de nouvel
 | Cadre | Composition à respecter |
 | --- | --- |
 | Desktop — 1440 px / 12 col | Sur desktop : 2 colonnes de liens 6+6 si consultation directe, pas deuxième sidebar; en-tête Plus et regroupement logique proposé; déconnexion en bas. |
-| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Tablette : 2 groupes 4+4; mobile : liste 4 col, ligne 48 px minimum avec libellé/chevron, regroupement par fonction, déconnexion séparée. |
+| Tablette — 768 px / 8 col et mobile — 390 px / 4 col | Dès 768 px, les quatre groupes occupent deux colonnes. Sur téléphone, ils sont empilés dans le même ordre. Chaque lien a une hauteur minimale de 48 px, avec libellé et chevron. |
 | Action dominante | Choisir une destination |
 
 **Mesures :** marges 32/24/16 px, gouttières 24/16/16 px dans l'espace contenu; gaps 24 px sections (16 mobile), padding panneau 24/16; h1 Geist 32/40, h2 24/32, h3 18/26, corps 14/22, légendes 12/18, Display 40/48 réservé au nombre dominant. Cible tactile ≥44 px, registre min 48 px, rayon contrôle 6, conteneur 8, modale 12. Auto-layout Figma, grille fluide React/CSS.
@@ -22,8 +22,8 @@ Accéder aux modules secondaires depuis la barre mobile, sans inventer de nouvel
 ## 3. Informations, commandes et comportements spécifiques
 
 1. Liens existants : À qualifier, Doublons, Taux de change, Catégories, Épargne, Dettes et créances, Budgets, Prévisions, Alertes, Analyses, Habitudes et comparaison, Rapports, Sauvegardes, Paramètres.
-2. Regroupements proposés : Organiser (À qualifier, Doublons, Catégories, Taux), Planifier (Épargne, Dettes, Budgets, Prévisions), Comprendre (Alertes, Analyses, Habitudes, Rapports), Système (Sauvegardes, Paramètres). Aucun libellé décoratif superflu.
-3. Chaque ligne est un lien accessible, icône facultative Lucide, pas d'icône seule; état actif dans barre mobile. Déconnexion isolée, pas CTA orange.
+2. Regroupements : Organiser (À qualifier, Doublons, Catégories, Taux), Planifier (Épargne, Dettes, Budgets, Prévisions), Comprendre (Alertes, Analyses, Habitudes, Rapports, qui ouvre le bilan mensuel), Système (Sauvegardes, Paramètres). Aucun libellé décoratif superflu.
+3. Chaque ligne est un lien accessible, icône facultative Lucide, pas d'icône seule; état actif dans barre mobile. Déconnexion secondaire isolée sous les quatre groupes.
 4. Pas de répétition des liens primaires Tableau/Transactions/Comptes si déjà dans barre; conserver navigation existante.
 
 ## 4. Thèmes, états et accessibilité

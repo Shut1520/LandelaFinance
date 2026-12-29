@@ -61,17 +61,18 @@ export const BARRE_MOBILE = [
 ]
 
 const destinationsDirectes = new Set(BARRE_MOBILE.map(lien => lien.chemin))
+const liensComplementaires = new Map([
+  ...GROUPES_NAVIGATION.flatMap(groupe => groupe.liens),
+  { chemin: '/analyses/habitudes', libelle: 'Habitudes et comparaison', icone: SlidersHorizontal },
+].filter(lien => !destinationsDirectes.has(lien.chemin))
+  .map(lien => [lien.chemin, lien.chemin === '/dettes' ? { ...lien, libelle: 'Dettes et créances' } : lien]))
 
-export const GROUPES_PLUS = GROUPES_NAVIGATION
-  .map(({ titre, liens }) => ({
-    titre,
-    liens: liens.flatMap(lien => {
-      if (destinationsDirectes.has(lien.chemin)) return []
-      if (lien.chemin === '/analyses') return [lien, {
-        chemin: '/analyses/habitudes', libelle: 'Habitudes et comparaison', icone: SlidersHorizontal,
-      }]
-      if (lien.chemin === '/dettes') return [{ ...lien, libelle: 'Dettes et créances' }]
-      return [lien]
-    }),
-  }))
-  .filter(groupe => groupe.liens.length)
+export const GROUPES_PLUS = [
+  { titre: 'Organiser', chemins: ['/a-qualifier', '/doublons', '/categories', '/taux-de-change'] },
+  { titre: 'Planifier', chemins: ['/epargne', '/dettes', '/budgets', '/previsions'] },
+  { titre: 'Comprendre', chemins: ['/alertes', '/analyses', '/analyses/habitudes', '/rapports/mensuel'] },
+  { titre: 'Système', chemins: ['/sauvegardes', '/parametres'] },
+].map(({ titre, chemins }) => ({
+  titre,
+  liens: chemins.map(chemin => liensComplementaires.get(chemin)).filter(Boolean),
+}))

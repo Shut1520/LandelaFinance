@@ -43,7 +43,7 @@ Vérifier au clavier que le dernier lien est accessible et que le focus rejoint 
 
 La barre affiche cinq liens avec icône et libellé. Le bouton orange « Saisir » ouvre le formulaire de nouvelle opération. Le repère actif marque la destination et « Plus » signale la rubrique lors de la consultation de ses écrans.
 
-Le menu « Plus » réutilise les groupes de la barre latérale pour les destinations complémentaires et inclut le raccourci « Habitudes et comparaison ». La déconnexion suit les groupes. Une zone sûre et une marge de défilement protègent les contrôles en bas de page. Quand le navigateur signale une réduction de la zone visible pendant la saisie, la barre basse se masque le temps de la frappe.
+Le menu « Plus » reprend les destinations complémentaires et les présente dans quatre groupes : Organiser, Planifier, Comprendre et Système. Il inclut le raccourci « Habitudes et comparaison ». La déconnexion suit les groupes. Une zone sûre et une marge de défilement protègent les contrôles en bas de page. Quand le navigateur signale une réduction de la zone visible pendant la saisie, la barre basse se masque le temps de la frappe.
 
 ## Phase 4.5 — Thèmes de l’application
 

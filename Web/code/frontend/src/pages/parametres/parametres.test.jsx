@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
 import { useSession } from '../../hooks/useSession.js'
+import Theme from '../../styles/themes/Theme.jsx'
 import PageParametres from './PageParametres.jsx'
 
 function PageAvecSession() {
@@ -75,6 +76,41 @@ describe('Paramètres (PAR-01, PAR-02)', () => {
     expect(within(champ.closest('form')).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
   })
 
+  it('rejette une valeur hors borne sans appeler le serveur', async () => {
+    const api = simulerAvecNotifications({ 'GET /parametres': () => [200, PARAMETRES] })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageParametres />)
+    const champ = await screen.findByLabelText('Seuil d’alerte des budgets (%)')
+    await utilisateur.clear(champ)
+    await utilisateur.type(champ, '150')
+    await utilisateur.click(within(champ.closest('form')).getByRole('button', { name: 'Enregistrer' }))
+    expect(champ).toHaveAttribute('aria-invalid', 'true')
+    expect(api.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false)
+  })
+
+  it('mémorise le thème dans le navigateur sans enregistrement métier', async () => {
+    const cleTheme = 'landelafinance.theme'
+    const themeAvant = localStorage.getItem(cleTheme)
+    const attributAvant = document.documentElement.getAttribute('data-theme')
+    try {
+      localStorage.removeItem(cleTheme)
+      const api = simulerAvecNotifications({ 'GET /parametres': () => [200, PARAMETRES] })
+      const utilisateur = userEvent.setup()
+      const premier = rendreAvecFournisseurs(<Theme><PageParametres /></Theme>)
+      await utilisateur.selectOptions(screen.getByLabelText('Thème de l’interface'), 'dark')
+      expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+      expect(api.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false)
+      premier.unmount()
+      rendreAvecFournisseurs(<Theme><PageParametres /></Theme>)
+      expect(screen.getByLabelText('Thème de l’interface')).toHaveValue('dark')
+    } finally {
+      if (themeAvant === null) localStorage.removeItem(cleTheme)
+      else localStorage.setItem(cleTheme, themeAvant)
+      if (attributAvant === null) document.documentElement.removeAttribute('data-theme')
+      else document.documentElement.setAttribute('data-theme', attributAvant)
+    }
+  })
+
   it('montre le refus du serveur sous le champ', async () => {
     simulerAvecNotifications({
       'GET /parametres': () => [200, PARAMETRES],
@@ -84,7 +120,7 @@ describe('Paramètres (PAR-01, PAR-02)', () => {
     rendreAvecFournisseurs(<PageParametres />)
     const champ = await screen.findByLabelText('Seuil d’alerte des budgets (%)')
     await utilisateur.clear(champ)
-    await utilisateur.type(champ, '150')
+    await utilisateur.type(champ, '90')
     await utilisateur.click(within(champ.closest('form')).getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Valeur attendue : un entier entre 1 et 100.')).toHaveClass('champ__erreur')
     expect(champ).toHaveAttribute('aria-invalid', 'true')
@@ -158,15 +194,8 @@ describe('Notifications externes (ALE-04, ALE-05)', () => {
     expect(corpsEnvoye).toEqual({ actif: true, canal: 'EMAIL', destination: 'emma@exemple.test' })
   })
 
-  it('affiche le refus du serveur quand la destination manque', async () => {
-    simulerAvecNotifications({
-      'GET /parametres': () => [200, []],
-      'PUT /notifications-externes': () => [422, {
-        code: 'VALIDATION',
-        message: 'La destination est requise lorsque les notifications externes sont actives.',
-        details: { champ: 'destination' },
-      }],
-    })
+  it('bloque la soumission et indique la destination requise sous le champ', async () => {
+    const api = simulerAvecNotifications({ 'GET /parametres': () => [200, []] })
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageParametres />)
     await screen.findByRole('heading', { name: 'Notifications externes' })
@@ -175,6 +204,8 @@ describe('Notifications externes (ALE-04, ALE-05)', () => {
     await utilisateur.selectOptions(screen.getByLabelText('Canal'), 'EMAIL')
     const forme = screen.getByLabelText('Destination').closest('form')
     await utilisateur.click(within(forme).getByRole('button', { name: 'Enregistrer' }))
-    expect(await screen.findByText(/La destination est requise/)).toBeInTheDocument()
+    expect(await screen.findByText(/La destination est requise/)).toHaveClass('champ__erreur')
+    expect(screen.getByLabelText('Destination')).toHaveAttribute('aria-invalid', 'true')
+    expect(api.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false)
   })
 })

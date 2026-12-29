@@ -1,0 +1,111 @@
+.releve-compte,
+.releve-compte__journal,
+.releve-compte__filtres,
+.releve-compte__saisie {
+  display: grid;
+  gap: var(--lf-space-16);
+  min-width: 0;
+}
+
+.releve-compte__entete {
+  display: grid;
+  gap: var(--lf-space-4);
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+.releve-compte__entete a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lf-status-info);
+  text-underline-offset: 3px;
+}
+
+.releve-compte__saisie,
+.releve-compte__saisie .lf-periode { align-items: start; }
+.releve-compte__saisie .champ { margin: 0; }
+.releve-compte__saisie .lf-periode { max-width: none; }
+.releve-compte :is(.bouton, .champ select, .champ input) { min-height: 44px; }
+.releve-compte :is(.legende, .releve-compte__erreur) { margin: 0; }
+
+.releve-compte__solde {
+  align-self: start;
+  margin: 0;
+  min-width: 0;
+}
+
+.releve-compte__solde dt,
+.releve-compte__date {
+  color: var(--lf-text-secondary);
+  font: var(--lf-font-caption);
+}
+
+.releve-compte__solde dd { margin: 0; }
+.releve-compte__date { white-space: nowrap; font-variant-numeric: var(--lf-numeric); }
+.releve-compte__libelle { font-weight: 500; overflow-wrap: anywhere; }
+
+.releve-compte__liste {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+}
+
+.releve-compte__liste li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--lf-space-12);
+  min-height: 48px;
+  padding: var(--lf-space-12);
+}
+
+.releve-compte__liste li + li { border-top: 1px solid var(--lf-border-default); }
+.releve-compte__details { display: grid; gap: var(--lf-space-4); }
+.releve-compte__montant { text-align: end; }
+.releve-compte .lf-registre { margin: 0; }
+.releve-compte .lf-registre td.montant-cellule { white-space: normal; }
+.releve-compte .lf-registre tbody tr { height: 48px; }
+
+.releve-compte .mouvement--annule .montant__valeur {
+  text-decoration: line-through;
+  color: var(--lf-status-danger);
+}
+
+.releve-compte .releve-compte__annulation,
+.releve-compte__erreur { color: var(--lf-status-danger); }
+
+.releve-compte__pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-space-12);
+}
+
+.releve-compte__pagination .bouton[aria-disabled="true"] {
+  cursor: default;
+  background: var(--lf-background-subtle);
+  color: var(--lf-text-secondary);
+}
+
+@media (min-width: 768px) {
+  .releve-compte { gap: var(--lf-space-24); }
+
+  .releve-compte__saisie {
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .releve-compte__filtres:has(.releve-compte__solde) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  }
+
+  .releve-compte__solde {
+    justify-self: end;
+    text-align: end;
+  }
+}

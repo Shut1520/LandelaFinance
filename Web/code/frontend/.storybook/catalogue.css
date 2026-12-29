@@ -1,0 +1,14 @@
+body.sb-show-main {
+  background: var(--lf-background-canvas);
+  color: var(--lf-text-primary);
+  font: var(--lf-font-body);
+}
+#storybook-root main:where(:not(.contenu, .acces)) {
+  box-sizing: border-box;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: var(--lf-grid-margin);
+}
+#storybook-root main:where(:not(.contenu, .acces)).lf-grilles { max-width: none; padding: 0; }
+#storybook-root main:where(:not(.contenu, .acces)) h1 { font: var(--lf-font-heading-2); margin: 0; }
+#storybook-root main:where(:not(.contenu, .acces)) h2 { font: var(--lf-font-heading-3); }

@@ -1,5 +1,23 @@
-.montant { font-family: var(--police-titre); color: var(--graphite); white-space: nowrap; }
-.montant__valeur { font-size: var(--taille-montant); }
-.montant__devise { font-family: var(--police-texte); font-size: var(--taille-legende); color: var(--graphite-doux); margin-left: 4px; }
-.montant--grande .montant__valeur { font-size: var(--taille-chiffre-cle); }
-.montant--grande .montant__devise { font-size: 18px; }
+.montant {
+  display: inline-block;
+  max-width: 100%;
+  font: var(--lf-font-body);
+  font-variant-numeric: var(--lf-numeric);
+  font-weight: 500;
+  color: var(--lf-text-primary);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.montant__devise, .montant-indisponible {
+  font: var(--lf-font-caption);
+  color: var(--lf-text-secondary);
+}
+.montant__devise { white-space: nowrap; }
+.montant--grande .montant__valeur {
+  font: var(--lf-font-display);
+  font-variant-numeric: var(--lf-numeric);
+}
+.montant--grande .montant__devise { font: var(--lf-font-heading-3); }
+@media (max-width: 767px) {
+  .montant--grande .montant__valeur { font-size: 1.875rem; }
+}

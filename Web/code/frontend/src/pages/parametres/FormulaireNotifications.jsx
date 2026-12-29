@@ -1,127 +1,100 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import Alerte from '../../components/Alerte.jsx'
+import Badge from '../../components/Badge.jsx'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
-import {
-  CLE_NOTIFICATIONS, configurerNotifications, lireNotifications,
-} from '../../services/notifications.js'
+import EtatRequete, { EtatVide } from '../../components/EtatRequete.jsx'
 import { formaterDate, messageErreur } from '../../utils/libelles.js'
 
-const LIBELLES_STATUT = {
-  EN_ATTENTE: 'En attente',
-  ENVOYEE: 'Envoyée',
-  NON_ENVOYEE: 'Non envoyée',
+const STATUTS = {
+  EN_ATTENTE: ['attention', 'En attente'],
+  ENVOYEE: ['succes', 'Envoyée'],
+  NON_ENVOYEE: ['danger', 'Non envoyée'],
+}
+const CANAUX = { EMAIL: 'E-mail', MESSAGERIE: 'Messagerie' }
+
+function config(donnees) {
+  return { actif: donnees?.actif ?? false, canal: donnees?.canal ?? '', destination: donnees?.destination ?? '' }
 }
 
-const LIBELLES_CANAL = { EMAIL: 'E-mail', MESSAGERIE: 'Messagerie' }
-
-function formaterDateHeure(texte) {
-  if (!texte) return '—'
-  const heure = texte.slice(11, 16)
-  return heure ? `${formaterDate(texte)} ${heure}` : formaterDate(texte)
-}
-
-/**
- * Notifications externes (ALE-04, ALE-05 ; EF-AL-005) : facultatives, désactivées par défaut.
- * Sans connecteur d'envoi configuré dans cette installation, chaque nouvelle alerte est
- * journalisée ci-dessous (statut « Non envoyée ») sans être réellement envoyée.
- */
-export default function FormulaireNotifications() {
-  const clientRequetes = useQueryClient()
-  const requete = useQuery({ queryKey: CLE_NOTIFICATIONS, queryFn: lireNotifications })
-  // Saisie locale en cours seulement : tant qu'elle est null, le formulaire suit la configuration relue.
+export default function FormulaireNotifications({ requete, surEnregistrer }) {
+  const donnees = requete.data
   const [saisie, setSaisie] = useState(null)
-  const [message, setMessage] = useState('')
+  const [verifier, setVerifier] = useState(false)
+  const actuelle = config(donnees)
+  const { actif, canal, destination } = saisie ?? actuelle
+  const enregistrement = useMutation({ mutationFn: surEnregistrer, onSuccess: () => setSaisie(null) })
+  const inchange = actif === actuelle.actif && canal === actuelle.canal && destination.trim() === actuelle.destination
+  const canalManquant = actif && !canal
+  const destinationManquante = actif && !destination.trim()
+  const erreurs = enregistrement.error?.champs ?? {}
+  const erreurCanal = (verifier && canalManquant ? 'Choisissez un canal.' : undefined) ?? erreurs.canal
+  const erreurDestination = (verifier && destinationManquante ? 'La destination est requise lorsque les notifications externes sont actives.' : undefined) ?? erreurs.destination
 
-  const donneesConfig = requete.data
-  const actif = saisie?.actif ?? donneesConfig?.actif ?? false
-  const canal = saisie?.canal ?? donneesConfig?.canal ?? ''
-  const destination = saisie?.destination ?? donneesConfig?.destination ?? ''
-  const modifierSaisie = (correctif) => setSaisie({ actif, canal, destination, ...correctif })
-
-  const enregistrement = useMutation({
-    mutationFn: () => configurerNotifications({
-      actif,
-      canal: canal || null,
-      destination: destination.trim() || null,
-    }),
-    onSuccess: () => {
-      setSaisie(null)
-      setMessage('Configuration enregistrée.')
-      clientRequetes.invalidateQueries({ queryKey: CLE_NOTIFICATIONS })
-    },
-  })
-
-  if (requete.isPending) return <p className="legende" role="status">Chargement…</p>
-  if (requete.isError) {
-    return (
-      <div role="alert">
-        <p className="bandeau-erreur">{messageErreur(requete.error)}</p>
-        <Bouton variante="secondaire" onClick={() => requete.refetch()}>Réessayer</Bouton>
-      </div>
-    )
+  function modifier(correctif) {
+    enregistrement.reset()
+    setSaisie({ actif, canal, destination, ...correctif })
   }
 
-  const donnees = requete.data
-  const soumettre = (e) => {
+  function soumettre(e) {
     e.preventDefault()
-    setMessage('')
-    enregistrement.mutate()
+    if (inchange || enregistrement.isPending) return
+    setVerifier(true)
+    if (canalManquant || destinationManquante) return
+    enregistrement.mutate({ actif, canal: canal || null, destination: destination.trim() || null })
   }
 
   return (
     <>
-      <p className="legende">
-        Désactivées par défaut. Sans connecteur d’envoi configuré dans cette installation,
-        les tentatives sont journalisées ci-dessous sans être envoyées.
-      </p>
-      <form noValidate onSubmit={soumettre} aria-busy={enregistrement.isPending}>
-        <Champ libelle="Notifications externes">
-          <label>
-            <input
-              type="checkbox"
-              checked={actif}
-              onChange={(e) => modifierSaisie({ actif: e.target.checked })}
-            />{' '}
-            Les activer
-          </label>
-        </Champ>
-        <Champ libelle="Canal" aide="Requis lorsque les notifications sont activées.">
-          <select value={canal} onChange={(e) => modifierSaisie({ canal: e.target.value })} disabled={!actif}>
-            <option value="">Choisir…</option>
-            <option value="EMAIL">E-mail</option>
-            <option value="MESSAGERIE">Messagerie</option>
-          </select>
-        </Champ>
-        <Champ libelle="Destination" aide="Adresse ou identifiant destinataire.">
-          <input
-            type="text"
-            value={destination}
-            onChange={(e) => modifierSaisie({ destination: e.target.value })}
-            disabled={!actif}
-          />
-        </Champ>
-        {enregistrement.isError && (
-          <p className="bandeau-erreur" role="alert">{messageErreur(enregistrement.error)}</p>
-        )}
-        <Bouton type="submit" disabled={enregistrement.isPending}>
-          {enregistrement.isPending ? 'Enregistrement…' : 'Enregistrer'}
-        </Bouton>
-        {message && <p className="message-succes" role="status">{message}</p>}
-      </form>
-      {donnees.dernieres_notifications.length > 0 && (
-        <div>
+      <EtatRequete requete={requete} chargement="Chargement des notifications externes…" />
+      {requete.isRefetchError && <Alerte ton="attention">Actualisation impossible. La dernière configuration reste affichée.</Alerte>}
+      {donnees && (
+        <>
+          <Alerte ton={donnees.envoi_actif ? 'info' : 'attention'} role="note">
+            {donnees.envoi_actif ? 'Le connecteur d’envoi est disponible.' : 'Aucun connecteur d’envoi actif. Les tentatives sont journalisées.'}
+          </Alerte>
+          <form className="parametres__formulaire" noValidate onSubmit={soumettre} aria-busy={enregistrement.isPending}>
+            <div className="parametres__activation">
+              <label><input type="checkbox" checked={actif} disabled={enregistrement.isPending}
+                onChange={e => modifier({ actif: e.target.checked })} /> Activer les notifications externes</label>
+              <Badge ton={actuelle.actif ? 'info' : 'neutre'}>{actuelle.actif ? 'Activées' : 'Désactivées'}</Badge>
+            </div>
+            <Champ libelle="Canal" obligatoire={actif} erreur={erreurCanal}>
+              <select value={canal} onChange={e => modifier({ canal: e.target.value })} disabled={!actif || enregistrement.isPending}>
+                <option value="">Choisir…</option>
+                {Object.entries(CANAUX).map(([code, nom]) => <option key={code} value={code}>{nom}</option>)}
+              </select>
+            </Champ>
+            <Champ libelle="Destination" obligatoire={actif} aide="Adresse ou identifiant destinataire." erreur={erreurDestination}>
+              <input value={destination} maxLength={512} onChange={e => modifier({ destination: e.target.value })}
+                disabled={!actif || enregistrement.isPending} />
+            </Champ>
+            {enregistrement.error && Object.keys(erreurs).length === 0 && <Alerte ton="danger">{messageErreur(enregistrement.error)}</Alerte>}
+            <Bouton type="submit" disabled={inchange} enCours={enregistrement.isPending}>
+              {enregistrement.isPending ? 'Enregistrement…' : 'Enregistrer'}
+            </Bouton>
+            {enregistrement.isSuccess && <Alerte ton="succes">Configuration enregistrée.</Alerte>}
+          </form>
           <h3>Dernières tentatives</h3>
-          <ul>
-            {donnees.dernieres_notifications.map((n) => (
-              <li key={n.id}>
-                {formaterDateHeure(n.cree_le)} — {LIBELLES_CANAL[n.canal] ?? n.canal} {n.destination} :{' '}
-                {LIBELLES_STATUT[n.statut] ?? n.statut}
-                {n.raison ? ` (${n.raison})` : ''}
-              </li>
-            ))}
-          </ul>
-        </div>
+          {donnees.dernieres_notifications.length === 0 ? <EtatVide>Aucune tentative pour le moment.</EtatVide> : (
+            <ul className="parametres__tentatives">
+              {donnees.dernieres_notifications.map(tentative => {
+                const [ton, statut] = STATUTS[tentative.statut] ?? ['neutre', tentative.statut]
+                return (
+                  <li key={tentative.id}>
+                    <div>
+                      <span>{CANAUX[tentative.canal] ?? tentative.canal}</span>{' · '}
+                      <time dateTime={tentative.cree_le}>{formaterDate(tentative.cree_le)} {tentative.cree_le.slice(11, 16)}</time>
+                    </div>
+                    <Badge ton={ton}>{statut}</Badge>
+                    {tentative.raison && <p className="legende">{tentative.raison}</p>}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </>
       )}
     </>
   )

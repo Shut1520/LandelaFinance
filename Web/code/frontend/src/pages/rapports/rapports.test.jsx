@@ -149,21 +149,33 @@ describe('Synthèse annuelle (RAP-02)', () => {
   it('affiche les douze mois, les totaux et la répartition annuelle', async () => {
     simulerApi({ 'GET /rapports/annuel': () => [200, SYNTHESE] })
     rendreAvecFournisseurs(<PageSyntheseAnnuelle />)
+    fireEvent.change(screen.getByLabelText('Année'), { target: { value: '2026' } })
 
     expect(await screen.findByRole('heading', { name: 'Synthèse annuelle' })).toBeInTheDocument()
     expect(await screen.findByText('Janvier 2026')).toBeInTheDocument()
     expect(screen.getByText('Décembre 2026')).toBeInTheDocument()
-    expect(screen.getByText('Revenus 2026')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Résumé de l’année 2026' })).toBeInTheDocument()
+    expect(screen.getAllByRole('rowheader', { name: / 2026$/ })).toHaveLength(12)
+    expect(screen.getByRole('row', { name: /^Revenus.*Base nulle$/ })).toBeVisible()
+    expect(screen.getByRole('table', { name: 'Dépenses annuelles par catégorie' })).toBeVisible()
     expect(screen.getByText('Comparaison avec l’année précédente')).toBeInTheDocument()
   })
 
   it('recharge la synthèse pour l’année choisie', async () => {
     const espion = simulerApi({ 'GET /rapports/annuel': () => [200, SYNTHESE] })
     rendreAvecFournisseurs(<PageSyntheseAnnuelle />)
+    fireEvent.change(screen.getByLabelText('Année'), { target: { value: '2026' } })
     await screen.findByText('Janvier 2026')
 
     fireEvent.change(screen.getByLabelText('Année'), { target: { value: '2025' } })
     expect(String(espion.mock.calls.at(-1)[0])).toContain('annee=2025')
+    expect(screen.queryByText('Janvier 2026')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Exporter en PDF' })).toBeDisabled()
+
+    const nombreDeRequetes = espion.mock.calls.length
+    fireEvent.change(screen.getByLabelText('Année'), { target: { value: '10000' } })
+    expect(screen.getByLabelText('Année')).toHaveAttribute('aria-invalid', 'true')
+    expect(espion).toHaveBeenCalledTimes(nombreDeRequetes)
   })
 })
 
@@ -182,11 +194,14 @@ describe('Export Excel/PDF des rapports (EXP-02)', () => {
     rendreAvecFournisseurs(<PageRapportMensuel />)
     await screen.findByText('66,67 %')
 
+    fireEvent.change(screen.getByLabelText('Mois'), { target: { value: BILAN.mois } })
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Exporter en PDF' })).toBeEnabled())
     await utilisateur.click(screen.getByRole('button', { name: 'Exporter en PDF' }))
     await vi.waitFor(() => {
       const urls = espion.mock.calls.map(([url]) => String(url))
-      expect(urls.some((u) => u.includes('/export/rapport') && u.includes('rapport=MENSUEL') && u.includes('format=PDF'))).toBe(true)
+      expect(urls.some((u) => u.includes('/export/rapport') && u.includes('rapport=MENSUEL') && u.includes('format=PDF') && u.includes('mois=2026-12'))).toBe(true)
     })
+    expect(await screen.findByText('Export PDF transmis au navigateur.')).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -197,6 +212,7 @@ describe('Export Excel/PDF des rapports (EXP-02)', () => {
     })
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageSyntheseAnnuelle />)
+    fireEvent.change(screen.getByLabelText('Année'), { target: { value: '2026' } })
     await screen.findByText('Janvier 2026')
 
     await utilisateur.click(screen.getByRole('button', { name: 'Exporter en Excel (XLSX)' }))
@@ -204,6 +220,7 @@ describe('Export Excel/PDF des rapports (EXP-02)', () => {
       const urls = espion.mock.calls.map(([url]) => String(url))
       expect(urls.some((u) => u.includes('/export/rapport') && u.includes('rapport=ANNUEL') && u.includes('format=XLSX') && u.includes('annee=2026'))).toBe(true)
     })
+    expect(await screen.findByText('Export XLSX transmis au navigateur.')).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

@@ -1,0 +1,7 @@
+.connexion__recuperation {
+  display: flex;
+  justify-content: center;
+  margin-block-start: var(--lf-space-16);
+}
+
+.connexion__recuperation .bouton { min-height: 44px; max-width: 100%; }

@@ -1,6 +1,8 @@
 // Taux USD/CDF et simulation de conversion (contrat d'API : FXR-01 à FXR-04).
 import { appelerApi } from './api.js'
 
+export const AUTRE_DEVISE = { USD: 'CDF', CDF: 'USD' }
+
 export const CLES_TAUX = {
   tous: ['taux'],
   courant: ['taux', 'courant'],

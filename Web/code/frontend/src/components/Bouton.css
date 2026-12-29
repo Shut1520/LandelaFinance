@@ -1,9 +1,51 @@
 .bouton {
-  font: inherit; font-weight: 500; cursor: pointer; border-radius: 2px;
-  padding: 10px 16px; border: 1px solid transparent;
+  --cible: var(--lf-space-40);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lf-space-8);
+  min-height: var(--cible);
+  min-width: var(--cible);
+  max-width: 100%;
+  padding: var(--lf-space-8) var(--lf-space-16);
+  border: 1px solid transparent;
+  border-radius: var(--lf-radius-control);
+  font: var(--lf-font-body);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
 }
-.bouton:disabled { opacity: 0.5; cursor: not-allowed; }
-.bouton--primaire { background: var(--encre-bleue); color: #fff; }
-.bouton--secondaire { background: var(--feuille); color: var(--graphite); border-color: var(--trait-pale); }
-.bouton--danger { background: transparent; color: var(--stylo-rouge); border-color: var(--stylo-rouge); }
-.bouton--lien { background: none; border: none; padding: 0; color: var(--encre-bleue); text-decoration: underline; }
+.bouton--primaire { background: var(--lf-accent-primary); color: var(--lf-accent-foreground); }
+.bouton--secondaire { border-color: var(--lf-border-strong); }
+.bouton--danger { color: var(--lf-status-danger); border-color: currentColor; }
+.bouton--lien { text-decoration: underline; text-underline-offset: 3px; padding-inline: var(--lf-space-4); }
+.bouton--icone { padding: var(--lf-space-8); }
+.bouton:focus-visible {
+  outline: 2px solid var(--lf-text-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--lf-background-surface);
+}
+@media (hover: hover) {
+  .bouton--primaire:not(:disabled):hover { background: var(--lf-accent-hover); }
+  .bouton--secondaire:not(:disabled):hover { border-color: currentColor; background: var(--lf-background-subtle); }
+  .bouton--danger:not(:disabled):hover { background: var(--lf-background-subtle); }
+  .bouton--lien:not(:disabled):hover { text-decoration-thickness: 2px; }
+}
+.bouton:disabled { cursor: not-allowed; }
+.bouton:disabled:not([aria-busy="true"]) {
+  background: var(--lf-background-subtle);
+  color: var(--lf-text-secondary);
+  border-color: var(--lf-border-default);
+}
+.bouton[aria-busy="true"] { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  .bouton__attente { animation: bouton-attente 1s linear infinite; }
+}
+@keyframes bouton-attente { to { transform: rotate(1turn); } }
+@media (max-width: 767px), (pointer: coarse) {
+  .bouton { --cible: 44px; }
+}

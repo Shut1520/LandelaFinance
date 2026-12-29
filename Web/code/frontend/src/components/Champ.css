@@ -1,11 +1,56 @@
-.champ { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
-.champ__libelle { font-size: var(--taille-legende); color: var(--graphite-doux); }
-/* Le trait du champ doit contraster à 3:1 au moins avec le fond (WCAG 1.4.11) :
-   Graphite doux plutôt que Trait pâle, qui ne sert qu'aux lignes décoratives. */
-.champ input, .champ select, .champ textarea {
-  font: inherit; color: var(--graphite); background: var(--feuille);
-  border: none; border-bottom: 1px solid var(--graphite-doux); padding: 8px 4px;
+.champ {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--lf-space-4);
+  margin-bottom: var(--lf-space-16);
+  color: var(--lf-text-primary);
+  font: var(--lf-font-body);
+  overflow-wrap: anywhere;
 }
-.champ input:focus, .champ select:focus, .champ textarea:focus { border-bottom: 2px solid var(--encre-bleue); margin-bottom: -1px; }
-.champ--erreur input, .champ--erreur select, .champ--erreur textarea { border-bottom: 2px solid var(--stylo-rouge); }
-.champ__erreur { color: var(--stylo-rouge); font-size: var(--taille-legende); margin: 0; }
+.champ__entete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--lf-space-8);
+}
+.champ__libelle { font-weight: 500; }
+.champ__entete span, .champ .champ__aide, .champ__erreur {
+  margin: 0;
+  color: var(--lf-text-secondary);
+  font: var(--lf-font-caption);
+}
+.champ__erreur { color: var(--lf-status-danger); }
+.champ :is(input:where(:not([type=checkbox],[type=radio],[type=hidden])), select, textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: var(--lf-space-40);
+  padding: var(--lf-space-8) var(--lf-space-12);
+  border: 1px solid var(--lf-border-strong);
+  border-radius: var(--lf-radius-control);
+  font: var(--lf-font-body);
+  font-variant-numeric: var(--lf-numeric);
+  color: var(--lf-text-primary);
+  background: var(--lf-background-surface);
+}
+.champ textarea { resize: vertical; }
+.champ :is(input, textarea)::placeholder { color: var(--lf-text-secondary); opacity: 1; }
+.champ :is(input, select, textarea):disabled {
+  background: var(--lf-background-subtle);
+  color: var(--lf-text-secondary);
+  cursor: not-allowed;
+}
+.champ :is(input, textarea)[readonly] { background: var(--lf-background-subtle); }
+.champ :is(input, select, textarea)[aria-invalid=true] { border-color: var(--lf-status-danger); }
+.champ :is(input, select, textarea):focus {
+  outline: 2px solid var(--lf-text-primary);
+  outline-offset: 2px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .champ :is(input:where(:not([type=checkbox],[type=radio],[type=hidden])), select, textarea) {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}

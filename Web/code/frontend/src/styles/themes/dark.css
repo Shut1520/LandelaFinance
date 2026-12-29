@@ -1,0 +1,19 @@
+[data-theme="dark"] {
+  color-scheme: dark;
+  --lf-background-canvas: var(--lf-neutral-ink);
+  --lf-background-surface: var(--lf-neutral-surface);
+  --lf-background-subtle: var(--lf-neutral-subtle);
+  --lf-background-navigation: var(--lf-slate-700);
+  --lf-text-primary: var(--lf-ivory-200);
+  --lf-text-secondary: var(--lf-neutral-silver);
+  --lf-text-on-navigation: var(--lf-ivory-200);
+  --lf-border-default: var(--lf-neutral-border-dark);
+  --lf-border-strong: var(--lf-neutral-border-strong-dark);
+  --lf-accent-primary: var(--lf-ember-500);
+  --lf-accent-hover: var(--lf-ember-400);
+  --lf-accent-foreground: var(--lf-neutral-ink);
+  --lf-status-success: var(--lf-support-success-dark);
+  --lf-status-danger: var(--lf-support-danger-dark);
+  --lf-status-warning: var(--lf-support-warning-dark);
+  --lf-status-info: var(--lf-support-info-dark);
+}

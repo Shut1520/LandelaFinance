@@ -1,0 +1,25 @@
+.lf-periode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--lf-space-12);
+  min-width: 0;
+  width: 100%;
+  max-width: 36rem;
+}
+
+.lf-periode > .champ {
+  flex: 1 1 10rem;
+}
+
+.lf-periode > .champ:first-child {
+  flex-basis: 13rem;
+}
+
+.lf-periode:has(> .champ:only-child) {
+  max-width: 20rem;
+}
+
+@media (max-width: 480px) {
+  .lf-periode > .champ { flex-basis: 100%; }
+}

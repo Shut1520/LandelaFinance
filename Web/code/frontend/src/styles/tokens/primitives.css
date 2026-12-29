@@ -1,0 +1,52 @@
+/* LandelaFinance V1.0 — collection Figma 01 Primitives. */
+:root {
+  --lf-slate-50: #F0F2F4;
+  --lf-slate-100: #DCE1E6;
+  --lf-slate-200: #B5BFC9;
+  --lf-slate-300: #8795A3;
+  --lf-slate-400: #5C6D7E;
+  --lf-slate-500: #43515F;
+  --lf-slate-600: #26303B;
+  --lf-slate-700: #1D252E;
+  --lf-slate-800: #141A21;
+
+  --lf-ivory-50: #FAFAF7;
+  --lf-ivory-100: #F5F5EF;
+  --lf-ivory-200: #EBEBDD;
+  --lf-ivory-300: #DDDDCC;
+  --lf-ivory-400: #C6C6B4;
+  --lf-ivory-500: #A5A594;
+  --lf-ivory-600: #7D7D6D;
+  --lf-ivory-700: #55554A;
+  --lf-ivory-800: #30302A;
+
+  --lf-ember-50: #FFF3EB;
+  --lf-ember-100: #FFE3D2;
+  --lf-ember-200: #FFC5A5;
+  --lf-ember-300: #FFA47A;
+  --lf-ember-400: #FF8850;
+  --lf-ember-500: #FF6D29;
+  --lf-ember-600: #D94F12;
+  --lf-ember-700: #AC3B0D;
+  --lf-ember-800: #792A0C;
+
+  --lf-neutral-ink: #161316;
+  --lf-neutral-silver: #BABABA;
+  --lf-neutral-surface: #211F22;
+  --lf-neutral-subtle: #2B292D;
+  --lf-neutral-border-dark: #403E43;
+  --lf-neutral-border-strong-dark: #77747B;
+  --lf-neutral-border-light: #D1D1C3;
+
+  --lf-support-slate-secondary: #536474;
+  --lf-support-slate-border: #748290;
+  --lf-support-ember-hover: #F05D1B;
+  --lf-support-success-light: #326E4F;
+  --lf-support-success-dark: #83C49C;
+  --lf-support-danger-light: #A83E3E;
+  --lf-support-danger-dark: #F29B94;
+  --lf-support-warning-light: #855A18;
+  --lf-support-warning-dark: #E5B76A;
+  --lf-support-info-light: #466A8B;
+  --lf-support-info-dark: #92B9DE;
+}

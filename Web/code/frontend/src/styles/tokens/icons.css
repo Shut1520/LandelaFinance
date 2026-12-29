@@ -1,0 +1,18 @@
+:root {
+  --lf-icon-size-16: 16px;
+  --lf-icon-size-20: 20px;
+  --lf-icon-size-24: 24px;
+  --lf-icon-stroke: 1.75px;
+}
+
+.lf-icon {
+  width: var(--lf-icon-size-20);
+  height: var(--lf-icon-size-20);
+  stroke-width: var(--lf-icon-stroke);
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.lf-icon--16 { width: var(--lf-icon-size-16); height: var(--lf-icon-size-16); }
+.lf-icon--24 { width: var(--lf-icon-size-24); height: var(--lf-icon-size-24); }
+/* Lucide utilise un repère de 24 unités, quelle que soit la taille affichée. */
+.lf-icon > * { vector-effect: non-scaling-stroke; }

@@ -1,0 +1,40 @@
+.lf-cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(21rem, (100% - var(--lf-grid-gutter)) / 2)), 1fr));
+  gap: var(--lf-grid-gutter);
+}
+
+.lf-carte {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--lf-space-16);
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.lf-carte > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--lf-space-12);
+  margin-bottom: var(--lf-space-16);
+}
+
+.lf-carte .legende { color: var(--lf-text-secondary); }
+.lf-carte > header p { margin: 0; color: var(--lf-text-secondary); }
+.lf-carte > header :is(h2, h3),
+.lf-carte > :is(h2, h3) {
+  margin: 0 0 var(--lf-space-8);
+  font: var(--lf-font-heading-3);
+}
+
+.lf-carte > progress { width: 100%; accent-color: var(--lf-status-info); }
+.lf-carte > :last-child { margin-bottom: 0; }
+
+@media (min-width: 768px) {
+  .lf-carte { padding: var(--lf-space-24); }
+}

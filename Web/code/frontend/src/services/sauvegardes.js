@@ -33,7 +33,7 @@ export async function telechargerFichier(chemin, parametres, nomFichier) {
   try {
     reponse = await fetch(url, { credentials: 'same-origin' })
   } catch {
-    throw new ErreurApi({ code: 'RESEAU', message: 'Le serveur FinTrack ne répond pas.' }, 0)
+    throw new ErreurApi({ code: 'RESEAU', message: 'Le serveur LandelaFinance ne répond pas.' }, 0)
   }
   if (!reponse.ok) {
     const contenu = await reponse.json().catch(() => undefined)

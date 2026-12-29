@@ -7,14 +7,14 @@ import MontantInput from '../../components/MontantInput.jsx'
  * Devises tenues et soldes de départ (CPT-02) : une ligne par devise, sans doublon.
  * Le solde de départ est facultatif (zéro par défaut) ; changer la devise vide sa saisie.
  */
-export default function LignesDevises({ control, register, setValue, setFocus, errors, devises }) {
+export default function LignesDevises({ control, register, setValue, setFocus, errors, devises, enCours }) {
   const { fields, append, remove } = useFieldArray({ control, name: 'devises' })
   const choisies = useWatch({ control, name: 'devises' }).map((d) => d.devise)
   const libres = devises.filter((d) => !choisies.includes(d.code))
   const decimales = Object.fromEntries(devises.map((d) => [d.code, d.decimales]))
   return (
-    <fieldset className="devises-compte">
-      <legend><h2>Devises tenues par ce compte</h2></legend>
+    <fieldset className="devises-compte" disabled={enCours}>
+      <legend>Devises tenues par ce compte</legend>
       {errors.devises?.message && <p className="bandeau-erreur" role="alert">{errors.devises.message}</p>}
       {fields.map((ligne, i) => {
         const code = choisies[i]
@@ -45,7 +45,10 @@ export default function LignesDevises({ control, register, setValue, setFocus, e
         )
       })}
       {libres.length > 0 && (
-        <Bouton variante="lien" onClick={() => append({ devise: libres[0].code, solde_initial: null })}>Ajouter une devise</Bouton>
+        <Bouton variante="secondaire" onClick={() => append(
+          { devise: libres[0].code, solde_initial: null },
+          { focusName: `devises.${fields.length}.devise` },
+        )}>Ajouter une devise</Bouton>
       )}
     </fieldset>
   )

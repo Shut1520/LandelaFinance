@@ -5,8 +5,28 @@ import { describe, expect, it, vi } from 'vitest'
 import Bouton from './Bouton.jsx'
 import Champ from './Champ.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
-import Montant from './Montant.jsx'
+import Montant, { MontantOuNull } from './Montant.jsx'
 import MontantInput from './MontantInput.jsx'
+
+describe('Bouton', () => {
+  it('bloque la soumission pendant l’envoi puis réactive le bouton', async () => {
+    const envoyer = vi.fn(e => e.preventDefault())
+    const formulaire = enCours => (
+      <form onSubmit={envoyer}>
+        <Bouton>Annuler</Bouton>
+        <Bouton type="submit" enCours={enCours}>Enregistrer</Bouton>
+      </form>
+    )
+    const { rerender } = render(formulaire(true))
+    const bouton = screen.getByRole('button', { name: 'Enregistrer' })
+    await userEvent.click(bouton)
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(envoyer).not.toHaveBeenCalled()
+    rerender(formulaire(false))
+    await userEvent.click(bouton)
+    expect(envoyer).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('MontantInput', () => {
   it('accepte la virgule et transmet un texte API', async () => {
@@ -47,6 +67,34 @@ describe('MontantInput', () => {
 })
 
 describe('Champ', () => {
+  it('conserve les repères existants et complète la description du champ', () => {
+    render(<>
+      <p id="contexte">Compte courant</p>
+      <Champ libelle="Nom" aide="Nom affiché">
+        <input id="nom-compte" required aria-describedby="contexte" />
+      </Champ>
+    </>)
+    const champ = screen.getByLabelText('Nom')
+    expect(champ).toHaveAttribute('id', 'nom-compte')
+    expect(champ).toHaveAccessibleDescription('Compte courant Nom affiché')
+    expect(champ).toBeRequired()
+  })
+
+  it('transmet les attributs à une fonction de rendu et rétablit l’aide après correction', () => {
+    const vue = erreur => (
+      <Champ libelle="Nom" obligatoire aide="Nom affiché" erreur={erreur}>
+        {attributs => <input {...attributs} />}
+      </Champ>
+    )
+    const { rerender } = render(vue('Nom manquant'))
+    const champ = screen.getByLabelText('Nom')
+    expect(champ).toBeInvalid()
+    expect(champ).toBeRequired()
+    rerender(vue(''))
+    expect(champ).toHaveAccessibleDescription('Nom affiché')
+    expect(champ).not.toHaveAttribute('aria-invalid')
+  })
+
   it('relie le libellé, l’aide et l’erreur à un champ donné en élément', () => {
     const { rerender } = render(<Champ libelle="Nom" aide="Visible sur les listes."><input /></Champ>)
     const champ = screen.getByLabelText('Nom')
@@ -65,6 +113,19 @@ describe('Bouton', () => {
 })
 
 describe('Montant', () => {
+  it('distingue zéro, taux manquant et indisponibilité explicite', () => {
+    const { rerender, container } = render(<MontantOuNull montant={{ montant: '0.00', devise: 'USD' }} />)
+    expect(container).toHaveTextContent('0,00 USD')
+    rerender(<MontantOuNull montant={null} />)
+    expect(container).toHaveTextContent('Taux manquant')
+    rerender(<MontantOuNull montant={null} indisponible="Sans données" />)
+    expect(container).toHaveTextContent('Sans données')
+  })
+
+  it('préserve le signe et la précision au-delà des entiers sûrs', () => {
+    const { container } = render(<Montant montant="-9007199254740993.01" devise="USD" />)
+    expect(container).toHaveTextContent('−9 007 199 254 740 993,01 USD')
+  })
   it('affiche le montant en français avec sa devise', () => {
     render(<Montant montant="1500.00" devise="USD" signe />)
     // normalizer neutre : v\u00E9rifier l'espace ins\u00E9cable exacte, que Testing Library remplace par d\u00E9faut

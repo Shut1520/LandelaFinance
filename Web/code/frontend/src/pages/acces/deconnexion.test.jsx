@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Routage } from '../../App.jsx'
@@ -8,7 +8,7 @@ import GardeSession from './GardeSession.jsx'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Déconnexion (AUT-03) dans l’application complète', () => {
-  it('revient à l’écran de connexion', async () => {
+  it.each(['/', '/plus'])('revient à l’écran de connexion depuis %s', async (route) => {
     simulerApi({
       'GET /auth/session': () => [200, SESSION_OUVERTE],
       'POST /auth/deconnexion': () => [204, null],
@@ -22,9 +22,12 @@ describe('Déconnexion (AUT-03) dans l’application complète', () => {
       'GET /tableau-de-bord/repartition': () => [200, { periode: {}, lignes: [], total: { montant: '0', devise: 'USD' } }],
       'GET /tableau-de-bord/evolution': () => [200, { periode: {}, lignes: [], total: { montant: '0', devise: 'USD' } }],
     })
-    const { client } = rendreAvecFournisseurs(<GardeSession><Routage /></GardeSession>)
+    const { client } = rendreAvecFournisseurs(<GardeSession><Routage /></GardeSession>, { route })
     client.setQueryData(['comptes'], [{ id: 1, nom: 'Caisse' }])
-    await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+    const zone = route === '/plus'
+      ? within((await screen.findByRole('heading', { name: 'Plus', level: 1 })).closest('main'))
+      : screen
+    await userEvent.click(await zone.findByRole('button', { name: 'Se déconnecter' }))
     expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeInTheDocument()
     expect(client.getQueryData(['comptes'])).toBeUndefined()
     expect(client.getMutationCache().getAll()).toHaveLength(0)

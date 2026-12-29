@@ -17,7 +17,11 @@ export const DEFINITIONS_PARAMETRES = {
   sauvegarde_auto_frequence: { libelle: 'Sauvegarde automatique', options: enOptions(FREQUENCES_SAUVEGARDE) },
   seuil_petite_depense: {
     libelle: 'Seuil des petites dépenses',
-    aide: 'Montant en devise de référence : une dépense nette inférieure ou égale est « petite » dans les analyses d’habitudes (ANA-02).',
+    aide: 'Montant dans la devise de référence. Utilisez un point pour les décimales, par exemple 5.00.',
+  },
+  jours_non_ouvres: {
+    libelle: 'Jours non ouvrés',
+    aide: 'Numéros de 1 (lundi) à 7 (dimanche), séparés par des virgules.',
   },
 }
 

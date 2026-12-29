@@ -34,20 +34,35 @@ function simulerTableau(routes = {}) {
 }
 
 describe('Mise en page', () => {
-  it('surligne la page active et affiche les modules à venir', () => {
+  it('regroupe les seize destinations et indique la page active', () => {
     rendreAvecFournisseurs(<Routage />, { route: '/comptes' })
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
     expect(nav.querySelector('.nav__lien--actif')).toHaveTextContent('Comptes')
     expect(screen.getByRole('link', { name: 'Sauvegardes' })).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: 'Prochainement' })).not.toBeInTheDocument()
+    const menu = within(nav)
+    expect(menu.getAllByRole('list').map(liste => liste.getAttribute('aria-label'))).toEqual([
+      'Vue générale', 'Opérations', 'Ressources', 'Planification', 'Pilotage', 'Système',
+    ])
+    const liens = menu.getAllByRole('link')
+    expect(new Set(liens.map(lien => lien.pathname)).size).toBe(16)
+    expect(menu.getByRole('link', { current: 'page' })).toHaveTextContent('Comptes')
     expect(screen.getByRole('heading', { level: 1, name: 'Comptes' })).toBeInTheDocument()
-    expect(document.title).toBe('Comptes · FinTrack')
+    expect(screen.getAllByText('LandelaFinance')).toHaveLength(2)
+    expect(document.title).toBe('Comptes · LandelaFinance')
   })
 
   it('renvoie une adresse inconnue vers le tableau de bord', () => {
     simulerTableau()
     rendreAvecFournisseurs(<Routage />, { route: '/inconnue' })
     expect(screen.getByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeInTheDocument()
+  })
+
+  it('propose les actions globales sans dupliquer la saisie du tableau de bord', () => {
+    simulerTableau()
+    rendreAvecFournisseurs(<Routage />)
+    const entete = within(screen.getByRole('banner'))
+    expect(entete.getByRole('link', { name: 'Centre des alertes' })).toHaveAttribute('href', '/alertes')
+    expect(screen.getByRole('link', { name: 'Nouvelle opération' })).toHaveAttribute('href', '/operations/nouvelle')
   })
 
   it('propose un lien d’évitement vers le contenu', () => {

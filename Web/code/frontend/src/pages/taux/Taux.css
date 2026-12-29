@@ -1,20 +1,105 @@
-.taux__actuel { margin: 24px 0; padding-bottom: 24px; border-bottom: 1px solid var(--trait-pale); }
-.taux__actuel h2 { font-family: var(--police-texte); font-weight: 400; font-size: var(--taille-legende); }
-.taux__valeur { font-family: var(--police-titre); font-size: var(--taille-chiffre-cle); margin: 4px 0; }
-.taux__outils { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding-bottom: 24px; border-bottom: 1px solid var(--trait-pale); }
-.taux__outils h2 { margin-bottom: 16px; }
-.taux__outils .champ input, .taux__outils .champ select { width: 100%; }
-.conversion__champs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-.conversion__resultat { margin: 8px 0 0; }
-.conversion__resultat .montant__valeur { font-size: 26px; }
-.taux__historique { margin-top: 24px; }
-.taux__historique .filtres { margin-top: 12px; }
-.historique-taux { list-style: none; padding: 0; margin: 0 0 16px; background: var(--feuille); }
-.historique-taux li { display: grid; grid-template-columns: 120px 200px 1fr; gap: 12px; align-items: baseline; padding: 12px 8px; border-bottom: 1px solid var(--trait-pale); }
-.historique-taux__valeur { font-family: var(--police-titre); }
+.taux,
+.taux__outils,
+.taux__historique {
+  display: grid;
+  gap: var(--lf-space-16);
+  min-width: 0;
+}
 
-@media (max-width: 720px) {
-  .taux__outils { grid-template-columns: 1fr; gap: 24px; }
-  .historique-taux li { grid-template-columns: 1fr auto; }
-  .historique-taux li .legende:last-child { grid-column: 1 / -1; }
+.taux .lf-carte > h2 {
+  margin: 0 0 var(--lf-space-12);
+  font: var(--lf-font-heading-2);
+}
+
+.taux .taux__historique > h2 { margin: 0; }
+
+.taux__actuel {
+  background: var(--lf-background-subtle);
+  border-inline-start: var(--lf-space-4) solid var(--lf-accent-primary);
+}
+
+.taux__actuel p,
+.taux__historique p,
+.conversion__resultat p { margin: 0; }
+
+.taux__actuel p + p { margin-block-start: var(--lf-space-8); }
+
+.taux__valeur {
+  font: var(--lf-font-display);
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-variant-numeric: var(--lf-numeric);
+  overflow-wrap: anywhere;
+}
+
+.taux__champs {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.taux .champ :is(input, select, textarea),
+.taux .bouton { min-height: 44px; }
+
+.taux__outils form > .lf-alerte { margin-block-end: var(--lf-space-16); }
+
+.taux__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-space-12);
+}
+
+.taux__succes { color: var(--lf-status-success); margin: 0; }
+.taux__actions .bouton[aria-busy="true"] { cursor: progress; }
+
+.conversion__champs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--lf-space-12);
+}
+
+.conversion__champs .champ:first-child { grid-column: 1 / -1; }
+
+.conversion__resultat {
+  display: grid;
+  gap: var(--lf-space-4);
+  padding: var(--lf-space-12);
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-background-subtle);
+}
+
+.taux__historique .lf-periode .champ { margin: 0; }
+
+.historique-taux {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+}
+
+.historique-taux li {
+  display: grid;
+  gap: var(--lf-space-4) var(--lf-space-16);
+  align-items: baseline;
+  min-height: 48px;
+  padding: var(--lf-space-12);
+}
+
+.historique-taux li + li { border-block-start: 1px solid var(--lf-border-default); }
+
+.historique-taux__valeur {
+  font-weight: 600;
+  font-variant-numeric: var(--lf-numeric);
+}
+
+.taux .confirmation__contenu { overflow-wrap: anywhere; }
+
+@media (min-width: 768px) {
+  .taux, .taux__outils { gap: var(--lf-space-24); }
+  .taux__outils { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .historique-taux li { grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.5fr); }
 }

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
@@ -60,10 +60,13 @@ describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
     })
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageNouvelleOperation />)
+    await utilisateur.type(await screen.findByLabelText('Montant'), '10.00')
     await utilisateur.click(await screen.findByRole('button', { name: 'Revenu' }))
     expect(screen.getByRole('heading', { name: 'Revenu' })).toBeInTheDocument()
     await utilisateur.click(screen.getByRole('button', { name: 'Transfert' }))
     expect(screen.getByRole('heading', { name: 'Transfert' })).toBeInTheDocument()
+    await utilisateur.click(screen.getByRole('button', { name: 'Dépense' }))
+    expect(screen.getByRole('textbox', { name: 'Montant', exact: true })).toHaveValue('10.00')
   })
 
   it('enregistre une opération « À qualifier »', async () => {
@@ -81,11 +84,41 @@ describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
     rendreAvecFournisseurs(<PageNouvelleOperation />)
     await utilisateur.click(await screen.findByRole('button', { name: 'À qualifier' }))
     expect(screen.getByRole('heading', { name: 'À qualifier' })).toBeInTheDocument()
-    await utilisateur.selectOptions(await screen.findByLabelText('Compte'), '1')
-    await utilisateur.selectOptions(screen.getByLabelText('Sens'), 'SORTIE')
-    await utilisateur.type(screen.getByLabelText('Montant'), '15.00')
+    const formulaire = within(screen.getByRole('form', { name: 'À qualifier' }))
+    await utilisateur.selectOptions(await formulaire.findByLabelText('Compte'), '1')
+    await utilisateur.selectOptions(formulaire.getByLabelText('Sens'), 'SORTIE')
+    await utilisateur.type(formulaire.getByLabelText('Montant'), '15.00')
     await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Opération « À qualifier » enregistrée.')).toBeInTheDocument()
     expect(corpsEnvoye).toEqual({ compte_id: 1, sens: 'SORTIE', montant: '15.00', devise: 'USD' })
+  })
+
+  it('simule le premier paiement dans sa devise et bloque l’enregistrement si le solde est insuffisant', async () => {
+    const compte = { ...COMPTE, devises: [...COMPTE.devises, { devise: 'CDF' }] }
+    const simulation = vi.fn(() => [200, { suffisant: false, solde_apres: { montant: '-100', devise: 'CDF' } }])
+    const enregistrer = vi.fn(() => [201, {}])
+    simulerApi({
+      'GET /comptes': () => [200, { elements: [compte] }],
+      'GET /devises': () => [200, [{ code: 'USD', active: true }, { code: 'CDF', active: true }]],
+      'GET /categories': () => [200, [{ id: 1, nom: 'Alimentation' }]],
+      'GET /comptes/1/sources': () => [200, []],
+      'POST /depenses/simulation': simulation,
+      'POST /depenses': enregistrer,
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageNouvelleOperation />)
+    await utilisateur.selectOptions(await screen.findByLabelText('Compte'), '1')
+    await utilisateur.type(screen.getByLabelText('Montant', { exact: true }), '20.00')
+    await utilisateur.selectOptions(screen.getByLabelText('Catégorie'), '1')
+    await utilisateur.click(screen.getByRole('checkbox', { name: /Régler seulement/ }))
+    await utilisateur.type(screen.getByLabelText('Montant réglé maintenant'), '200')
+    expect(screen.queryByLabelText(/Taux/)).not.toBeInTheDocument()
+    await utilisateur.selectOptions(screen.getByLabelText('Devise du premier paiement'), 'CDF')
+    expect(screen.getByLabelText(/Taux/)).toBeInTheDocument()
+    await utilisateur.click(screen.getByRole('button', { name: 'Simuler' }))
+    expect(await screen.findByText('Fonds insuffisants.')).toBeInTheDocument()
+    expect(simulation).toHaveBeenCalledWith({ compte_id: 1, montant: '200', devise: 'CDF' })
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+    expect(enregistrer).not.toHaveBeenCalled()
   })
 })

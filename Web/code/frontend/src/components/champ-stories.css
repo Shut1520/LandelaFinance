@@ -1,0 +1,21 @@
+.lf-champs-demo {
+  max-width: 28rem;
+  margin: auto;
+  padding: var(--lf-grid-margin);
+}
+.lf-champs-demo:has(.lf-champs-duo) { max-width: 64rem; }
+.lf-champs-demo form, .lf-champs-duo section {
+  padding: var(--lf-space-16);
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+  border-radius: var(--lf-radius-container);
+}
+.lf-champs-demo h1, .lf-champs-demo h2 {
+  margin: 0 0 var(--lf-space-20);
+  font: var(--lf-font-heading-3);
+}
+.lf-champs-duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--lf-space-16);
+}

@@ -1,0 +1,36 @@
+.lf-specimen {
+  max-width: 68rem;
+  margin: auto;
+  font: var(--lf-font-body);
+  color: var(--lf-text-primary);
+  background: var(--lf-background-surface);
+  padding: clamp(12px, 3vw, 32px);
+}
+.lf-specimen h1 { font: var(--lf-font-heading-2); margin: 0; }
+.lf-specimen-duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.lf-specimen section {
+  color: var(--lf-text-primary);
+  background: var(--lf-background-canvas);
+  border-radius: 12px;
+  padding: clamp(12px, 3vw, 24px);
+  overflow-wrap: anywhere;
+}
+.lf-specimen h2 { font: var(--lf-font-heading-3); margin: 0 0 16px; }
+.lf-specimen section > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--lf-border-default);
+}
+.lf-specimen small { font: var(--lf-font-caption); color: var(--lf-text-secondary); }
+.lf-specimen section p, .lf-specimen dl { margin: 4px 0 0; }
+.lf-specimen dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  font-variant-numeric: var(--lf-numeric);
+}
+.lf-specimen dd { margin: 0; justify-self: end; }

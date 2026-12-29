@@ -1,0 +1,105 @@
+.habitudes,
+.habitudes__section,
+.habitudes__formulaire,
+.habitudes__indicateur,
+.habitudes__dates,
+.habitudes__indicateurs,
+.habitudes__ventilation {
+  display: grid;
+  min-width: 0;
+  gap: var(--lf-space-16);
+}
+
+.habitudes { gap: var(--lf-space-24); }
+.habitudes__section { container-type: inline-size; }
+.habitudes__section + .habitudes__section {
+  padding-block-start: var(--lf-space-24);
+  border-block-start: 1px solid var(--lf-border-default);
+  scroll-margin-block-start: 6rem;
+}
+
+.habitudes :is(h1, h2, h3, p) { margin-block: 0; overflow-wrap: anywhere; }
+.habitudes__entete,
+.habitudes__options-comparaison {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: var(--lf-space-12);
+}
+
+.habitudes__options-comparaison { justify-content: flex-start; }
+.habitudes__entete .bouton { padding-inline: 0; }
+.habitudes__formulaire > .bouton { justify-self: start; }
+
+.habitudes__filtres,
+.habitudes__periode {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--lf-space-12);
+  margin: 0;
+  padding: var(--lf-space-12) var(--lf-space-16) var(--lf-space-16);
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+}
+
+.habitudes legend { font-weight: 600; }
+.habitudes .champ { margin: 0; }
+.habitudes__filtres .lf-periode { max-width: none; }
+.habitudes__filtres > p { grid-column: 1 / -1; }
+.habitudes__options-comparaison > .champ { flex: 0 1 15rem; }
+.habitudes :is(.bouton, .champ input, .champ select) { min-height: 44px; }
+
+.habitudes__indicateur { align-content: start; gap: var(--lf-space-8); }
+.habitudes__indicateur h3 { font: var(--lf-font-body); font-weight: 600; }
+.habitudes__indicateur .montant { justify-self: start; text-align: start; }
+.habitudes__indicateur .montant__valeur { font: var(--lf-font-heading-2); }
+
+.habitudes__registre { min-width: 0; }
+.habitudes__section .lf-registre { margin-block-end: 0; }
+.habitudes__registre--categorie table { min-width: 33rem; }
+.habitudes__registre--large table { min-width: 49rem; }
+.habitudes__registre--budgets { display: grid; gap: var(--lf-space-8); }
+.habitudes__registre--budgets table { min-width: 40rem; }
+.habitudes__section .lf-registre :is(th, td) { overflow-wrap: anywhere; }
+.habitudes__registre--large tbody th { min-width: 8rem; max-width: 16rem; }
+.habitudes__ventilation .lf-registre td.montant-cellule { white-space: normal; }
+
+.habitudes .an-constats {
+  display: grid;
+  gap: var(--lf-space-8);
+  margin: 0;
+}
+
+.habitudes .an-constat {
+  background: var(--lf-background-subtle);
+  border-inline-start: var(--lf-space-4) solid var(--lf-status-info);
+  border-radius: var(--lf-radius-control);
+  padding: var(--lf-space-12);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.habitudes .an-constat p {
+  color: var(--lf-text-secondary);
+  margin: var(--lf-space-4) 0 0;
+}
+
+.habitudes__aide-registre { display: none; }
+@container (max-width: 49rem) {
+  .habitudes__aide-registre { display: block; }
+}
+
+@media (min-width: 500px) {
+  .habitudes__periode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 720px) {
+  .habitudes__dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .habitudes__indicateurs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 980px) {
+  .habitudes__filtres { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+}

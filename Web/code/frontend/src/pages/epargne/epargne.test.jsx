@@ -59,10 +59,33 @@ describe('Épargne (EPA-01 à EPA-08)', () => {
     const resumeContribution = within(carte).getByText('Contribuer', { selector: 'summary' })
     await utilisateur.click(resumeContribution)
     const action = resumeContribution.closest('details')
-    await utilisateur.type(within(action).getByLabelText('Montant'), '10.00')
+    await utilisateur.type(within(action).getByLabelText('Montant de la contribution'), '10.00')
     await utilisateur.click(within(carte).getByRole('button', { name: 'Contribuer' }))
     expect(await screen.findByText('Contribution enregistrée.')).toBeInTheDocument()
     expect(api.mock.calls.some(([url, options]) =>
       options?.method === 'POST' && String(url).includes('/contributions'))).toBe(true)
+  })
+  it('charge les comptes paginés et garde la progression exacte d’un objectif dépassé', async () => {
+    let pages = 0
+    const api = simulerApi({
+      'GET /epargne/synthese': () => [200, { fonds_disponibles: [], par_devise: [], epargne_libre: [] }],
+      'GET /comptes': () => ++pages === 1
+        ? [200, { elements: [comptes[0]], curseur_suivant: 'apres-courant' }]
+        : [200, { elements: [comptes[1]] }],
+      'GET /objectifs-epargne': () => [200, { elements: [{
+        ...objectif, statut: 'ATTEINT', epargne: { montant: '125.00', devise: 'USD' }, progression_pct: '125.00',
+      }] }],
+    })
+    rendreAvecFournisseurs(<PageEpargne />)
+
+    expect(await screen.findByRole('option', { name: 'Coffre' })).toBeInTheDocument()
+    const consultations = api.mock.calls.map(([url]) => new URL(url)).filter(url => url.pathname.endsWith('/comptes'))
+    expect(consultations.map(url => url.searchParams.get('curseur'))).toEqual([null, 'apres-courant'])
+
+    const carte = await screen.findByRole('article', { name: 'Voyage' })
+    expect(within(carte).getByRole('progressbar')).toHaveAttribute('value', '100')
+    expect(within(carte).getByText('125,00 % de la cible · Objectif dépassé')).toBeInTheDocument()
+    expect(within(carte).queryByText('Modifier', { selector: 'summary' })).not.toBeInTheDocument()
+    expect(within(carte).getByText('Retirer', { selector: 'summary' })).toBeInTheDocument()
   })
 })

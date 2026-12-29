@@ -1,9 +1,4 @@
-@import '@fontsource/literata/400.css';
-@import '@fontsource/literata/600.css';
-@import '@fontsource/literata/400-italic.css';
-@import '@fontsource/schibsted-grotesk/400.css';
-@import '@fontsource/schibsted-grotesk/500.css';
-@import '@fontsource/schibsted-grotesk/600.css';
+@import './tokens/index.css';
 @import './variables.css';
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -12,20 +7,21 @@ body {
   margin: 0;
   background: var(--papier);
   color: var(--graphite);
-  font-family: var(--police-texte);
-  font-size: var(--taille-texte);
-  line-height: 1.5;
+  font: var(--lf-font-body);
+  font-variant-numeric: var(--lf-numeric);
 }
 
-h1, h2, h3 { font-family: var(--police-titre); font-weight: 600; margin: 0; }
-h1 { font-size: var(--taille-titre-page); }
-h2 { font-size: 20px; }
+h1, h2, h3 { margin: 0; }
+h1 { font: var(--lf-font-heading-1); font-size: var(--taille-titre-page); }
+h2 { font: var(--lf-font-heading-2); }
+h3 { font: var(--lf-font-heading-3); }
+h1, h2, h3, input, time, .montant { font-variant-numeric: var(--lf-numeric); }
 
 a { color: var(--encre-bleue); }
 
 :focus-visible { outline: 2px solid var(--encre-bleue); outline-offset: 2px; }
 
-.legende { font-size: var(--taille-legende); color: var(--graphite-doux); }
+.legende { font: var(--lf-font-caption); font-variant-numeric: var(--lf-numeric); color: var(--graphite-doux); }
 
 .visuellement-cache {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -42,4 +38,4 @@ a { color: var(--encre-bleue); }
 
 /* Barre de filtres d'une liste (devise, période). */
 .filtres { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin: 20px 0 8px; }
-.filtres .champ { min-width: 160px; }
+.filtres > .champ { min-width: min(100%, 10rem); }

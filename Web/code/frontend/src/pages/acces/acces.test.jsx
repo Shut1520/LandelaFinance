@@ -20,6 +20,8 @@ describe('Garde de session', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
     rendre()
     expect(await screen.findByRole('alert')).toHaveTextContent('ne répond pas')
+    expect(screen.getByRole('heading', { name: 'Vérification de la session impossible' })).toHaveFocus()
+    expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
     simulerApi({ 'GET /auth/session': () => [200, SESSION_OUVERTE] })
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
     expect(await screen.findByText('Application ouverte')).toBeInTheDocument()
@@ -41,9 +43,12 @@ describe('Premier lancement (AUT-01)', () => {
 
     expect(await screen.findByText('K7QD-92LM-X4RT-B8WE')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Votre code de récupération' })).toHaveFocus()
+    expect(screen.queryByLabelText('Nom d’utilisateur')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Mot de passe', { exact: true })).not.toBeInTheDocument()
+    expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
     const envoi = api.mock.calls.find(([, o]) => o?.method === 'POST')
     expect(JSON.parse(envoi[1].body)).toEqual({ nom_utilisateur: 'emmanuel', mot_de_passe: 'motdepasse-solide' })
-    const continuer = screen.getByRole('button', { name: 'Continuer vers FinTrack' })
+    const continuer = screen.getByRole('button', { name: 'Continuer vers LandelaFinance' })
     expect(continuer).toBeDisabled()
     await utilisateur.click(screen.getByLabelText('J’ai noté ce code'))
     await utilisateur.click(continuer)
@@ -127,6 +132,42 @@ describe('Connexion (AUT-02)', () => {
     expect(await screen.findByText('Application ouverte')).toBeInTheDocument()
   })
 
+  it('attend la réponse du serveur et ignore plusieurs soumissions au clavier', async () => {
+    const utilisateur = userEvent.setup()
+    const attente = Promise.withResolvers()
+    const api = simulerApi({ 'GET /auth/session': () => [200, SESSION_FERMEE], 'POST /auth/connexion': () => [200, SESSION_OUVERTE] })
+    vi.stubGlobal('fetch', (url, options) => {
+      const reponse = api(url, options)
+      return options?.method === 'POST' ? attente.promise.then(() => reponse) : reponse
+    })
+    rendre()
+    await utilisateur.type(await screen.findByLabelText('Nom d’utilisateur'), 'emmanuel')
+    const motDePasse = screen.getByLabelText('Mot de passe')
+    await utilisateur.type(motDePasse, 'motdepasse-solide')
+    try {
+      await utilisateur.keyboard('{Enter}{Enter}')
+      expect(await screen.findByText('Connexion en cours…')).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Se connecter' })).toHaveAttribute('aria-disabled', 'true')
+      expect(motDePasse).toHaveFocus()
+      expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
+      expect(api.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1)
+    } finally {
+      attente.resolve()
+    }
+    expect(await screen.findByText('Application ouverte')).toBeInTheDocument()
+  })
+
+  it('permet le retour depuis la récupération sans changer de route', async () => {
+    simulerApi({ 'GET /auth/session': () => [200, SESSION_FERMEE] })
+    const utilisateur = userEvent.setup()
+    rendre()
+    await utilisateur.click(await screen.findByRole('button', { name: 'Mot de passe oublié ?' }))
+    expect(screen.getByRole('heading', { name: 'Retrouver l’accès' })).toHaveFocus()
+    await utilisateur.click(screen.getByRole('button', { name: 'Retour à la connexion' }))
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
+    expect(screen.getByLabelText('Mot de passe')).toHaveValue('')
+  })
+
   it('n’affiche l’erreur qu’après un échec', async () => {
     await seConnecter(() => [401, { code: 'IDENTIFIANTS_INVALIDES', message: 'Identifiants incorrects.', details: {} }])
     expect(await screen.findByRole('alert')).toHaveTextContent('Identifiants incorrects.')
@@ -154,11 +195,18 @@ describe('Récupération (AUT-06)', () => {
 
     expect(await screen.findByText('NVCD-QX4R-TB8W-E7QD')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Votre code de récupération' })).toHaveFocus()
+    expect(screen.queryByLabelText('Code de récupération')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument()
+    expect(screen.queryByText('Application ouverte')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retour à la connexion' })).toBeDisabled()
     const envoi = api.mock.calls.find(([, o]) => o?.method === 'POST')
     expect(JSON.parse(envoi[1].body)).toEqual({ code_recuperation: 'k7qd 92lm x4rt b8we', nouveau_mot_de_passe: 'nouveau-secret-1' })
     await utilisateur.click(screen.getByLabelText('J’ai noté ce code'))
     await utilisateur.click(screen.getByRole('button', { name: 'Retour à la connexion' }))
     expect(within(screen.getByRole('main')).getByRole('button', { name: 'Se connecter' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toHaveFocus()
+    expect(screen.getByLabelText('Mot de passe')).toHaveValue('')
+    expect(screen.queryByText('NVCD-QX4R-TB8W-E7QD')).not.toBeInTheDocument()
   })
 
   it('garde le nouveau code affiché malgré un rafraîchissement de session en échec', async () => {

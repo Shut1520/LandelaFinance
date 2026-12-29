@@ -1,0 +1,32 @@
+:is(.lf-badge, .lf-alerte) {
+  --ton: var(--lf-text-secondary);
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: var(--lf-background-subtle);
+}
+:is(.lf-badge, .lf-alerte)[data-ton="info"] { --ton: var(--lf-status-info); }
+:is(.lf-badge, .lf-alerte)[data-ton="succes"] { --ton: var(--lf-status-success); }
+:is(.lf-badge, .lf-alerte)[data-ton="attention"] { --ton: var(--lf-status-warning); }
+:is(.lf-badge, .lf-alerte)[data-ton="danger"] { --ton: var(--lf-status-danger); }
+.lf-badge {
+  display: inline-block;
+  padding: var(--lf-space-4) var(--lf-space-8);
+  font: var(--lf-font-caption);
+  font-weight: 500;
+  color: var(--ton);
+  border: 1px solid currentColor;
+  border-radius: var(--lf-radius-full);
+}
+.lf-alerte {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lf-space-12);
+  padding: var(--lf-space-12) var(--lf-space-16);
+  border-inline-start: var(--lf-space-4) solid var(--ton);
+  border-radius: var(--lf-radius-container);
+  color: var(--lf-text-primary);
+  font: var(--lf-font-body);
+}
+.lf-alerte svg, .lf-alerte strong { color: var(--ton); }
+.lf-alerte strong { display: block; margin-bottom: var(--lf-space-4); }

@@ -1,0 +1,20 @@
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --lf-background-canvas: var(--lf-ivory-200);
+  --lf-background-surface: var(--lf-ivory-50);
+  --lf-background-subtle: var(--lf-ivory-100);
+  --lf-background-navigation: var(--lf-slate-600);
+  --lf-text-primary: var(--lf-slate-600);
+  --lf-text-secondary: var(--lf-support-slate-secondary);
+  --lf-text-on-navigation: var(--lf-ivory-200);
+  --lf-border-default: var(--lf-neutral-border-light);
+  --lf-border-strong: var(--lf-support-slate-border);
+  --lf-accent-primary: var(--lf-ember-500);
+  --lf-accent-hover: var(--lf-support-ember-hover);
+  --lf-accent-foreground: var(--lf-neutral-ink);
+  --lf-status-success: var(--lf-support-success-light);
+  --lf-status-danger: var(--lf-support-danger-light);
+  --lf-status-warning: var(--lf-support-warning-light);
+  --lf-status-info: var(--lf-support-info-light);
+}

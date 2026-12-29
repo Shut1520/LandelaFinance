@@ -1,16 +1,92 @@
-.tableau__periode { max-width: 520px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-.tableau__soldes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
-.tableau__soldes article { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
-.tableau__soldes article > .legende { display: block; margin-bottom: 8px; }
-.tableau__grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.tableau__grille section, .tableau__evolution { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; margin-bottom: 16px; }
-.tableau__grille section p { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--trait-pale); padding: 8px 0; }
-.tableau__total { font-weight: 600; }
-.tableau__evolution-ligne { display: grid; grid-template-columns: 100px 1fr 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--trait-pale); }
+.tableau {
+  display: grid;
+  gap: var(--lf-space-16);
+}
 
-@media (max-width: 720px) {
-  .tableau__periode { grid-template-columns: 1fr; }
-  .tableau__soldes { grid-template-columns: 1fr; }
-  .tableau__grille { grid-template-columns: 1fr; }
-  .tableau__evolution-ligne { grid-template-columns: 1fr; }
+.tableau__filtre {
+  max-width: 36rem;
+}
+
+.tableau__filtre .champ { margin-bottom: 0; }
+.tableau__titre { margin-bottom: var(--lf-space-12); }
+.tableau__titre .legende { margin: var(--lf-space-4) 0 0; }
+
+.tableau__indicateurs, .tableau__grille {
+  display: grid;
+  gap: var(--lf-grid-gutter);
+  align-items: start;
+}
+
+.tableau__indicateurs { align-items: stretch; }
+.tableau__indicateur {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--lf-space-12);
+  align-items: flex-start;
+}
+.tableau .tableau__indicateur > h3 {
+  margin: 0;
+  color: var(--lf-text-secondary);
+  font: var(--lf-font-body);
+  font-weight: 500;
+}
+.tableau__indicateur > .montant { text-align: start; }
+.tableau__indicateur:not(.tableau__indicateur--solde) .montant__valeur {
+  font: var(--lf-font-heading-2);
+}
+.tableau__indicateur--solde { border-inline-start: 4px solid var(--lf-accent-primary); }
+.tableau .tableau__indicateur--solde .montant__valeur {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.tableau .tableau__panneau > h2 {
+  font: var(--lf-font-heading-2);
+  margin-bottom: var(--lf-space-16);
+}
+.tableau__soldes-actuels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--lf-space-16);
+}
+
+.tableau__lignes, .tableau__chronologie, .tableau__chronologie dl {
+  margin: 0;
+  padding: 0;
+}
+.tableau__chronologie { list-style: none; }
+.tableau__lignes > div, .tableau__total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--lf-space-12);
+}
+.tableau__lignes > div, .tableau__chronologie > li {
+  border-block-end: 1px solid var(--lf-border-default);
+  padding-block: var(--lf-space-12);
+}
+.tableau dd { margin: 0; }
+.tableau__lignes dd, .tableau__total .montant { text-align: end; }
+.tableau__part { display: block; }
+.tableau__total { font-weight: 600; }
+.tableau__taux { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--lf-space-8); }
+.tableau__taux a { color: var(--lf-status-info); }
+.tableau__chronologie > li > time { font-weight: 600; }
+.tableau__chronologie dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--lf-space-8) var(--lf-space-12);
+  margin-top: var(--lf-space-4);
+}
+.tableau__chronologie dt { color: var(--lf-text-secondary); font: var(--lf-font-caption); }
+
+@media (min-width: 390px) {
+  .tableau__indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .tableau { gap: var(--lf-space-24); }
+}
+@media (min-width: 1024px) {
+  .tableau__indicateurs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tableau__grille { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 }

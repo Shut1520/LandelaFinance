@@ -1,0 +1,55 @@
+.lf-registre {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block-end: var(--lf-space-16);
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+  font: var(--lf-font-body);
+}
+
+.lf-registre:focus-visible {
+  outline: 2px solid var(--lf-status-info);
+  outline-offset: 2px;
+}
+
+.lf-registre table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-registre caption {
+  padding: var(--lf-space-16);
+  text-align: left;
+  font: var(--lf-font-heading-3);
+}
+
+.lf-registre :is(th, td) {
+  padding: var(--lf-space-12) var(--lf-space-16);
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+  max-width: 32rem;
+}
+
+.lf-registre th { font-weight: 500; }
+.lf-registre thead {
+  font: var(--lf-font-caption);
+  color: var(--lf-text-secondary);
+  background: var(--lf-background-subtle);
+}
+
+.lf-registre :is(tbody, tfoot) tr { border-top: 1px solid var(--lf-border-default); }
+.lf-registre tbody tr:is(:hover, :focus-within) { background: var(--lf-background-subtle); }
+.lf-registre tfoot { font-weight: 600; }
+.lf-registre .montant-cellule { text-align: right; }
+.lf-registre td.montant-cellule { white-space: nowrap; }
+.lf-registre a { color: var(--lf-status-info); }
+
+@media (max-width: 767px) {
+  .lf-registre :is(th, td) { padding-inline: var(--lf-space-12); }
+}

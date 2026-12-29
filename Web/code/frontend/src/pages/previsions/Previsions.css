@@ -1,38 +1,154 @@
-.previsions__filtres { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 16px 0; }
-.previsions__occurrences { margin: 24px 0; padding: 16px 20px; background: var(--feuille); border: 1px solid var(--trait-pale); }
-.previsions__occurrences-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
-.previsions__occurrences-liste { padding-left: 20px; }
-.previsions__liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.previsions__carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px; }
-.previsions__carte header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-.previsions__carte h2 { margin: 0 0 8px; }
-.previsions__statut { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
-.previsions__statut--prevue { background: var(--surligneur); }
-.previsions__statut--realisee { background: #e8f4eb; }
-.previsions__statut--annulee { background: #eceae6; }
-.previsions__statut--reportee { background: #e3ecf7; }
-.previsions__statut--en_retard { background: #f9e8e3; }
-.previsions__estimation { display: inline-block; margin-left: 8px; font-size: 13px; font-style: italic; }
-.previsions__echeance { margin: 0; text-align: right; }
-.previsions__frais { padding-left: 20px; }
-.previsions__actions { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; margin-top: 16px; }
-.previsions__sous-formulaire { flex: 1 1 240px; border: 1px solid var(--trait-pale); padding: 10px; }
-.previsions__sous-formulaire summary { cursor: pointer; font-weight: 600; }
-.previsions__sous-formulaire form { display: grid; gap: 10px; margin-top: 12px; }
-.previsions__formulaire { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; max-width: 900px; margin: 24px 0; padding: 20px; background: var(--feuille); border: 1px solid var(--trait-pale); }
-.previsions__formulaire > [role="alert"] { grid-column: 1 / -1; }
-.previsions__recurrence { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; border: 1px solid var(--trait-pale); padding: 12px; }
-.previsions__frais-champs { border: 1px solid var(--trait-pale); padding: 10px; display: grid; gap: 10px; }
-.previsions__frais-ligne { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
-
-@media (max-width: 800px) {
-  .previsions__liste { grid-template-columns: 1fr; }
-  .previsions__formulaire { grid-template-columns: 1fr 1fr; }
-  .previsions__recurrence { grid-template-columns: 1fr 1fr; }
+.previsions,
+.previsions__grille,
+.previsions__registre,
+.previsions__carte,
+.previsions__occurrences,
+.previsions__occurrences-form,
+.previsions__actions,
+.previsions__action-form {
+  display: grid;
+  min-width: 0;
+  gap: var(--lf-space-16);
 }
 
-@media (max-width: 640px) {
-  .previsions__formulaire, .previsions__recurrence { grid-template-columns: 1fr; }
-  .previsions__carte header { flex-direction: column; }
-  .previsions__echeance { text-align: left; }
+.previsions__grille { align-items: start; }
+
+.previsions :is(h1, h2, h3, h4, p, dl) {
+  margin-block: 0;
+  overflow-wrap: anywhere;
+}
+
+.previsions__ligne,
+.previsions__badges,
+.previsions__commandes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-space-8) var(--lf-space-12);
+}
+
+.previsions__ligne { justify-content: space-between; }
+
+.previsions__filtres,
+.previsions__action-champs,
+.previsions__frais-reels {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.previsions__filtres {
+  display: grid;
+  gap: var(--lf-space-12);
+  padding: var(--lf-space-12) var(--lf-space-16);
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+}
+
+.previsions__filtres legend,
+.previsions__frais-reels legend {
+  font-weight: 600;
+}
+
+.previsions__dates,
+.previsions__action-champs,
+.previsions__frais-saisie {
+  display: grid;
+  min-width: 0;
+  gap: var(--lf-space-12);
+}
+
+.previsions .champ { margin: 0; }
+.previsions .champ :is(input, select, textarea) { min-width: 0; width: 100%; }
+.previsions :is(.bouton, input, select, textarea, summary) { min-height: 44px; }
+.previsions a.bouton { text-decoration: none; }
+.previsions :is(.bouton, summary) { overflow-wrap: anywhere; }
+
+.previsions__mesures,
+.previsions__infos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: var(--lf-space-8);
+}
+
+.previsions__mesures > div {
+  min-width: 0;
+  padding: var(--lf-space-8) var(--lf-space-12);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-background-subtle);
+}
+
+.previsions__mesures dt,
+.previsions__infos dt {
+  color: var(--lf-text-secondary);
+  font: var(--lf-font-caption);
+}
+
+.previsions__mesures dd,
+.previsions__infos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.previsions__mesures--echeance dd:not(.legende),
+.previsions__mesures--echeance .montant { font: var(--lf-font-heading-3); }
+
+.previsions__occurrences-liste,
+.previsions__frais ul {
+  display: grid;
+  gap: var(--lf-space-8);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.previsions__occurrences-liste > li,
+.previsions__frais li {
+  min-width: 0;
+  display: grid;
+  gap: var(--lf-space-4);
+  padding-block: var(--lf-space-8);
+  border-block-start: 1px solid var(--lf-border-default);
+  overflow-wrap: anywhere;
+}
+
+.previsions__occurrences-form > .bouton,
+.previsions__action-form > .bouton,
+.previsions__registre > .bouton {
+  justify-self: start;
+}
+
+.previsions__details { border-block-start: 1px solid var(--lf-border-default); }
+.previsions__details summary { align-content: center; cursor: pointer; font-weight: 600; }
+.previsions__details summary:focus-visible { outline-offset: 2px; }
+
+.previsions__sous-action {
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-control);
+  padding-inline: var(--lf-space-12);
+}
+
+.previsions__action-form { padding-block: var(--lf-space-8) var(--lf-space-12); }
+.previsions__frais-reels { grid-column: 1 / -1; }
+.previsions__frais-saisie { margin-block-end: var(--lf-space-12); }
+
+@media (min-width: 375px) {
+  .previsions__filtres .previsions__dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 400px) {
+  .previsions__dates,
+  .previsions__action-champs,
+  .previsions__frais-saisie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 660px) {
+  .previsions__filtres { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+
+@media (min-width: 1100px) {
+  .previsions__grille { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--lf-space-24); }
+  .previsions__occurrences .previsions__dates { grid-template-columns: minmax(0, 1fr); }
 }

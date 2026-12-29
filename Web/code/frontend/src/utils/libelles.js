@@ -7,7 +7,7 @@ export const MESSAGES_ERREUR = {
   NON_AUTHENTIFIE: 'Votre session est terminée. Reconnectez-vous.',
   REQUETE_REFUSEE: 'Requête refusée.',
   INTERNE: 'Une erreur inattendue est survenue. Réessayez.',
-  RESEAU: 'Le serveur FinTrack ne répond pas. Vérifiez qu’il est lancé.',
+  RESEAU: 'Le serveur LandelaFinance ne répond pas. Vérifiez qu’il est lancé.',
   IDENTIFIANTS_INVALIDES: 'Identifiants incorrects.',
   TAUX_NON_INITIALISE: 'Aucun taux USD/CDF n’est encore fixé.',
 }

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
@@ -113,7 +113,7 @@ describe('Habitudes et comparaison (ANA-02, ANA-03)', () => {
     expect(await screen.findByRole('heading', { name: 'Comparer deux périodes' })).toBeInTheDocument()
     expect(await screen.findByText('Réelles, planifiées, non planifiées, prévisionnelles')).toBeInTheDocument()
     expect(screen.getByText('Dont non planifiées')).toBeInTheDocument()
-    expect(screen.getByText('Dépassements de budget')).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Dépassements de budget sur la période' })).toBeInTheDocument()
     expect(screen.getAllByText(/Plus forte hausse/).length).toBeGreaterThan(0)
     expect(screen.getByText('Budget alimentation')).toBeInTheDocument()
   })
@@ -122,7 +122,7 @@ describe('Habitudes et comparaison (ANA-02, ANA-03)', () => {
     const espion = simuler()
     const utilisateur = userEvent.setup()
     rendreAvecFournisseurs(<PageHabitudes />)
-    await screen.findByText('Comparer deux périodes')
+    await screen.findByRole('table', { name: 'Comparaison des périodes' })
 
     await utilisateur.click(screen.getByRole('button', { name: 'Proposer la période équivalente' }))
     const courante = bornesDuMois('')
@@ -136,8 +136,8 @@ describe('Habitudes et comparaison (ANA-02, ANA-03)', () => {
     simuler({ ...HABITUDES, non_converties: 2, cumul_significatif: null, total_depenses: null, petites_depenses: [] })
     rendreAvecFournisseurs(<PageHabitudes />)
 
-    expect(await screen.findByText(/2 dépense\(s\) non convertie\(s\)/)).toBeInTheDocument()
-    expect(screen.getByText('Aucune petite dépense sur cette période.')).toBeInTheDocument()
+    expect(await screen.findByText(/2 dépenses non converties/)).toBeInTheDocument()
+    expect(screen.getByText('Aucune petite dépense identifiée parmi les dépenses converties.')).toBeInTheDocument()
   })
 
   it('affiche l’erreur de chargement des habitudes', async () => {
@@ -149,5 +149,42 @@ describe('Habitudes et comparaison (ANA-02, ANA-03)', () => {
 
     expect(await screen.findByText('Une erreur inattendue est survenue. Réessayez.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument()
+  })
+
+  it('applique le seuil avec une virgule uniquement à la validation des filtres', async () => {
+    const espion = simuler()
+    rendreAvecFournisseurs(<PageHabitudes />)
+    await screen.findByText('Seuil appliqué')
+    const appelsHabitudes = () => espion.mock.calls.map(([url]) => new URL(url))
+      .filter(url => url.pathname.endsWith('/analyses/habitudes'))
+    expect(appelsHabitudes()).toHaveLength(1)
+
+    fireEvent.change(screen.getByLabelText('Seuil d’une petite dépense'), { target: { value: '7,25' } })
+    expect(appelsHabitudes()).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Appliquer les filtres' }))
+    await waitFor(() => expect(appelsHabitudes()).toHaveLength(2))
+    expect(appelsHabitudes().at(-1).searchParams.get('seuil_petite_depense')).toBe('7.25')
+  })
+
+  it('bloque une période inversée sans masquer les habitudes', async () => {
+    const espion = simuler()
+    rendreAvecFournisseurs(<PageHabitudes />)
+    await screen.findByRole('table', { name: 'Comparaison des périodes' })
+    await screen.findByText('Seuil appliqué')
+    const appelsComparaison = () => espion.mock.calls.map(([url]) => new URL(url))
+      .filter(url => url.pathname.endsWith('/analyses/comparaison'))
+    const avant = appelsComparaison().length
+    const fin = screen.getByLabelText('Référence — fin')
+    fireEvent.change(fin, { target: { value: '2000-01-01' } })
+
+    expect(fin).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByRole('table', { name: 'Comparaison des périodes' })).not.toBeInTheDocument()
+    expect(screen.getByText('Seuil appliqué')).toBeVisible()
+    expect(appelsComparaison()).toHaveLength(avant)
+
+    const debut = screen.getByLabelText('Référence — début').value
+    fireEvent.change(fin, { target: { value: debut } })
+    await waitFor(() => expect(appelsComparaison()).toHaveLength(avant + 1))
+    expect(appelsComparaison().at(-1).searchParams.get('fin_a')).toBe(debut)
   })
 })

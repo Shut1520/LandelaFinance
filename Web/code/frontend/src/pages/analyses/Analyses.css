@@ -1,17 +1,4 @@
 .analyses__filtres { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; margin-bottom: 16px; }
-.analyses__periode { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 12px; }
-.analyses__options { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; }
-.analyses__case { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
-.analyses__entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; margin: 20px 0; }
-.analyses__total { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px 24px; min-width: 260px; }
-.analyses__total > .legende { display: block; margin-bottom: 8px; }
-.analyses__constat { margin: 0; color: var(--graphite-doux); }
-.analyses__liste { list-style: none; padding: 0; margin: 0; }
-.analyses__ligne { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 16px 20px; margin-bottom: 12px; }
-.analyses__ligne-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 10px; }
-.analyses__libelle { font-family: var(--police-titre); font-size: 18px; }
-.analyses__jauge { height: 8px; background: var(--trait-pale); overflow: hidden; margin-bottom: 6px; }
-.analyses__jauge-remplie { display: block; height: 100%; background: var(--encre-bleue); }
 
 /* Blocs partagés des analyses avancées et des rapports (L3-AN). */
 .an-bloc { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 20px 24px; margin-bottom: 16px; }
@@ -20,14 +7,6 @@
 .an-carte { background: var(--feuille); border: 1px solid var(--trait-pale); padding: 16px 20px; min-width: 200px; flex: 1 1 200px; }
 .an-carte > .legende { display: block; margin-bottom: 6px; }
 .an-carte .legende { display: block; margin-top: 6px; }
-.an-table-wrap { overflow-x: auto; }
-.an-table { border-collapse: collapse; width: 100%; min-width: 560px; }
-.an-table caption { text-align: left; font-weight: bold; padding-bottom: 8px; }
-.an-table th, .an-table td { border-bottom: 1px solid var(--trait-pale); padding: 8px 10px; text-align: left; vertical-align: top; }
-.an-table thead th { color: var(--graphite-doux); font-weight: normal; }
-.an-badge { display: inline-block; border: 1px solid var(--trait-pale); padding: 1px 8px; font-size: 12px; }
-.an-badge--hausse { border-color: var(--encre-bleue); color: var(--encre-bleue); }
-.an-badge--bon { border-color: var(--trait-fonce, var(--graphite-doux)); }
 .an-constats { list-style: none; padding: 0; margin: 12px 0 0; }
 .an-constat { border-left: 3px solid var(--encre-bleue); padding: 4px 0 4px 12px; margin-bottom: 12px; }
 .an-constat p { margin: 4px 0 0; color: var(--graphite-doux); }
@@ -35,15 +14,7 @@
 .an-dates { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
 .an-actions { margin-top: 12px; }
 
-@media (max-width: 900px) {
-  .analyses__periode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 @media (max-width: 720px) {
   .analyses__filtres { flex-direction: column; align-items: stretch; }
-  .analyses__periode { grid-template-columns: 1fr; }
-  .analyses__options { flex-direction: column; align-items: stretch; gap: 12px; }
-  .analyses__entete { flex-direction: column; align-items: stretch; }
-  .analyses__total { min-width: 0; }
-  .analyses__ligne-entete { flex-direction: column; gap: 4px; }
 }

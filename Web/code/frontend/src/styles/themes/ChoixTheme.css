@@ -1,0 +1,11 @@
+.lf-choix-theme {
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+  border: 1px solid var(--lf-border-strong);
+  border-radius: var(--lf-radius-control);
+  font: var(--lf-font-body);
+  min-height: 44px;
+  padding-inline: var(--lf-space-8);
+  cursor: pointer;
+}
+.lf-choix-theme:focus-visible { outline: 2px solid var(--lf-status-info); outline-offset: 2px; }

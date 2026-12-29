@@ -1,45 +1,77 @@
-import { useQuery } from '@tanstack/react-query'
-import EtatRequete from '../../components/EtatRequete.jsx'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { useTitrePage } from '../../hooks/useTitrePage.js'
-import { CLES_TAUX, lireTauxCourant } from '../../services/taux.js'
-import { formaterDate } from '../../utils/libelles.js'
-import { formaterTaux } from '../../utils/montants.js'
-import Conversion from './Conversion.jsx'
-import FormulaireTaux from './FormulaireTaux.jsx'
-import HistoriqueTaux from './HistoriqueTaux.jsx'
-import './Taux.css'
+import { nouvelleCleIdempotence } from '../../services/api.js'
+import { CLES } from '../../services/comptes.js'
+import { AUTRE_DEVISE, CLES_TAUX, fixerTaux, lireHistoriqueTaux, lireTauxCourant, simulerConversion } from '../../services/taux.js'
+import { parametresPeriode, verifierPeriode } from '../../utils/periodes.js'
+import Taux from './Taux.jsx'
 
-/** Taux USD/CDF (FXR-01 à FXR-04) : toujours fixé par l'utilisateur, jamais mis à jour tout seul. */
 export default function PageTaux() {
   useTitrePage('Taux de change')
+  const client = useQueryClient()
   const courant = useQuery({ queryKey: CLES_TAUX.courant, queryFn: lireTauxCourant })
-  // Aucun taux n'est un état normal du premier usage, pas une panne.
-  const aucun = courant.error?.code === 'TAUX_NON_INITIALISE'
-  const taux = aucun ? null : courant.data
-  return (
-    <section className="taux">
-      <h1>Taux de change</h1>
-      <section className="taux__actuel" aria-labelledby="titre-taux-actuel">
-        <h2 id="titre-taux-actuel" className="legende">Taux actuel</h2>
-        {!aucun && <EtatRequete requete={courant} />}
-        {aucun && <p>Aucun taux n’est encore fixé. Fixez le taux de départ ci-dessous pour convertir entre USD et CDF.</p>}
-        {taux && (
-          <>
-            <p className="taux__valeur">1 USD = {formaterTaux(taux.taux)} CDF</p>
-            <p className="legende">
-              Fixé par vous le {formaterDate(taux.fixe_le)}{taux.motif ? `, motif : « ${taux.motif} »` : ''}. Il ne change jamais
-              tout seul, et les anciennes opérations gardent le taux de leur époque.
-            </p>
-          </>
-        )}
-      </section>
-      {(taux || aucun) && (
-        <div className="taux__outils">
-          <FormulaireTaux courant={taux} />
-          <Conversion tauxConnu={taux !== null} />
-        </div>
-      )}
-      <HistoriqueTaux />
-    </section>
-  )
+  const [periode, choisirPeriode] = useState({ periode: 'ANNEE', debut: '', fin: '' })
+  const erreurPeriode = verifierPeriode(periode)
+  const filtres = erreurPeriode ? null : parametresPeriode(periode)
+  const historique = useInfiniteQuery({
+    queryKey: CLES_TAUX.historique(filtres),
+    queryFn: ({ pageParam }) => lireHistoriqueTaux({ ...filtres, curseur: pageParam }),
+    initialPageParam: undefined,
+    getNextPageParam: page => page.curseur_suivant ?? undefined,
+    enabled: filtres !== null,
+  })
+  const cleFixation = useRef(null)
+  const fixation = useMutation({
+    mutationFn: corps => {
+      cleFixation.current ??= nouvelleCleIdempotence()
+      return fixerTaux(corps, cleFixation.current)
+    },
+    onSuccess: taux => {
+      cleFixation.current = null
+      client.setQueryData(CLES_TAUX.courant, taux)
+      client.invalidateQueries({ queryKey: CLES_TAUX.tous })
+      client.invalidateQueries({ queryKey: CLES.patrimoine })
+    },
+  })
+  const conversion = useConversion(courant.data)
+
+  return <Taux courant={courant} fixation={fixation} conversion={conversion}
+    historique={{ requete: historique, periode, choisirPeriode, erreurPeriode }} />
+}
+
+const DELAI_SAISIE_MS = 300
+
+function useConversion(taux) {
+  const [source, setSource] = useState('USD')
+  const [montant, saisirMontant] = useState(null)
+  const [montantPose, poserMontant] = useState(null)
+
+  useEffect(() => {
+    if (montant === null) return
+    const minuterie = setTimeout(() => poserMontant(montant), DELAI_SAISIE_MS)
+    return () => clearTimeout(minuterie)
+  }, [montant])
+
+  const concorde = montant !== null && montant === montantPose
+  const simulation = useQuery({
+    queryKey: [...CLES_TAUX.tous, 'simulation', taux?.id, montantPose, source],
+    queryFn: () => simulerConversion({ montant: montantPose, devise_source: source, devise_cible: AUTRE_DEVISE[source] }),
+    enabled: Boolean(taux) && concorde,
+    retry: false,
+  })
+
+  function choisirSource(code) {
+    if (code === source) return
+    setSource(code)
+    saisirMontant(null)
+    poserMontant(null)
+  }
+
+  return {
+    source, choisirSource, saisirMontant,
+    resultat: concorde ? simulation.data : undefined,
+    erreur: concorde ? simulation.error : null,
+    enCalcul: Boolean(taux) && montant !== null && (!concorde || simulation.isFetching),
+  }
 }

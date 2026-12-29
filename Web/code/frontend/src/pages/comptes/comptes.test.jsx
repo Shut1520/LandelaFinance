@@ -53,7 +53,27 @@ describe('Comptes (CPT-01, CPT-06, CPT-07, CPT-11)', () => {
     expect((await screen.findByText(/convertis au taux/)).textContent)
       .toBe('235\u00A0000\u00A0CDF et 120,00\u00A0USD, convertis au taux de 2\u00A0800 CDF pour 1 USD.')
     expect(screen.getByText('203,93')).toBeInTheDocument()
-    expect(document.title).toBe('Comptes · FinTrack')
+    expect(document.title).toBe('Comptes · LandelaFinance')
+  })
+
+  it('sur mobile, distingue un solde nul d’une devise non détenue dans une seule liste', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }))
+    const sansFonds = { ...MPESA, devises: [{ devise: 'CDF', solde: m('0', 'CDF') }] }
+    simulerApi({
+      'GET /comptes': () => [200, { elements: [sansFonds] }],
+      'GET /patrimoine': () => [200, PATRIMOINE],
+      'GET /devises': () => [200, DEVISES],
+    })
+    rendreAvecFournisseurs(<PageComptes />)
+    const liste = await screen.findByRole('list', { name: 'Soldes des comptes' })
+    const carte = within(liste).getByRole('listitem')
+    expect(within(carte).getAllByRole('term').map(terme => terme.textContent)).toEqual(['USD', 'CDF'])
+    expect(within(carte).getByText('Pas de USD')).toBeInTheDocument()
+    expect(within(carte).getByText('0')).toBeInTheDocument()
+    expect(within(carte).getByRole('link', { name: 'Mouvements de M-Pesa' })).toHaveAttribute('href', '/comptes/2/mouvements')
+    expect(screen.queryByRole('table', { name: 'Soldes des comptes' })).not.toBeInTheDocument()
   })
 
   it('sans taux, montre chaque devise à part et invite à fixer le taux', async () => {
@@ -203,7 +223,7 @@ describe('Modifier un compte (CPT-04, CPT-05, CPT-08)', () => {
     // Le formulaire n'est pas remonté : le succès est annoncé et le focus reste sur le bouton.
     expect(screen.getByText('Enregistré.')).toBeInTheDocument()
     expect(enregistrer).toHaveFocus()
-    expect(enregistrer).toBeDisabled()
+    expect(enregistrer).toHaveAttribute('aria-disabled', 'true')
     expect(JSON.parse(urlDe(api, 'PATCH', '/comptes/2')[0][1].body)).toEqual({ nom: 'Orange Money', type_compte: 'MONNAIE_MOBILE' })
 
     await utilisateur.click(screen.getByRole('button', { name: 'En faire un compte d’épargne' }))
@@ -213,6 +233,8 @@ describe('Modifier un compte (CPT-04, CPT-05, CPT-08)', () => {
     await utilisateur.type(screen.getByLabelText('Solde de départ'), '5')
     await utilisateur.click(screen.getByRole('button', { name: 'Ajouter' }))
     await vi.waitFor(() => expect(screen.queryByLabelText('Devise à ajouter')).toBeNull())
+    expect(await screen.findByText('USD ajoutée au compte.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Devises tenues' })).toHaveFocus()
     const [[, ajout]] = urlDe(api, 'POST', '/comptes/2/devises')
     expect(JSON.parse(ajout.body)).toEqual({ devise: 'USD', solde_initial: '5' })
     expect(ajout.headers['Idempotency-Key']).toBeTruthy()
@@ -226,8 +248,14 @@ describe('Modifier un compte (CPT-04, CPT-05, CPT-08)', () => {
     })
     const utilisateur = userEvent.setup()
     rendre()
-    await utilisateur.click(await screen.findByRole('button', { name: 'Retirer la qualité d’épargne' }))
+    const nom = await screen.findByLabelText('Nom du compte')
+    const solde = await screen.findByRole('textbox', { name: 'Solde de départ' })
+    await utilisateur.type(nom, ' famille')
+    await utilisateur.type(solde, '25')
+    await utilisateur.click(screen.getByRole('button', { name: 'Retirer la qualité d’épargne' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Transférez d’abord les fonds.')
+    expect(nom).toHaveValue('M-Pesa famille')
+    expect(solde).toHaveValue('25')
   })
 
   it('propose de réactiver un compte désactivé au lieu de le modifier', async () => {
@@ -273,7 +301,25 @@ describe('Mouvements d’un compte (CPT-09)', () => {
     expect(lignes[0]).toHaveClass('mouvement--annule')
     await utilisateur.click(screen.getByRole('button', { name: 'Afficher plus de mouvements' }))
     await vi.waitFor(() => expect(urlDe(api, 'GET', '/mouvements').at(-1)[0].searchParams.get('curseur')).toBe('c2'))
-    expect(document.title).toBe('Mouvements · Espèces · FinTrack')
+    expect(document.title).toBe('Mouvements · Espèces · LandelaFinance')
+  })
+
+  it('affiche le relevé historique d’un compte désactivé en liste sur mobile', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }))
+    simulerApi({
+      'GET /comptes/1': () => [200, { ...ESPECES, actif: false }],
+      'GET /comptes/1/mouvements': () => [200, RELEVE],
+    })
+    rendre()
+    const liste = await screen.findByRole('list', { name: 'Mouvements du compte' })
+    const [annule, revenu, ouverture] = within(liste).getAllByRole('listitem')
+    expect(screen.getByText('Désactivé')).toBeInTheDocument()
+    expect(annule).toHaveClass('mouvement--annule')
+    expect(revenu).toHaveTextContent('Revenu')
+    expect(ouverture).toHaveTextContent('Solde de départ (USD)')
+    expect(screen.queryByRole('table', { name: 'Mouvements du compte' })).not.toBeInTheDocument()
   })
 
   it('filtre par devise et attend les deux dates d’une période choisie', async () => {
@@ -296,6 +342,11 @@ describe('Mouvements d’un compte (CPT-09)', () => {
     await vi.waitFor(() => expect(Object.fromEntries(urlDe(api, 'GET', '/mouvements').at(-1)[0].searchParams)).toEqual({
       devise: 'CDF', periode: 'PERSONNALISEE', debut: '2026-10-01', fin: '2026-10-31',
     }))
+    const apres = urlDe(api, 'GET', '/mouvements').length
+    await utilisateur.clear(screen.getByLabelText('Au'))
+    await utilisateur.type(screen.getByLabelText('Au'), '2026-09-30')
+    expect(screen.getByText('La date de fin doit être égale ou postérieure à la date de début.')).toBeInTheDocument()
+    expect(urlDe(api, 'GET', '/mouvements')).toHaveLength(apres)
   })
 })
 

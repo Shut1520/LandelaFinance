@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
@@ -31,7 +31,7 @@ const JOURNAL = {
   curseur_suivant: null,
 }
 
-function simuler({ restaurerCorps } = {}) {
+function simuler({ restaurerCorps, restaurationRefusee } = {}) {
   return simulerApi({
     'GET /sauvegardes': () => [200, { elements: [FICHE], curseur_suivant: null }],
     'GET /restaurations': () => [200, JOURNAL],
@@ -40,6 +40,7 @@ function simuler({ restaurerCorps } = {}) {
     'POST /sauvegardes': () => [201, { ...FICHE, id: 2, nom_fichier: 'fintrack-20261213T120000-manuelle.db' }],
     'POST /restaurations': (corps) => {
       if (restaurerCorps) restaurerCorps.valeur = corps
+      if (restaurationRefusee) return [422, { code: 'VALIDATION', message: 'Restauration refusée.' }]
       return [201, { id: 6, sauvegarde_id: 1, sauvegarde_securite_id: 3, date_heure: '2026-12-13T12:00:00Z', resultat: 'REUSSIE' }]
     },
     'GET /sauvegardes/1/fichier': () => [200, {}],
@@ -82,11 +83,50 @@ describe('Sauvegardes (SAV-01 à SAV-06, EXP-01)', () => {
 
     await utilisateur.click(screen.getAllByRole('button', { name: 'Restaurer' })[0])
     expect(await screen.findByText('Restaurer cette sauvegarde ?')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveTextContent(FICHE.nom_fichier)
     expect(capture.valeur).toBeUndefined()
 
     await utilisateur.click(screen.getByRole('button', { name: 'Confirmer la restauration' }))
     expect(await screen.findByText(/Restauration terminée/)).toBeInTheDocument()
     expect(capture.valeur).toEqual({ sauvegarde_id: 1, confirmation: true })
+  })
+
+  it('annule sans requête et garde la cible visible en cas de refus', async () => {
+    const capture = {}
+    simuler({ restaurerCorps: capture, restaurationRefusee: true })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageSauvegardes />)
+    const declencheur = await screen.findByRole('button', { name: 'Restaurer', exact: true })
+
+    await utilisateur.click(declencheur)
+    await utilisateur.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(capture.valeur).toBeUndefined()
+    expect(declencheur).toHaveFocus()
+
+    await utilisateur.click(declencheur)
+    await utilisateur.click(screen.getByRole('button', { name: 'Confirmer la restauration' }))
+    const dialogue = screen.getByRole('dialog')
+    expect(await within(dialogue).findByRole('alert')).toHaveTextContent('Restauration refusée.')
+    expect(dialogue).toHaveTextContent(FICHE.nom_fichier)
+    expect(screen.queryByText(/Restauration terminée/)).not.toBeInTheDocument()
+  })
+
+  it('bloque les trois formats si la période est inversée', async () => {
+    const espion = simuler()
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(<PageSauvegardes />)
+    await screen.findByText(FICHE.nom_fichier)
+
+    await utilisateur.selectOptions(screen.getByLabelText('Période'), 'PERSONNALISEE')
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-12-22' } })
+    fireEvent.change(screen.getByLabelText('Au'), { target: { value: '2026-12-21' } })
+    expect(screen.getByLabelText('Au')).toHaveAttribute('aria-invalid', 'true')
+    for (const format of ['Télécharger le CSV', 'Excel (XLSX)', 'PDF']) {
+      const bouton = screen.getByRole('button', { name: format })
+      expect(bouton).toBeDisabled()
+      await utilisateur.click(bouton)
+    }
+    expect(espion.mock.calls.some(([url]) => String(url).includes('/export/'))).toBe(false)
   })
 
   it('télécharge une sauvegarde et exporte le CSV des transactions', async () => {

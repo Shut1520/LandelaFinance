@@ -1,58 +1,60 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import Alerte from '../../components/Alerte.jsx'
 import Bouton from '../../components/Bouton.jsx'
 import Champ from '../../components/Champ.jsx'
-import { CLE_SESSION } from '../../services/auth.js'
-import { CLE_PARAMETRES, modifierParametre } from '../../services/parametres.js'
+import { messageErreur } from '../../utils/libelles.js'
 import { DEFINITIONS_PARAMETRES } from './definitions.js'
 
-/** Un paramètre modifiable (PAR-02). */
-export default function LigneParametre({ parametre }) {
-  const client = useQueryClient()
+export default function LigneParametre({ parametre, surEnregistrer }) {
   const definition = DEFINITIONS_PARAMETRES[parametre.cle] ?? { libelle: parametre.description ?? parametre.cle }
-  const [valeur, setValeur] = useState(parametre.valeur)
-  // Si la valeur du serveur change (enregistrement, autre onglet, rafraîchissement), la saisie la reprend.
-  const [valeurServeur, setValeurServeur] = useState(parametre.valeur)
-  if (parametre.valeur !== valeurServeur) {
-    setValeurServeur(parametre.valeur)
-    setValeur(parametre.valeur)
-  }
-  const modification = useMutation({
-    mutationFn: () => modifierParametre(parametre.cle, valeur),
-    onSuccess: (enregistre) => {
-      client.setQueryData(CLE_PARAMETRES, (liste) => liste?.map((p) => (p.cle === enregistre.cle ? enregistre : p)))
-      if (enregistre.cle === 'inactivite_minutes') client.invalidateQueries({ queryKey: CLE_SESSION })
-    },
-  })
+  const [saisie, setSaisie] = useState(null)
+  const [erreurLocale, setErreurLocale] = useState('')
+  const valeur = saisie ?? parametre.valeur
+  const numerique = definition.min !== undefined
   const libelle = definition.unite ? `${definition.libelle} (${definition.unite})` : definition.libelle
-  const changer = (e) => {
+  const modification = useMutation({
+    mutationFn: valeur => surEnregistrer(parametre.cle, valeur),
+    onSuccess: () => setSaisie(null),
+  })
+  const aide = definition.aide ?? (numerique ? `Entre ${definition.min} et ${definition.max}.` : undefined)
+  const erreur = erreurLocale || (modification.error?.champs?.valeur ?? (modification.error && messageErreur(modification.error)))
+  const inchange = valeur.trim() === parametre.valeur
+
+  function changer(e) {
     modification.reset()
-    setValeur(e.target.value)
+    setErreurLocale('')
+    setSaisie(e.target.value)
   }
+
+  function soumettre(e) {
+    e.preventDefault()
+    if (inchange || modification.isPending) return
+    if (numerique && (!/^[0-9]+$/.test(valeur) || Number(valeur) < definition.min || Number(valeur) > definition.max)) {
+      setErreurLocale(`Valeur attendue : un entier entre ${definition.min} et ${definition.max}.`)
+      return
+    }
+    modification.mutate(valeur.trim())
+  }
+
   return (
-    <form className="parametre" noValidate onSubmit={(e) => { e.preventDefault(); if (!modification.isPending) modification.mutate() }}>
-      <Champ libelle={libelle} aide={definition.aide} erreur={modification.error?.message}>
+    <form className="parametre" aria-label={'Modifier ' + libelle} noValidate onSubmit={soumettre} aria-busy={modification.isPending}>
+      <Champ libelle={libelle} aide={aide} erreur={erreur}>
         {definition.options ? (
-          <select value={valeur} onChange={changer}>
-            {definition.options.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
+          <select value={valeur} onChange={changer} disabled={modification.isPending}>
+            {!definition.options.some(option => option.valeur === valeur) && <option value={valeur}>{valeur}</option>}
+            {definition.options.map(option => <option key={option.valeur} value={option.valeur}>{option.libelle}</option>)}
           </select>
         ) : (
-          <input
-            value={valeur}
-            onChange={changer}
-            type={definition.min === undefined ? 'text' : 'number'}
-            inputMode={definition.min === undefined ? undefined : 'numeric'}
-            min={definition.min}
-            max={definition.max}
-          />
+          <input value={valeur} onChange={changer} disabled={modification.isPending}
+            type={numerique ? 'number' : 'text'} inputMode={numerique ? 'numeric' : undefined}
+            min={definition.min} max={definition.max} maxLength={100} />
         )}
       </Champ>
-      <div className="parametre__action">
-        <Bouton type="submit" variante="secondaire" disabled={valeur === parametre.valeur}>
-          Enregistrer
-        </Bouton>
-        <span className="message-succes" role="status">{modification.isSuccess ? 'Enregistré.' : ''}</span>
-      </div>
+      <Bouton type="submit" variante="secondaire" disabled={inchange} enCours={modification.isPending}>
+        {modification.isPending ? 'Enregistrement…' : 'Enregistrer'}
+      </Bouton>
+      {modification.isSuccess && <Alerte ton="succes">Enregistré.</Alerte>}
     </form>
   )
 }

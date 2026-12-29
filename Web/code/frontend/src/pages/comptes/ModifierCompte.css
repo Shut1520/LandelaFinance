@@ -1,0 +1,125 @@
+.modifier-compte,
+.modifier-compte__grille {
+  display: grid;
+  gap: var(--lf-space-16);
+  min-width: 0;
+}
+
+.modifier-compte__entete {
+  display: grid;
+  justify-items: start;
+  gap: var(--lf-space-4);
+  overflow-wrap: anywhere;
+}
+
+.modifier-compte__entete a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lf-status-info);
+  text-underline-offset: 3px;
+}
+
+.modifier-compte__badges,
+.modifier-compte__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lf-space-8);
+}
+
+.modifier-compte .lf-carte > h2 { font: var(--lf-font-heading-2); }
+.modifier-compte .lf-carte > .lf-alerte { margin-block: var(--lf-space-12); }
+.modifier-compte .bouton { min-height: 44px; }
+.modifier-compte .bouton[aria-busy="true"] { cursor: progress; }
+
+.modifier-compte .bouton[aria-disabled="true"]:not([aria-busy="true"]) {
+  cursor: not-allowed;
+  background: var(--lf-background-subtle);
+  color: var(--lf-text-secondary);
+  border-color: var(--lf-border-default);
+}
+
+.modifier-compte__champs {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.modifier-compte__actions { justify-content: flex-end; }
+.modifier-compte__succes { margin: 0; color: var(--lf-status-success); }
+
+.modifier-compte__devises {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--lf-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modifier-compte__devises li {
+  min-width: 0;
+  padding: var(--lf-space-12);
+  border: 1px solid var(--lf-border-default);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-background-subtle);
+}
+
+.modifier-compte__devises h3 { margin: 0 0 var(--lf-space-8); }
+.modifier-compte__devises dl { margin: 0; }
+
+.modifier-compte__devises dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--lf-space-8);
+  padding-block: var(--lf-space-4);
+}
+
+.modifier-compte__devises dt { color: var(--lf-text-secondary); }
+.modifier-compte__devises dd { margin: 0; text-align: end; }
+
+.modifier-compte__ajout {
+  margin-top: var(--lf-space-16);
+  padding-top: var(--lf-space-16);
+  border-top: 1px solid var(--lf-border-default);
+}
+
+.modifier-compte__ajout > p { margin: 0; }
+
+.modifier-compte__saisie-devise {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  gap: var(--lf-space-12);
+  margin-top: var(--lf-space-12);
+}
+
+.modifier-compte__saisie-devise fieldset {
+  display: grid;
+  width: 100%;
+  gap: var(--lf-space-12);
+}
+
+.modifier-compte__saisie-devise .champ { margin: 0; }
+
+@media (min-width: 768px) {
+  .modifier-compte,
+  .modifier-compte__grille { gap: var(--lf-space-24); }
+
+  .modifier-compte__saisie-devise { align-items: end; flex-direction: row; }
+  .modifier-compte__saisie-devise fieldset {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .modifier-compte__grille {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+
+  .modifier-compte__pleine { grid-column: 1 / -1; }
+}

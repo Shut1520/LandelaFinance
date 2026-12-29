@@ -1,0 +1,17 @@
+.lf-statuts-demo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  width: min(60rem, 90vw);
+  gap: var(--lf-space-16);
+}
+.lf-statuts-demo section {
+  display: grid;
+  align-content: start;
+  gap: var(--lf-space-12);
+  padding: var(--lf-space-16);
+  border-radius: var(--lf-radius-container);
+  background: var(--lf-background-surface);
+  color: var(--lf-text-primary);
+}
+.lf-statuts-demo h2 { margin: 0; }
+.lf-statuts-ligne { display: flex; flex-wrap: wrap; gap: var(--lf-space-8); }

@@ -27,7 +27,9 @@ La [vérification de session](etats-acces/garde-session/design.md) présentait u
 
 ## Retour de recette sur iPhone
 
-Dans Safari, après une navigation vers Transactions et Habitudes et comparaison, le titre recevait le focus mais l’en-tête LandelaFinance se retrouvait hors de la zone visible. La navigation replace désormais la page en haut et donne le focus au titre sans laisser le navigateur déplacer la vue. Le bandeau a été confirmé visible dès l’ouverture des deux écrans dans Safari sur iPhone. Le scénario Storybook vérifie aussi le retour en haut et le focus du titre après navigation depuis une page déjà défilée. Le contrôle des annonces avec VoiceOver reste à faire.
+Dans Safari, après une navigation vers Transactions et Habitudes et comparaison, le titre recevait le focus mais l’en-tête LandelaFinance se retrouvait hors de la zone visible. La navigation replace désormais la page en haut et donne le focus au titre sans laisser le navigateur déplacer la vue. Le bandeau a été confirmé visible dès l’ouverture des deux écrans dans Safari sur iPhone. Le scénario Storybook vérifie aussi le retour en haut et le focus du titre après navigation depuis une page déjà défilée.
+
+Les essais manuels dans Safari avec VoiceOver sur iPhone ont été validés par l’utilisateur. Sur Connexion, les champs Nom d’utilisateur et Mot de passe et le bouton Se connecter sont annoncés. Dans la navigation mobile, VoiceOver annonce le titre « Plus », puis le titre « Habitudes et comparaison » après activation du lien. L’essai de Nouvelle opération a également été validé.
 
 ## Vérifications automatisées
 
@@ -35,4 +37,4 @@ Dans Safari, après une navigation vers Transactions et Habitudes et comparaison
 - Les 433 scénarios Storybook passent dans Chromium. Le contrôle automatisé d’accessibilité ne relève aucune violation.
 - Les 335 tests backend passent sur des bases temporaires isolées.
 
-Les résultats ci-dessus couvrent les états visités et les parcours décrits. Une écoute manuelle avec un lecteur d’écran dédié et une vérification sur téléphone physique restent à faire. Les états de réserve hors routage sont décrits dans leurs fiches.
+Les résultats ci-dessus couvrent les états visités et les parcours décrits. Les contrôles sur iPhone avec VoiceOver portent sur les trois parcours ci-dessus. Les états de réserve hors routage sont décrits dans leurs fiches.

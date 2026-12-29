@@ -114,6 +114,33 @@ export const NouvelleOperation = meta.story({
   },
 })
 
+export const EnteteApresNavigation = meta.story({
+  name: 'En-tête après navigation',
+  globals: { viewport: { value: 'mobile2' }, apparence: 'light' },
+  decorators: [Story => (
+    <>
+      <style>{'.mise-en-page { min-height: calc(100vh + 16rem); }'}</style>
+      <Story />
+    </>
+  )],
+  play: async ({ canvas, userEvent }) => {
+    const entete = canvas.getByRole('banner')
+    const vue = entete.ownerDocument.defaultView
+    const mobile = canvas.queryByRole('navigation', { name: 'Navigation mobile' })
+    const destination = mobile
+      ? canvas.getByRole('link', { name: 'Opérations', exact: true })
+      : canvas.getByRole('link', { name: 'Transactions' })
+
+    vue.scrollTo({ top: 160, behavior: 'instant' })
+    await expect(entete.getBoundingClientRect().bottom).toBeLessThanOrEqual(0)
+
+    await userEvent.click(destination)
+    await expect(canvas.getByRole('heading', { name: 'Transactions', level: 1 })).toHaveFocus()
+    await expect(vue.scrollY).toBe(0)
+    await expect(entete.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+  },
+})
+
 export const MenuPlus = meta.story({
   name: 'Menu Plus',
   args: { adresse: '/plus' },

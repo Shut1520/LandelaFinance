@@ -65,10 +65,10 @@ export default function MiseEnPage({ deconnexion = <BoutonDeconnexion className=
     const titre = contenu.current?.querySelector('h1')
     if (titre) {
       titre.setAttribute('tabindex', '-1')
-      titre.focus()
-    } else {
-      contenu.current?.focus()
     }
+    const cible = titre ?? contenu.current
+    cible?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname])
 
   function allerAuContenu(e) {

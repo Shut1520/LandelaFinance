@@ -25,6 +25,10 @@ La recette couvre les [29 vues et états actifs](README.md#index-des-vues) sur `
 
 La [vérification de session](etats-acces/garde-session/design.md) présentait un chargement générique dans l’ancienne carte d’accès. Elle réutilise désormais la carte LandelaFinance et les états de requête du Design System. L’attente indique ce qui est en cours. Lors d’un premier échec, le titre reçoit le focus et la commande « Réessayer » reste accessible au clavier. Une erreur d’actualisation avec une session déjà connue préserve l’écran en cours.
 
+## Retour de recette sur iPhone
+
+Dans Safari, après une navigation vers Transactions et Habitudes et comparaison, le titre recevait le focus mais l’en-tête LandelaFinance se retrouvait hors de la zone visible. La navigation replace désormais la page en haut et donne le focus au titre sans laisser le navigateur déplacer la vue. Le bandeau a été confirmé visible dès l’ouverture des deux écrans dans Safari sur iPhone. Le scénario Storybook vérifie aussi le retour en haut et le focus du titre après navigation depuis une page déjà défilée. Le contrôle des annonces avec VoiceOver reste à faire.
+
 ## Vérifications automatisées
 
 - Le lint, le build de production et les 192 tests frontend passent.

@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import get_db
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.schemas.tableau import Analyse, TableauDeBord
 from app.services.tableau import ServiceTableau
 
@@ -16,7 +16,7 @@ Periode = Literal["MOIS_COURANT", "MOIS_PRECEDENT", "SEMAINE", "ANNEE", "PERSONN
 Pas = Literal["JOUR", "SEMAINE", "MOIS"]
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceTableau:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceTableau:
     return ServiceTableau(db, request.app.state.horloge)
 
 

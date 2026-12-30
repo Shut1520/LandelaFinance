@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.core import periodes
-from app.core.database import VERSION_SCHEMA_COURANTE, Database
+from app.core.database import VERSION_SCHEMA_COURANTE, BaseDonnees, Database
 from app.core.errors import ErreurMetier, non_trouve, validation
 from app.core.money import ecrire_montant
 from app.core.pagination import decoder_curseur, page, verifier_limite
@@ -98,13 +98,15 @@ def _vers_restauration(row: dict) -> RestaurationSortie:
 class ServiceSauvegardes:
     def __init__(
         self,
-        db: Database,
+        db: BaseDonnees,
         horloge: Callable[[], datetime],
         dossier: Path | None = None,
     ) -> None:
         self.db = db
         self.horloge = horloge
-        self.dossier = dossier if dossier is not None else db.db_path.parent / "sauvegardes"
+        self.dossier = dossier
+        if self.dossier is None and isinstance(db, Database):
+            self.dossier = db.db_path.parent / "sauvegardes"
 
     def _maintenant(self) -> datetime:
         moment = self.horloge()

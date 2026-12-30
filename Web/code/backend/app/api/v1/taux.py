@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from app.api import idempotence
 from app.api.deps import get_db, get_idempotence
 from app.api.v1.comptes import Periode
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.idempotence import MagasinIdempotence
 from app.schemas.taux import ConversionSortie, ListeTaux, SimulationEntree, TauxEntree, TauxSortie
 from app.services.taux import ServiceTaux
@@ -18,7 +18,7 @@ from app.services.taux import ServiceTaux
 router = APIRouter(tags=["taux"])
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceTaux:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceTaux:
     return ServiceTaux(db, request.app.state.horloge)
 
 

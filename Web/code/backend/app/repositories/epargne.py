@@ -29,7 +29,7 @@ class EpargneRepository:
 
     def epargne_nette(self, objectif_id: int) -> int:
         ligne = self.s.execute(text(
-            "SELECT COALESCE(SUM(m.montant_mineur),0) "
+            "SELECT COALESCE(CAST(SUM(m.montant_mineur) AS BIGINT),0) "
             "FROM operation_epargne oe "
             "JOIN objectif_epargne g ON g.id=oe.objectif_id "
             "JOIN operation o ON o.id=oe.operation_id AND o.statut='ACTIVE' "
@@ -66,12 +66,12 @@ class EpargneRepository:
         resultat = self.s.execute(text(
             "INSERT INTO objectif_epargne "
             "(nom, montant_cible_mineur, devise_code, date_limite, description, compte_epargne_id) "
-            "VALUES (:nom, :cible, :devise, :date_limite, :description, :compte)"
+            "VALUES (:nom, :cible, :devise, :date_limite, :description, :compte) RETURNING id"
         ), {
             "nom": nom, "cible": cible, "devise": devise, "date_limite": date_limite,
             "description": description, "compte": compte_id,
         })
-        return int(resultat.lastrowid)
+        return int(resultat.scalar_one())
 
     def objectif_en_cours(self, compte_id: int) -> dict | None:
         ligne = self.s.execute(text(
@@ -114,7 +114,7 @@ class EpargneRepository:
             filtre_date = " AND substr(o.date_operation,1,10)>=:debut AND substr(o.date_operation,1,10)<=:fin"
             parametres = {"debut": debut, "fin": fin}
         return [(ligne["devise_code"], int(ligne["total"])) for ligne in self.s.execute(text(
-            "SELECT m.devise_code, SUM(m.montant_mineur) AS total "
+            "SELECT m.devise_code, CAST(SUM(m.montant_mineur) AS BIGINT) AS total "
             "FROM operation_epargne oe "
             "JOIN objectif_epargne g ON g.id=oe.objectif_id "
             "JOIN operation o ON o.id=oe.operation_id AND o.statut='ACTIVE' "
@@ -144,7 +144,7 @@ class EpargneRepository:
 
     def soldes_par_type(self, est_epargne: bool) -> list[tuple[str, int]]:
         return [(ligne["devise_code"], int(ligne["total"])) for ligne in self.s.execute(text(
-            "SELECT cd.devise_code, SUM(COALESCE(v.solde_mineur,0)) AS total "
+            "SELECT cd.devise_code, CAST(SUM(COALESCE(v.solde_mineur,0)) AS BIGINT) AS total "
             "FROM compte c JOIN compte_devise cd ON cd.compte_id=c.id "
             "LEFT JOIN v_solde_compte v ON v.compte_id=cd.compte_id AND v.devise_code=cd.devise_code "
             "WHERE c.est_epargne=:est_epargne AND (:est_epargne=1 OR c.actif=1) "

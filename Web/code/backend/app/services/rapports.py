@@ -13,7 +13,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy.orm import Session
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import validation
 from app.repositories.epargne import EpargneRepository
 from app.repositories.tableau import TableauRepository
@@ -41,7 +41,7 @@ def _taux_epargne(epargne: int | None, revenus: int | None) -> str | None:
 
 
 class ServiceRapports:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
         self.analyses = ServiceAnalyses(db, horloge)

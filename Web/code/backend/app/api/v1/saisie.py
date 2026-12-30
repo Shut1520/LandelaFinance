@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import idempotence
 from app.api.deps import get_db, get_idempotence
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.idempotence import MagasinIdempotence
 from app.schemas.saisie import (
     DepenseEntree, OperationDetailSortie, RevenuEntree, SimulationEntree, TransfertEntree,
@@ -18,7 +18,7 @@ from app.services.saisie import ServiceSaisie
 router = APIRouter(tags=["saisie"])
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceSaisie:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceSaisie:
     return ServiceSaisie(db, request.app.state.horloge)
 
 

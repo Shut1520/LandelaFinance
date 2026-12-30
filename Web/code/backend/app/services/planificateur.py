@@ -14,7 +14,7 @@ import logging
 from collections.abc import Callable
 from datetime import datetime
 
-from app.core.database import Database
+from app.core.database import BaseDonnees, Database
 from app.services.previsions import ServicePrevisions
 from app.services.sauvegardes import ServiceSauvegardes
 
@@ -22,17 +22,19 @@ journal = logging.getLogger(__name__)
 
 
 class Planificateur:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 
     def executer(self) -> dict:
         """Exécute les tâches mûres ; renvoie un compteur par tâche."""
         mises_a_jour = ServicePrevisions(self.db, self.horloge).mise_a_jour_etats()
-        automatique = ServiceSauvegardes(self.db, self.horloge).executer_automatique()
+        sauvegarde_effectuee = False
+        if isinstance(self.db, Database):
+            sauvegarde_effectuee = ServiceSauvegardes(self.db, self.horloge).executer_automatique().executee
         return {
             "previsions_en_retard": mises_a_jour.mises_a_jour,
-            "sauvegarde_automatique": 1 if automatique.executee else 0,
+            "sauvegarde_automatique": int(sauvegarde_effectuee),
         }
 
     def executer_sans_echo(self) -> dict | None:

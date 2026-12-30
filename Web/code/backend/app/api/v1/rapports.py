@@ -6,14 +6,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import get_db
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.schemas.analyses import RapportMensuel, SyntheseAnnuelle
 from app.services.rapports import ServiceRapports
 
 router = APIRouter(prefix="/rapports", tags=["analyses"])
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceRapports:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceRapports:
     return ServiceRapports(db, request.app.state.horloge)
 
 

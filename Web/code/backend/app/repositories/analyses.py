@@ -14,7 +14,7 @@ class AnalysesRepository:
     def par_categorie(self, debut: str, fin: str, net: bool) -> list[dict]:
         return [dict(r) for r in self.s.execute(text(
             "SELECT d.categorie_id AS cle, c.nom AS libelle, o.devise_code, "
-            f"SUM({MONTANT}) AS montant_mineur "
+            f"CAST(SUM({MONTANT}) AS BIGINT) AS montant_mineur "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
             "JOIN categorie c ON c.id=d.categorie_id "
             "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
@@ -26,7 +26,7 @@ class AnalysesRepository:
     def par_nature(self, debut: str, fin: str, net: bool) -> list[dict]:
         return [dict(r) for r in self.s.execute(text(
             "SELECT d.nature AS cle, d.nature AS libelle, o.devise_code, "
-            f"SUM({MONTANT}) AS montant_mineur "
+            f"CAST(SUM({MONTANT}) AS BIGINT) AS montant_mineur "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
             "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
             "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
@@ -37,7 +37,7 @@ class AnalysesRepository:
     def par_mois(self, debut: str, fin: str, net: bool) -> list[dict]:
         return [dict(r) for r in self.s.execute(text(
             "SELECT substr(o.date_operation,1,7) AS cle, NULL AS libelle, o.devise_code, "
-            f"SUM({MONTANT}) AS montant_mineur "
+            f"CAST(SUM({MONTANT}) AS BIGINT) AS montant_mineur "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
             "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
             "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
@@ -111,7 +111,7 @@ class AnalysesRepository:
         return [dict(r) for r in self.s.execute(text(
             f"SELECT p.id, p.libelle, p.categorie_id, c.nom AS categorie, p.devise_code, "
             f"p.montant_mineur, {date_effective} AS date_effective, "
-            "COALESCE((SELECT SUM(pr.montant_applique_mineur) FROM prevision_reglement pr "
+            "COALESCE((SELECT CAST(SUM(pr.montant_applique_mineur) AS BIGINT) FROM prevision_reglement pr "
             "WHERE pr.prevision_id=p.id), 0) AS montant_paye_mineur "
             "FROM prevision p JOIN categorie c ON c.id=p.categorie_id "
             "WHERE p.etat IN ('PREVUE','REPORTEE','EN_RETARD') "

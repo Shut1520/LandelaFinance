@@ -65,7 +65,7 @@ class Config:
 
     @property
     def db_path(self) -> Path:
-        """Chemin SQLite transitoire (M0) ; supprimé au profit de `database_url` en M1."""
+        """Chemin de la base locale SQLite, utilisée sans URL PostgreSQL."""
         return self.data_dir / "fintrack.db"
 
     @property

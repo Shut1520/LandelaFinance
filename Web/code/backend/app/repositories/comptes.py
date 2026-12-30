@@ -35,10 +35,10 @@ SELECT * FROM (
   UNION ALL
   SELECT 'OUVERTURE', cd.id, NULL, NULL, substr(cd.cree_le, 1, 10), NULL, cd.solde_initial_mineur, cd.devise_code, 'ACTIVE', 0
   FROM compte_devise cd WHERE cd.compte_id = :compte_id
-)
-WHERE (:devise IS NULL OR devise_code = :devise)
+) AS releve
+WHERE (CAST(:devise AS TEXT) IS NULL OR devise_code = :devise)
   AND substr(date, 1, 10) BETWEEN :debut AND :fin
-  AND (:apres_date IS NULL OR date < :apres_date
+  AND (CAST(:apres_date AS TEXT) IS NULL OR date < :apres_date
        OR (date = :apres_date AND (rang < :apres_rang OR (rang = :apres_rang AND id < :apres_id))))
 ORDER BY date DESC, rang DESC, id DESC
 LIMIT :limite

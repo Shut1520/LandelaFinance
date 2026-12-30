@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Path, Query, Request
 
 from app.api.deps import get_db
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.pagination import ENTIER_MAX
 from app.schemas.alertes import (
     AlerteEvolutionSortie,
@@ -24,7 +24,7 @@ StatutAlerte = Literal["ACTIVE", "RESOLUE"]
 NiveauAlerte = Literal["INFO", "ATTENTION", "CRITIQUE"]
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceAlertes:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceAlertes:
     return ServiceAlertes(db, request.app.state.horloge)
 
 
@@ -55,7 +55,7 @@ def evaluation(s: Service) -> list[AlerteSortie]:
 notifications_router = APIRouter(prefix="/notifications-externes", tags=["alertes"])
 
 
-def service_notifications(request: Request, db: Database = Depends(get_db)) -> ServiceNotifications:
+def service_notifications(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceNotifications:
     return ServiceNotifications(db, request.app.state.horloge)
 
 

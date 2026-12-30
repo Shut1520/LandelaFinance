@@ -35,19 +35,19 @@ class SauvegardesRepository:
         resultat = self.s.execute(text(
             "INSERT INTO sauvegarde "
             "(nom_fichier, cree_le, type_sauvegarde, empreinte, version_schema, taille_octets) "
-            "VALUES (:nom_fichier, :cree_le, :type_sauvegarde, :empreinte, :version_schema, :taille_octets)"
+            "VALUES (:nom_fichier, :cree_le, :type_sauvegarde, :empreinte, :version_schema, :taille_octets) RETURNING id"
         ), fiche)
-        return int(resultat.lastrowid)
+        return int(resultat.scalar_one())
 
     def restaurer_creer(self, sauvegarde_id: int, securite_id: int, date_heure: str, resultat: str) -> int:
         r = self.s.execute(text(
             "INSERT INTO restauration (sauvegarde_id, sauvegarde_securite_id, date_heure, resultat) "
-            "VALUES (:sauvegarde_id, :securite_id, :date_heure, :resultat)"
+            "VALUES (:sauvegarde_id, :securite_id, :date_heure, :resultat) RETURNING id"
         ), {
             "sauvegarde_id": sauvegarde_id, "securite_id": securite_id,
             "date_heure": date_heure, "resultat": resultat,
         })
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def restaurations_lister(self, apres_id: int | None, limite: int) -> list[dict]:
         requete = "SELECT * FROM restauration WHERE 1=1"

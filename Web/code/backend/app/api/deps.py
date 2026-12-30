@@ -5,12 +5,12 @@ from fastapi import Request
 
 from app.core.auth import NOM_COOKIE
 from app.core.config import Config
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.idempotence import MagasinIdempotence
 from app.services.auth import ServiceAuth, SessionCourante
 
 
-def get_db(request: Request) -> Database:
+def get_db(request: Request) -> BaseDonnees:
     return request.app.state.db
 
 

@@ -6113,6 +6113,8 @@ paths:
         schema:
           type: string
       responses:
+        '503':
+          $ref: '#/components/responses/SauvegardeLocaleIndisponible'
         '200':
           description: Succès
           content:
@@ -6160,6 +6162,8 @@ paths:
           maxLength: 128
         description: 'Évite le double enregistrement : même clé pendant 10 minutes = même résultat.'
       responses:
+        '503':
+          $ref: '#/components/responses/SauvegardeLocaleIndisponible'
         '201':
           description: Succès
           content:
@@ -6196,6 +6200,8 @@ paths:
           type: integer
           minimum: 1
       responses:
+        '503':
+          $ref: '#/components/responses/SauvegardeLocaleIndisponible'
         '200':
           description: Flux binaire `application/octet-stream`, en-tête `X-Empreinte-SHA256`.
           content:
@@ -6232,6 +6238,8 @@ paths:
 
         Cas d’utilisation : sa_auto. Exigences : EF-SV-004. Lot 4.'
       responses:
+        '503':
+          $ref: '#/components/responses/SauvegardeLocaleIndisponible'
         '200':
           description: Renvoie `executee` (bool) et la sauvegarde créée le cas échéant.
           content:
@@ -6268,6 +6276,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RestaurationEntree'
       responses:
+        '503':
+          $ref: '#/components/responses/SauvegardeLocaleIndisponible'
         '201':
           description: Succès
           content:
@@ -6323,6 +6333,8 @@ paths:
         schema:
           type: string
       responses:
+        '503':
+          $ref: '#/components/responses/SauvegardeLocaleIndisponible'
         '200':
           description: Succès
           content:
@@ -6550,6 +6562,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Erreur'
 components:
+  responses:
+    SauvegardeLocaleIndisponible:
+      description: 'Code FONCTION_INDISPONIBLE. Les sauvegardes et restaurations locales sont réservées au moteur SQLite.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
   securitySchemes:
     session:
       type: apiKey

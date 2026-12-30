@@ -5,7 +5,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 
 from app.core import periodes
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, validation
 from app.core.money import ecrire_montant
 from app.models.taux import TauxChange
@@ -19,7 +19,7 @@ from app.schemas.tableau import Analyse, PatrimoineSortie, PeriodeSortie, Tablea
 
 
 class ServiceTableau:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 

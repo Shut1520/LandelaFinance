@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import idempotence
 from app.api.deps import get_db, get_idempotence
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.idempotence import MagasinIdempotence
 from app.core.pagination import ENTIER_MAX
 from app.schemas.budgets import (
@@ -22,7 +22,7 @@ IdBudget = Annotated[int, Path(ge=1, le=ENTIER_MAX)]
 StatutBudget = Literal["ACTIF", "CLOTURE"]
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceBudgets:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceBudgets:
     return ServiceBudgets(db, request.app.state.horloge)
 
 

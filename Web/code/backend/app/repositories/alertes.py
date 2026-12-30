@@ -57,12 +57,12 @@ class AlertesRepository:
     ) -> int:
         r = self.s.execute(text(
             "INSERT INTO alerte (type_alerte, budget_id, niveau, message) "
-            "VALUES (:type, :budget, :niveau, :message)"
+            "VALUES (:type, :budget, :niveau, :message) RETURNING id"
         ), {
             "type": type_alerte, "budget": budget_id,
             "niveau": niveau, "message": message,
         })
-        alerte_id = int(r.lastrowid)
+        alerte_id = int(r.scalar_one())
         self.s.execute(text(
             "INSERT INTO alerte_evolution "
             "(alerte_id, ancien_niveau, nouveau_niveau, commentaire) "
@@ -120,7 +120,7 @@ class AlertesRepository:
             condition = " AND d.categorie_id=:categorie"
             params["categorie"] = categorie_id
         r = self.s.execute(text(
-            "SELECT COALESCE(SUM(o.montant_mineur),0) "
+            "SELECT COALESCE(CAST(SUM(o.montant_mineur) AS BIGINT),0) "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
             "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "
             "AND o.devise_code=:devise "

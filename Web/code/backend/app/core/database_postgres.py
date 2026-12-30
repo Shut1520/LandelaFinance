@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import (
@@ -25,8 +25,8 @@ from app.core.config import (
     SCHEMA_POSTGRES_PATH,
 )
 
-VERSION_SCHEMA_INITIAL = 1
-VERSION_SCHEMA_COURANTE = 8  # même version fonctionnelle que le schéma SQLite (M2)
+VERSION_SCHEMA_INITIAL = 8  # schéma initial PostgreSQL, parité avec SQLite v8
+VERROU_ECRITURE = text("SELECT pg_advisory_xact_lock(63723, hashtext(current_schema()::text))")
 TABLE_VERSION = "schema_version"
 _MIGRATION_RE = re.compile(r"^(\d{3})_.+\.sql$")
 
@@ -70,70 +70,80 @@ class DatabasePostgres:
     # ---------- schéma ----------
     def version_schema(self) -> int:
         with self.moteur.connect() as conn:
-            if not self._table_version_existe(conn):
-                return 0
-            return int(
-                conn.execute(text(f"SELECT COALESCE(MAX(version), 0) FROM {TABLE_VERSION}")).scalar_one()
-            )
+            return self._version_schema(conn)
 
-    def initialiser(self) -> int:
-        """Crée le schéma si la base est vide, puis applique les migrations suivantes."""
-        self._creer_table_version()
-        version = self.version_schema()
-        if version == 0:
-            if self._contient_des_tables():
-                raise RuntimeError("Base existante sans version de schéma : initialisation refusée.")
-            if not self.schema_path.is_file():
-                raise RuntimeError(f"Schéma PostgreSQL absent : {self.schema_path}")
-            self._executer_script(self.schema_path.read_text(encoding="utf-8"), self.version_initiale)
-            version = self.version_initiale
-        for numero, chemin in lister_migrations(self.migrations_dir):
-            if numero > version:
-                self._executer_script(chemin.read_text(encoding="utf-8"), numero)
-                version = numero
-        return version
-
-    def _creer_table_version(self) -> None:
-        with self.moteur.begin() as conn:
-            conn.execute(text(
-                f"CREATE TABLE IF NOT EXISTS {TABLE_VERSION} ("
-                "version INTEGER PRIMARY KEY, "
-                "applique_le TIMESTAMPTZ NOT NULL DEFAULT now())"
-            ))
-
-    def _table_version_existe(self, conn) -> bool:  # noqa: ANN001
-        return bool(conn.execute(text(
+    def _version_schema(self, conn: Connection) -> int:
+        existe = conn.execute(text(
             "SELECT EXISTS (SELECT 1 FROM information_schema.tables "
             "WHERE table_schema = current_schema() AND table_name = :nom)"
-        ), {"nom": TABLE_VERSION}).scalar_one())
+        ), {"nom": TABLE_VERSION}).scalar_one()
+        if not existe:
+            return 0
+        return int(conn.execute(text(
+            f"SELECT COALESCE(MAX(version), 0) FROM {TABLE_VERSION}"
+        )).scalar_one())
 
-    def _contient_des_tables(self) -> bool:
-        with self.moteur.connect() as conn:
-            n = conn.execute(text(
-                "SELECT COUNT(*) FROM information_schema.tables "
-                "WHERE table_schema = current_schema() AND table_name <> :version"
-            ), {"version": TABLE_VERSION}).scalar_one()
-            return int(n) > 0
+    def initialiser(self) -> int:
+        """Initialise le schéma puis applique chaque migration dans sa transaction."""
+        scripts = lister_migrations(self.migrations_dir)
+        numeros = [numero for numero, _ in scripts]
+        derniere = max(numeros, default=self.version_initiale)
+        if numeros != list(range(self.version_initiale + 1, derniere + 1)):
+            raise RuntimeError("Les migrations PostgreSQL doivent se suivre sans trou ni doublon.")
+        scripts_par_version = dict(scripts)
 
-    def _executer_script(self, sql: str, version: int) -> None:
-        with self.moteur.begin() as conn:
-            conn.exec_driver_sql(sql)
-            conn.execute(
-                text(f"INSERT INTO {TABLE_VERSION} (version) VALUES (:version)"),
-                {"version": version},
-            )
+        while True:
+            with self.moteur.begin() as conn:
+                # Le verrou est commun aux démarrages et écritures du même schéma.
+                conn.execute(VERROU_ECRITURE)
+                version = self._version_schema(conn)
+                if version == 0:
+                    self._initialiser_schema(conn)
+                elif not self.version_initiale <= version <= derniere:
+                    raise RuntimeError(f"Version PostgreSQL incompatible : {version}.")
+                elif version == derniere:
+                    return version
+                else:
+                    self._executer_script(conn, scripts_par_version[version + 1], version + 1)
+
+    def _initialiser_schema(self, conn: Connection) -> None:
+        contient_des_tables = conn.execute(text(
+            "SELECT EXISTS (SELECT 1 FROM information_schema.tables "
+            "WHERE table_schema = current_schema() AND table_name <> :version)"
+        ), {"version": TABLE_VERSION}).scalar_one()
+        if contient_des_tables:
+            raise RuntimeError("Base existante sans version de schéma : initialisation refusée.")
+        if not self.schema_path.is_file():
+            raise RuntimeError(f"Schéma PostgreSQL absent : {self.schema_path}")
+        conn.execute(text(
+            f"CREATE TABLE IF NOT EXISTS {TABLE_VERSION} ("
+            "version INTEGER PRIMARY KEY, applique_le TIMESTAMPTZ NOT NULL DEFAULT now())"
+        ))
+        self._executer_script(conn, self.schema_path, self.version_initiale)
+
+    @staticmethod
+    def _executer_script(conn: Connection, chemin: Path, version: int) -> None:
+        # Psycopg exécute le script complet dans la transaction ouverte par l'appelant.
+        conn.exec_driver_sql(chemin.read_text(encoding="utf-8"))
+        conn.execute(
+            text(f"INSERT INTO {TABLE_VERSION} (version) VALUES (:version)"),
+            {"version": version},
+        )
 
     # ---------- transactions ----------
     @contextmanager
     def ecriture(self) -> Iterator[Session]:
         """Transaction d'écriture : validée à la sortie, annulée sur erreur."""
         with self._sessions_ecriture() as session, session.begin():
+            # Équivalent de BEGIN IMMEDIATE : un écrivain par schéma au jalon M2.
+            session.execute(VERROU_ECRITURE)
             yield session
 
     @contextmanager
     def lecture(self) -> Iterator[Session]:
         """Transaction de lecture : rien n'est validé ; les objets lus restent utilisables."""
         with self._sessions_lecture() as session:
+            session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
             yield session
 
     def fermer(self) -> None:

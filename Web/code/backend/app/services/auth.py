@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from app.core import auth as secrets_acces
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, validation
 from app.core.logging import journal
 from app.repositories.acces import SessionRepository, TentativeRepository, UtilisateurRepository
@@ -48,7 +48,7 @@ def _valider_mot_de_passe(mdp: str, champ: str) -> None:
 
 
 class ServiceAuth:
-    def __init__(self, db: Database, horloge: Callable[[], datetime] = maintenant_utc) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime] = maintenant_utc) -> None:
         self.db = db
         self.horloge = horloge
 

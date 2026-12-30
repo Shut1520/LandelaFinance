@@ -19,6 +19,7 @@ from sqlalchemy import URL, Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import MIGRATIONS_DIR, SCHEMA_PATH
+from app.core.database_postgres import DatabasePostgres
 
 VERSION_SCHEMA_INITIAL = 1
 VERSION_SCHEMA_COURANTE = 8
@@ -192,3 +193,6 @@ def _migrations_disponibles() -> list[tuple[int, Path]]:
         if m:
             trouvees.append((int(m.group(1)), chemin))
     return sorted(trouvees)
+
+
+BaseDonnees = Database | DatabasePostgres

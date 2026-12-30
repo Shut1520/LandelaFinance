@@ -25,8 +25,8 @@ class SourceFinancementRepository:
     def lister(self, compte_id: int, devise: str | None = None) -> list[LigneSource]:
         lignes = self.s.execute(text(
             "SELECT sf.id, sf.compte_id, sf.nature_source, sf.description, sf.montant_total_mineur, "
-            "sf.devise_code, COALESCE(SUM(CASE WHEN o.statut = 'ACTIVE' "
-            "THEN a.montant_compte_mineur ELSE 0 END), 0) AS affecte, "
+            "sf.devise_code, COALESCE(CAST(SUM(CASE WHEN o.statut = 'ACTIVE' "
+            "THEN a.montant_compte_mineur ELSE 0 END) AS BIGINT), 0) AS affecte, "
             "COALESCE(v.solde_mineur, 0) AS solde "
             "FROM source_financement sf "
             "LEFT JOIN allocation a ON a.source_id = sf.id "
@@ -34,8 +34,8 @@ class SourceFinancementRepository:
             "LEFT JOIN operation o ON o.id = p.depense_id "
             "LEFT JOIN v_solde_compte v ON v.compte_id = sf.compte_id AND v.devise_code = sf.devise_code "
             "WHERE sf.compte_id = :compte AND sf.montant_total_mineur IS NOT NULL "
-            "AND (:devise IS NULL OR sf.devise_code = :devise) "
-            "GROUP BY sf.id ORDER BY sf.id"
+            "AND (CAST(:devise AS TEXT) IS NULL OR sf.devise_code = :devise) "
+            "GROUP BY sf.id, v.solde_mineur ORDER BY sf.id"
         ), {"compte": compte_id, "devise": devise}).mappings()
 
         resultat = []
@@ -57,8 +57,8 @@ class SourceFinancementRepository:
     def lire(self, source_id: int) -> dict | None:
         ligne = self.s.execute(text(
             "SELECT sf.id, sf.compte_id, sf.nature_source, sf.description, sf.montant_total_mineur, "
-            "sf.devise_code, COALESCE(SUM(CASE WHEN o.statut = 'ACTIVE' "
-            "THEN a.montant_compte_mineur ELSE 0 END), 0) AS affecte "
+            "sf.devise_code, COALESCE(CAST(SUM(CASE WHEN o.statut = 'ACTIVE' "
+            "THEN a.montant_compte_mineur ELSE 0 END) AS BIGINT), 0) AS affecte "
             "FROM source_financement sf LEFT JOIN allocation a ON a.source_id = sf.id "
             "LEFT JOIN paiement p ON p.id = a.paiement_id "
             "LEFT JOIN operation o ON o.id = p.depense_id "
@@ -81,7 +81,7 @@ class SourceFinancementRepository:
         result = self.s.execute(text(
             "INSERT INTO source_financement "
             "(compte_id, operation_origine_id, nature_source, montant_total_mineur, devise_code, description) "
-            "VALUES (:compte, :operation, :nature, :montant, :devise, :description)"
+            "VALUES (:compte, :operation, :nature, :montant, :devise, :description) RETURNING id"
         ), {"compte": compte_id, "operation": operation_id, "nature": nature, "montant": montant_mineur,
             "devise": devise, "description": description})
-        return int(result.lastrowid)
+        return int(result.scalar_one())

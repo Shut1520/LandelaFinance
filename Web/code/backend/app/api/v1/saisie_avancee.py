@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import idempotence
 from app.api.deps import get_db, get_idempotence
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.idempotence import MagasinIdempotence
 from app.core.pagination import ENTIER_MAX
 from app.schemas.historique import PaiementSortie
@@ -22,7 +22,7 @@ from app.services.saisie_avancee import ServiceSaisieAvancee
 router = APIRouter(tags=["saisie"])
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceSaisieAvancee:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceSaisieAvancee:
     return ServiceSaisieAvancee(db, request.app.state.horloge)
 
 

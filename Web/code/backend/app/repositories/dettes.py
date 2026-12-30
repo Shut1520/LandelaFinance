@@ -38,9 +38,9 @@ class DettesRepository:
     def tiers_creer(self, nom: str, type_tiers: str, contact: str | None, note: str | None) -> int:
         r = self.s.execute(text(
             "INSERT INTO tiers (nom, type_tiers, contact, note) "
-            "VALUES (:nom, :type, :contact, :note)"
+            "VALUES (:nom, :type, :contact, :note) RETURNING id"
         ), {"nom": nom, "type": type_tiers, "contact": contact, "note": note})
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def tiers_modifier(self, tiers_id: int, champs: dict) -> None:
         if not champs:
@@ -96,13 +96,13 @@ class DettesRepository:
             "INSERT INTO engagement "
             "(sens, tiers_id, montant_initial_mineur, devise_code, date_engagement, echeance, "
             "operation_initiale_id) "
-            "VALUES (:sens, :tiers, :montant, :devise, :date, :echeance, :operation)"
+            "VALUES (:sens, :tiers, :montant, :devise, :date, :echeance, :operation) RETURNING id"
         ), {
             "sens": sens, "tiers": tiers_id, "montant": montant, "devise": devise,
             "date": date_engagement, "echeance": echeance,
             "operation": operation_initiale_id,
         })
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def engagement_solder_si_necessaire(self, engagement_id: int) -> None:
         restant = self.engagement_restant(engagement_id)

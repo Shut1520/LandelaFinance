@@ -19,7 +19,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy.orm import Session
 
 from app.core import periodes
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import validation
 from app.core.money import ecrire_montant
 from app.repositories.analyses import AnalysesRepository
@@ -58,7 +58,7 @@ def normaliser_description(description: str | None) -> str:
 
 
 class ServiceAnalyses:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 

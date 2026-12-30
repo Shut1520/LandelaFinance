@@ -52,12 +52,12 @@ class BudgetsRepository:
         r = self.s.execute(text(
             "INSERT INTO budget "
             "(libelle, portee, devise_code, periode_debut, periode_fin, seuil_alerte_pct) "
-            "VALUES (:libelle, :portee, :devise, :debut, :fin, :seuil)"
+            "VALUES (:libelle, :portee, :devise, :debut, :fin, :seuil) RETURNING id"
         ), {
             "libelle": libelle, "portee": portee, "devise": devise,
             "debut": periode_debut, "fin": periode_fin, "seuil": seuil,
         })
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def cloturer(self, budget_id: int) -> None:
         self.s.execute(text(
@@ -95,12 +95,12 @@ class BudgetsRepository:
         r = self.s.execute(text(
             "INSERT INTO budget_version "
             "(budget_id, numero, montant_global_mineur, valide_du, motif) "
-            "VALUES (:budget, :numero, :montant, :valide, :motif)"
+            "VALUES (:budget, :numero, :montant, :valide, :motif) RETURNING id"
         ), {
             "budget": budget_id, "numero": numero, "montant": montant_global,
             "valide": valide_du, "motif": motif,
         })
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def cloturer_version(self, version_id: int, valide_au: str) -> None:
         self.s.execute(text(
@@ -126,7 +126,7 @@ class BudgetsRepository:
             condition = " AND d.categorie_id=:categorie"
             params["categorie"] = categorie_id
         r = self.s.execute(text(
-            "SELECT COALESCE(SUM(vdn.net_mineur),0) "
+            "SELECT COALESCE(CAST(SUM(vdn.net_mineur) AS BIGINT),0) "
             "FROM operation o JOIN depense d ON d.operation_id=o.id "
             "JOIN v_depense_nette vdn ON vdn.depense_id=d.operation_id "
             "WHERE o.type_operation='DEPENSE' AND o.statut='ACTIVE' "

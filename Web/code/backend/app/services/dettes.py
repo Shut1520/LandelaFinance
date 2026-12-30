@@ -7,7 +7,7 @@ from datetime import date, datetime
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, non_trouve, validation
 from app.core.money import ecrire_montant, lire_montant, lire_taux
 from app.core.pagination import decoder_curseur, page, verifier_limite
@@ -25,7 +25,7 @@ from app.utils.temps import iso_utc
 
 
 class ServiceDettes:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 
@@ -209,13 +209,13 @@ class ServiceDettes:
             result = s.execute(text(
                 "INSERT INTO operation "
                 "(type_operation, date_operation, description, montant_mineur, devise_code) "
-                "VALUES (:type, :date, :description, :montant, :devise)"
+                "VALUES (:type, :date, :description, :montant, :devise) RETURNING id"
             ), {
                 "type": type_operation, "date": date_operation,
                 "description": entree.description,
                 "montant": montant, "devise": entree.devise,
             })
-            operation_id = int(result.lastrowid)
+            operation_id = int(result.scalar_one())
             mouvement = montant if sens == "DETTE" else -montant
             s.execute(text(
                 "INSERT INTO mouvement_compte "
@@ -313,13 +313,13 @@ class ServiceDettes:
             result = s.execute(text(
                 "INSERT INTO operation "
                 "(type_operation, date_operation, description, montant_mineur, devise_code) "
-                "VALUES (:type, :date, :description, :montant, :devise)"
+                "VALUES (:type, :date, :description, :montant, :devise) RETURNING id"
             ), {
                 "type": type_operation, "date": date_operation,
                 "description": f"Remboursement — engagement {engagement_id}",
                 "montant": montant_compte, "devise": devise_compte,
             })
-            operation_id = int(result.lastrowid)
+            operation_id = int(result.scalar_one())
 
             mouvement = -montant_compte if sens == "DETTE" else montant_compte
             s.execute(text(
@@ -339,7 +339,7 @@ class ServiceDettes:
                     "(operation_id, devise_source, montant_source_mineur, devise_cible, "
                     "montant_cible_mineur, devise_base_taux, taux_x10000, origine_taux, taux_change_id) "
                     "VALUES (:operation, :source, :montant_source, :cible, :montant_cible, "
-                    ":base, :taux, :origine, :taux_id)"
+                    ":base, :taux, :origine, :taux_id) RETURNING id"
                 ), {
                     "operation": operation_id,
                     "source": devise_compte,
@@ -351,7 +351,7 @@ class ServiceDettes:
                     "origine": origine_taux,
                     "taux_id": None if taux_compte is None else taux_compte.id,
                 })
-                conversion_id = int(c.lastrowid)
+                conversion_id = int(c.scalar_one())
             else:
                 conversion_id = None
 
@@ -372,13 +372,13 @@ class ServiceDettes:
                     result = s.execute(text(
                         "INSERT INTO operation "
                         "(type_operation, date_operation, description, montant_mineur, devise_code) "
-                        "VALUES ('INCONNU', :date, 'Excédent de remboursement à qualifier', :montant, :devise)"
+                        "VALUES ('INCONNU', :date, 'Excédent de remboursement à qualifier', :montant, :devise) RETURNING id"
                     ), {
                         "date": date_operation,
                         "montant": montant_inconnu,
                         "devise": devise_compte,
                     })
-                    inconnu_id = int(result.lastrowid)
+                    inconnu_id = int(result.scalar_one())
                     mouvement_inconnu = -montant_inconnu if sens == "DETTE" else montant_inconnu
                     s.execute(text(
                         "INSERT INTO mouvement_compte "

@@ -12,10 +12,11 @@ from fastapi import FastAPI
 from app.api.v1.router import api_router
 from app.core.config import Config, charger_config
 from app.core.database import Database
+from app.core.database_postgres import DatabasePostgres
 from app.core.frontend import installer_frontend
 from app.core.gestion_erreurs import installer_gestion_erreurs
 from app.core.idempotence import MagasinIdempotence
-from app.core.logging import configurer_journaux, journal
+from app.core.logging import configurer_journaux
 from app.core.securite import installer_securite
 from app.services.planificateur import Planificateur
 from app.utils.temps import maintenant_utc
@@ -30,17 +31,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def cycle_de_vie(app: FastAPI) -> AsyncIterator[None]:
         config.data_dir.mkdir(parents=True, exist_ok=True)
         configurer_journaux(config.logs_dir)
-        if config.database_url is not None:
-            journal().warning(
-                "FINTRACK_DATABASE_URL est défini : le noyau PostgreSQL (M1) est disponible, "
-                "mais le schéma et le basculement du moteur arrivent au module M2 ; SQLite reste utilisé pour l'instant."
-            )
-        db = Database(config.db_path)
-        db.initialiser()
-        app.state.db = db
-        # S-06 : les échéances dépassées passent en retard dès le démarrage (PRV-11).
-        Planificateur(db, app.state.horloge).executer_sans_echo()
+        db = Database(config.db_path) if config.database_url is None else DatabasePostgres(config.database_url)
         try:
+            db.initialiser()
+            app.state.db = db
+            # S-06 : les échéances dépassées passent en retard dès le démarrage (PRV-11).
+            Planificateur(db, app.state.horloge).executer_sans_echo()
             yield
         finally:
             db.fermer()

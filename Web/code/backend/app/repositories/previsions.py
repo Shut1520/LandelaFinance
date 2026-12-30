@@ -62,7 +62,7 @@ class PrevisionsRepository:
 
     def montant_paye(self, prevision_id: int) -> int:
         r = self.s.execute(text(
-            "SELECT COALESCE(SUM(montant_applique_mineur), 0) FROM prevision_reglement "
+            "SELECT COALESCE(CAST(SUM(montant_applique_mineur) AS BIGINT), 0) FROM prevision_reglement "
             "WHERE prevision_id = :id"
         ), {"id": prevision_id}).scalar_one()
         return int(r)
@@ -79,17 +79,17 @@ class PrevisionsRepository:
             "(libelle, montant_mineur, montant_estime, devise_code, categorie_id, "
             "compte_suggere_id, date_echeance, date_theorique, date_ajustee, etat, recurrence_id) "
             "VALUES (:libelle, :montant, :estimation, :devise, :categorie, :compte_suggere, "
-            ":echeance, :theorique, :ajustee, 'PREVUE', :recurrence)"
+            ":echeance, :theorique, :ajustee, 'PREVUE', :recurrence) RETURNING id"
         ), valeurs)
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def creer_recurrence(self, valeurs: dict) -> int:
         r = self.s.execute(text(
             "INSERT INTO recurrence "
             "(frequence, jour_du_mois, regle_jour_absent, regle_jour_non_ouvre, date_debut, date_fin, etat) "
-            "VALUES (:frequence, :jour, :absent, :non_ouvre, :debut, :fin, 'ACTIVE')"
+            "VALUES (:frequence, :jour, :absent, :non_ouvre, :debut, :fin, 'ACTIVE') RETURNING id"
         ), valeurs)
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def ajouter_frais(self, prevision_id: int, libelle: str, montant_prevu: int,
                       devise: str, montant_reel: int | None = None,
@@ -97,10 +97,10 @@ class PrevisionsRepository:
         r = self.s.execute(text(
             "INSERT INTO frais_prevu "
             "(prevision_id, libelle, montant_prevu_mineur, montant_reel_mineur, devise_code, depense_id) "
-            "VALUES (:prevision, :libelle, :prevu, :reel, :devise, :depense)"
+            "VALUES (:prevision, :libelle, :prevu, :reel, :devise, :depense) RETURNING id"
         ), {"prevision": prevision_id, "libelle": libelle, "prevu": montant_prevu,
             "reel": montant_reel, "devise": devise, "depense": depense_id})
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def lignes_recurrence(self, recurrence_id: int) -> list[dict]:
         return [dict(r) for r in self.s.execute(text(

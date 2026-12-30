@@ -6,7 +6,7 @@ from collections.abc import Callable
 import re
 from decimal import Decimal, InvalidOperation
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import non_trouve, validation
 from app.models.referentiel import Parametre
 from app.repositories.parametres import DeviseRepository, ParametreRepository
@@ -83,7 +83,7 @@ VALIDATEURS: dict[str, Callable] = {
 
 
 class ServiceParametres:
-    def __init__(self, db: Database) -> None:
+    def __init__(self, db: BaseDonnees) -> None:
         self.db = db
 
     def lister(self) -> list[Parametre]:

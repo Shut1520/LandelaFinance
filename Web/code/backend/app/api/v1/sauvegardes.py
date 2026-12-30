@@ -10,7 +10,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from app.api import idempotence
 from app.api.deps import get_config, get_db, get_idempotence
 from app.core.config import Config
-from app.core.database import Database
+from app.core.database import BaseDonnees
+from app.core.errors import ErreurMetier
 from app.core.idempotence import MagasinIdempotence
 from app.core.pagination import ENTIER_MAX
 from app.schemas.sauvegardes import (
@@ -24,8 +25,18 @@ from app.schemas.sauvegardes import (
 from app.services.exports_rapports import ServiceExportsRapports
 from app.services.sauvegardes import ServiceSauvegardes
 
-router = APIRouter(prefix="/sauvegardes", tags=["sauvegardes"])
-restaurations_router = APIRouter(prefix="/restaurations", tags=["sauvegardes"])
+def exiger_sauvegardes_locales(config: Config = Depends(get_config)) -> None:
+    if config.utilise_postgres:
+        raise ErreurMetier(
+            "FONCTION_INDISPONIBLE",
+            "Les sauvegardes et restaurations depuis l’application sont réservées à la version SQLite.",
+        )
+
+
+router = APIRouter(prefix="/sauvegardes", tags=["sauvegardes"], dependencies=[Depends(exiger_sauvegardes_locales)])
+restaurations_router = APIRouter(
+    prefix="/restaurations", tags=["sauvegardes"], dependencies=[Depends(exiger_sauvegardes_locales)]
+)
 export_router = APIRouter(prefix="/export", tags=["sauvegardes"])
 
 IdSauvegarde = Annotated[int, Path(ge=1, le=ENTIER_MAX)]
@@ -35,7 +46,7 @@ Magasin = Annotated[MagasinIdempotence, Depends(get_idempotence)]
 
 def service(
     request: Request,
-    db: Database = Depends(get_db),
+    db: BaseDonnees = Depends(get_db),
     config: Config = Depends(get_config),
 ) -> ServiceSauvegardes:
     return ServiceSauvegardes(db, request.app.state.horloge, config.sauvegardes_dir)
@@ -113,7 +124,7 @@ def exporter_transactions(
     )
 
 
-def service_exports(request: Request, db: Database = Depends(get_db)) -> ServiceExportsRapports:
+def service_exports(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceExportsRapports:
     return ServiceExportsRapports(db, request.app.state.horloge)
 
 

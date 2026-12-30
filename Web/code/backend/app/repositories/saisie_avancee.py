@@ -4,6 +4,8 @@ from __future__ import annotations
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.utils.temps import ecart_jours_sql
+
 
 class SaisieAvanceeRepository:
     def __init__(self, session: Session) -> None:
@@ -24,7 +26,7 @@ class SaisieAvanceeRepository:
             "JOIN mouvement_compte m ON m.id = ("
             "  SELECT MIN(id) FROM mouvement_compte WHERE operation_id = o.id) "
             "WHERE o.type_operation = 'INCONNU' AND o.statut = 'ACTIVE' "
-            "AND (:apres IS NULL OR o.id < :apres) "
+            "AND (CAST(:apres AS BIGINT) IS NULL OR o.id < :apres) "
             "ORDER BY o.id DESC LIMIT :limite"
         ), {"apres": apres_id, "limite": limite}).mappings()]
 
@@ -34,6 +36,7 @@ class SaisieAvanceeRepository:
         Critères : EF-TR-036 et règles métier §12.3 (voir INC-24). Sont exclues les
         paires déjà décidées et celles issues de deux prévisions distinctes.
         """
+        ecart = ecart_jours_sql(self.s, "a.date_operation", "b.date_operation")
         paires = self.s.execute(text(
             "SELECT DISTINCT a.id, b.id "
             "FROM operation a "
@@ -44,7 +47,7 @@ class SaisieAvanceeRepository:
             "AND a.type_operation = b.type_operation "
             "AND a.devise_code = b.devise_code "
             "AND a.montant_mineur = b.montant_mineur "
-            "AND ABS(julianday(date(a.date_operation)) - julianday(date(b.date_operation))) <= :tolerance "
+            f"AND {ecart} <= :tolerance "
             "AND NOT EXISTS ("
             "  SELECT 1 FROM decision_doublon d "
             "  WHERE d.operation_a_id = a.id AND d.operation_b_id = b.id) "

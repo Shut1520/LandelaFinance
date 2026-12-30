@@ -12,7 +12,7 @@ from datetime import date, datetime
 from sqlalchemy.orm import Session
 
 from app.core import periodes
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, validation
 from app.core.money import convertir, ecrire_montant, ecrire_taux, lire_montant, lire_taux
 from app.core.pagination import decoder_curseur, page, verifier_limite
@@ -66,7 +66,7 @@ def convertir_montant(s: Session, montant_mineur: int, source: str, cible: str,
 
 
 class ServiceTaux:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 

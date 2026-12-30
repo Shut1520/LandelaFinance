@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Path, Query, Request
 
 from app.api.deps import get_db
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.pagination import ENTIER_MAX
 from app.schemas.historique import (
     AnnulationEntree, Dependances, ListeActionsRefusees, ListeEvenements,
@@ -22,7 +22,7 @@ Statut = Literal["ACTIVE", "ANNULEE"]
 Periode = Literal["MOIS_COURANT", "MOIS_PRECEDENT", "SEMAINE", "ANNEE", "PERSONNALISEE"]
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceHistoriqueOperations:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceHistoriqueOperations:
     return ServiceHistoriqueOperations(db, request.app.state.horloge)
 
 

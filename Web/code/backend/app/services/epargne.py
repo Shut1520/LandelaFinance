@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, non_trouve, validation
 from app.core.money import ecrire_montant, lire_montant
 from app.core.pagination import decoder_curseur, page, verifier_limite
@@ -25,7 +25,7 @@ from app.services.saisie import ServiceSaisie
 
 
 class ServiceEpargne:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 

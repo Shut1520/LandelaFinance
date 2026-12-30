@@ -12,7 +12,7 @@ from datetime import date, datetime
 from sqlalchemy.orm import Session
 
 from app.core import periodes
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, non_trouve, validation
 from app.core.money import ecrire_montant, lire_montant
 from app.core.pagination import decoder_curseur, page, verifier_limite
@@ -53,7 +53,7 @@ def _etat(compte: Compte) -> dict:
 
 
 class ServiceComptes:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 

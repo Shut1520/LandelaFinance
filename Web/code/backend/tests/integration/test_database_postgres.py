@@ -1,11 +1,6 @@
-"""Intégration PostgreSQL du noyau (M1).
-
-Exécuté seulement si `FINTRACK_TEST_DATABASE_URL` désigne une base PostgreSQL
-**jetable** (le test crée puis supprime `verif_m1`/`verif_m1_echec` et `schema_version`).
-"""
+"""Transactions et migrations PostgreSQL dans un schéma de test isolé."""
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
@@ -14,21 +9,10 @@ from sqlalchemy.exc import ProgrammingError
 
 from app.core.database_postgres import DatabasePostgres
 
-URL = os.environ.get("FINTRACK_TEST_DATABASE_URL")
-
 pytestmark = pytest.mark.integration
 
 
-def _nettoyer(base: DatabasePostgres) -> None:
-    with base.moteur.begin() as conn:
-        conn.execute(text("DROP TABLE IF EXISTS verif_m1"))
-        conn.execute(text("DROP TABLE IF EXISTS verif_m1_echec"))
-        conn.execute(text("DROP TABLE IF EXISTS schema_version"))
-
-
-@pytest.mark.skipif(not URL, reason="FINTRACK_TEST_DATABASE_URL absent")
-def test_schema_version_transactions_et_migrations(tmp_path: Path) -> None:
-    assert URL is not None
+def test_schema_version_transactions_et_migrations(tmp_path: Path, url_postgres_isolee: str) -> None:
     schema = tmp_path / "schema.sql"
     schema.write_text(
         "CREATE TABLE verif_m1 (id INTEGER PRIMARY KEY, valeur TEXT NOT NULL);",
@@ -43,9 +27,8 @@ def test_schema_version_transactions_et_migrations(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    base = DatabasePostgres(URL, schema_path=schema, migrations_dir=migrations, version_initiale=1)
+    base = DatabasePostgres(url_postgres_isolee, schema_path=schema, migrations_dir=migrations, version_initiale=1)
     try:
-        _nettoyer(base)
         assert base.initialiser() == 2
 
         with base.ecriture() as session:
@@ -54,13 +37,10 @@ def test_schema_version_transactions_et_migrations(tmp_path: Path) -> None:
             assert session.execute(text("SELECT valeur FROM verif_m1 WHERE id = 1")).scalar_one() == "ok"
         assert base.version_schema() == 2
     finally:
-        _nettoyer(base)
         base.fermer()
 
 
-@pytest.mark.skipif(not URL, reason="FINTRACK_TEST_DATABASE_URL absent")
-def test_migration_en_echec_est_annulee(tmp_path: Path) -> None:
-    assert URL is not None
+def test_migration_en_echec_est_annulee(tmp_path: Path, url_postgres_isolee: str) -> None:
     schema = tmp_path / "schema.sql"
     schema.write_text(
         "CREATE TABLE verif_m1_echec (id INTEGER PRIMARY KEY, valeur TEXT NOT NULL);",
@@ -74,9 +54,8 @@ def test_migration_en_echec_est_annulee(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    base = DatabasePostgres(URL, schema_path=schema, migrations_dir=migrations, version_initiale=1)
+    base = DatabasePostgres(url_postgres_isolee, schema_path=schema, migrations_dir=migrations, version_initiale=1)
     try:
-        _nettoyer(base)
         with pytest.raises(ProgrammingError):
             base.initialiser()
         assert base.version_schema() == 1
@@ -90,5 +69,4 @@ def test_migration_en_echec_est_annulee(tmp_path: Path) -> None:
             ]
         assert "note" not in colonnes
     finally:
-        _nettoyer(base)
         base.fermer()

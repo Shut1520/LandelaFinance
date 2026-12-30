@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import get_db
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.schemas.analyses import AnalyseHabitudes, ComparaisonPeriodes
 from app.schemas.tableau import Analyse
 from app.services.analyses import ServiceAnalyses
@@ -18,7 +18,7 @@ Groupe = Literal["CATEGORIE", "NATURE", "COMPTE", "MOIS"]
 GroupeComparaison = Literal["CATEGORIE", "NATURE", "COMPTE"]
 
 
-def service(request: Request, db: Database = Depends(get_db)) -> ServiceAnalyses:
+def service(request: Request, db: BaseDonnees = Depends(get_db)) -> ServiceAnalyses:
     return ServiceAnalyses(db, request.app.state.horloge)
 
 

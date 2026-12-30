@@ -20,7 +20,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import validation
 from app.schemas.analyses import RapportMensuel, SyntheseAnnuelle
 from app.schemas.communs import Montant
@@ -221,7 +221,7 @@ def _vers_pdf(titre: str, synthese: list[tuple[str, str]], tables) -> bytes:
 
 
 class ServiceExportsRapports:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 

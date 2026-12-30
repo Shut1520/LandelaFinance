@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, non_trouve, validation
 from app.core.money import ecrire_montant, ecrire_taux, lire_montant, lire_taux
 from app.repositories.parametres import DeviseRepository, ParametreRepository
@@ -23,7 +23,7 @@ from app.schemas.saisie import (
     DepenseEntree, OperationDetailSortie, OperationSortie, RevenuEntree,
     SimulationEntree, TransfertEntree,
 )
-from app.utils.temps import iso_utc
+from app.utils.temps import ecart_jours_sql, iso_utc
 
 
 def _normaliser_description(texte: str | None) -> str:
@@ -167,7 +167,7 @@ def detail_liens(s: Session, operation_id: int) -> list[dict]:
 
 
 class ServiceSaisie:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 
@@ -290,10 +290,10 @@ class ServiceSaisie:
 
             result = s.execute(text(
                 "INSERT INTO operation (type_operation, date_operation, description, note, montant_mineur, devise_code) "
-                "VALUES ('REVENU', :date, :description, :note, :montant, :devise)"
+                "VALUES ('REVENU', :date, :description, :note, :montant, :devise) RETURNING id"
             ), {"date": date, "description": entree.description, "note": entree.note,
                 "montant": montant, "devise": entree.devise})
-            operation_id = int(result.lastrowid)
+            operation_id = int(result.scalar_one())
             s.execute(text(
                 "INSERT INTO revenu (operation_id, categorie_id, nature, tiers_id) VALUES (:operation, :categorie, :nature, :tiers)"
             ), {"operation": operation_id, "categorie": entree.categorie_id,
@@ -341,15 +341,16 @@ class ServiceSaisie:
                            prevision_id: int | None = None) -> dict | None:
         """Première opération active ressemblante (critères §12.3), pour le
         signalement à la saisie (409 DOUBLON_POTENTIEL, OPE-01/OPE-02)."""
+        ecart = ecart_jours_sql(s, "o.date_operation", ":date")
         ligne = s.execute(text(
             "SELECT o.id, o.description FROM operation o "
             "JOIN mouvement_compte m ON m.operation_id = o.id AND m.compte_id = :compte "
             "WHERE o.statut = 'ACTIVE' AND o.type_operation = :type "
             "AND o.devise_code = :devise AND o.montant_mineur = :montant "
-            "AND ABS(julianday(date(o.date_operation)) - julianday(date(:date))) <= :tolerance "
+            f"AND {ecart} <= :tolerance "
             "AND NOT EXISTS ("
             "  SELECT 1 FROM depense d WHERE d.operation_id = o.id "
-            "  AND :prevision IS NOT NULL AND d.prevision_id IS NOT NULL "
+            "  AND d.prevision_id IS NOT NULL "
             "  AND d.prevision_id <> :prevision) "
             "ORDER BY o.id LIMIT 1"
         ), {"compte": compte_id, "type": type_operation, "devise": devise_code,
@@ -442,14 +443,14 @@ class ServiceSaisie:
                     "(operation_id, devise_source, montant_source_mineur, devise_cible, "
                     "montant_cible_mineur, devise_base_taux, taux_x10000, origine_taux, taux_change_id) "
                     "VALUES (:operation, :source, :montant_source, :cible, :montant_cible, "
-                    ":base, :taux, :origine, :taux_id)"
+                    ":base, :taux, :origine, :taux_id) RETURNING id"
                 ), {"operation": depense_id, "source": devise_paiement,
                     "montant_source": montant_compte, "cible": devise_depense,
                     "montant_cible": part,
                     "base": "USD",
                     "taux": conversion.taux_x10000,
                     "origine": "SAISI" if ponctuel is not None else "COURANT",
-                    "taux_id": None if conversion.taux is None else conversion.taux.id}).lastrowid)
+                    "taux_id": None if conversion.taux is None else conversion.taux.id}).scalar_one())
             else:
                 part = montant_compte
                 conversion_id = None
@@ -467,16 +468,16 @@ class ServiceSaisie:
                                             "devise": devise_depense}})
         paiement_id = int(s.execute(text(
             "INSERT INTO paiement (depense_id, date_paiement, montant_mineur) "
-            "VALUES (:depense, :date, :montant)"
-        ), {"depense": depense_id, "date": date_paiement, "montant": total_impute}).lastrowid)
+            "VALUES (:depense, :date, :montant) RETURNING id"
+        ), {"depense": depense_id, "date": date_paiement, "montant": total_impute}).scalar_one())
         for source_id, montant_compte, part, conversion_id in preparees:
             allocation_id = int(s.execute(text(
                 "INSERT INTO allocation "
                 "(paiement_id, source_id, montant_depense_mineur, montant_compte_mineur, devise_compte, conversion_id) "
-                "VALUES (:paiement, :source, :montant_depense, :montant_compte, :devise, :conversion)"
+                "VALUES (:paiement, :source, :montant_depense, :montant_compte, :devise, :conversion) RETURNING id"
             ), {"paiement": paiement_id, "source": source_id, "montant_depense": part,
                 "montant_compte": montant_compte, "devise": devise_paiement,
-                "conversion": conversion_id}).lastrowid)
+                "conversion": conversion_id}).scalar_one())
             if mouvements:
                 s.execute(text(
                     "INSERT INTO mouvement_compte "
@@ -537,10 +538,10 @@ class ServiceSaisie:
 
         result = s.execute(text(
             "INSERT INTO operation (type_operation, date_operation, description, note, montant_mineur, devise_code) "
-            "VALUES ('DEPENSE', :date, :description, :note, :montant, :devise)"
+            "VALUES ('DEPENSE', :date, :description, :note, :montant, :devise) RETURNING id"
         ), {"date": date, "description": entree.description, "note": entree.note,
             "montant": montant_op, "devise": entree.devise})
-        operation_id = int(result.lastrowid)
+        operation_id = int(result.scalar_one())
         s.execute(text(
             "INSERT INTO depense (operation_id, categorie_id, nature, prevision_id) "
             "VALUES (:operation, :categorie, :nature, :prevision)"
@@ -625,10 +626,10 @@ class ServiceSaisie:
         date = entree.date_operation or iso_utc(self.horloge())
         result = s.execute(text(
             "INSERT INTO operation (type_operation, date_operation, description, montant_mineur, devise_code) "
-            "VALUES ('TRANSFERT', :date, :description, :montant, :devise)"
+            "VALUES ('TRANSFERT', :date, :description, :montant, :devise) RETURNING id"
         ), {"date": date, "description": entree.description,
             "montant": montant_source, "devise": entree.devise_source})
-        operation_id = int(result.lastrowid)
+        operation_id = int(result.scalar_one())
         s.execute(text(
             "INSERT INTO transfert "
             "(operation_id, compte_source_id, devise_source_code, compte_destination_id, devise_destination_code) "

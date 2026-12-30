@@ -1,7 +1,7 @@
 """Catégories et qualification (CAT-01 à CAT-05)."""
 from __future__ import annotations
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, non_trouve, validation
 from app.repositories.categories import CategorieRepository
 from app.repositories.historique import HistoriqueRepository
@@ -34,7 +34,7 @@ def _sortie(categorie) -> CategorieSortie:
 
 
 class ServiceCategories:
-    def __init__(self, db: Database) -> None:
+    def __init__(self, db: BaseDonnees) -> None:
         self.db = db
 
     def lister(self, sens: str | None, active: bool | None) -> list[CategorieSortie]:

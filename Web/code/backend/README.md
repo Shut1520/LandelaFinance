@@ -9,33 +9,37 @@ py -3.12 -m venv .venv
 .venv/Scripts/python -m pip install -r requirements-dev.txt
 ```
 
-## PostgreSQL (version web, M0)
+## PostgreSQL (M2)
 
-La version web cible **PostgreSQL uniquement**. M0 prépare l'infrastructure ; le
-moteur de base sera branché au module M1 (SQLite reste utilisé en attendant).
+Avec `FINTRACK_DATABASE_URL`, FastAPI démarre sur PostgreSQL 16 ou ultérieur.
+Sans cette variable, le mode local démarre sur SQLite. Le choix du moteur
+s'applique à toute l'instance.
 
-```bash
+En développement, copier `.env.example` en `.env`, puis lancer :
+
+```powershell
 docker compose up -d
-.venv/Scripts/python scripts/verifier_postgres.py
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --env-file .env --host 127.0.0.1 --port 8000
 ```
 
-- `FINTRACK_DATABASE_URL` : URL PostgreSQL (`postgresql+psycopg://...`), voir `.env.example`.
-- `postgresql://` et `postgres://` sont normalisés vers le driver psycopg 3 ; tout autre moteur est refusé.
-- Données applicatives (journaux, exports, sauvegardes) : `data/` ou `FINTRACK_DATA_DIR`, hors base.
+- Le script `database/schema_postgres.sql` initialise directement une base vide en v8.
+  Les versions suivantes seront des scripts `database/migrations_postgres/NNN_*.sql`.
+  Le suivi se fait dans `schema_version` et l’application refuse une version incompatible.
+- Les écritures du même schéma sont sérialisées pour conserver les garanties du
+  registre sous SQLite. Les lectures PostgreSQL conservent un instantané cohérent.
+- Les exports CSV, PDF et XLSX s’appuient sur le moteur configuré. Les opérations
+  de sauvegarde et restauration de fichiers sont réservées à SQLite. Les données
+  PostgreSQL sont stockées par le serveur de base.
+- M2 ne reprend pas les données d’un fichier SQLite existant. L’installation est
+  mono-utilisateur. L’isolation des accès et des données par testeur, ainsi que les
+  sauvegardes web, restent à traiter avant une bêta avec des données réelles.
 
-### Noyau PostgreSQL (M1)
+Pour exécuter les tests PostgreSQL, utiliser une base de test jetable avec un rôle
+autorisé à créer des schémas. Chaque test crée son propre schéma.
 
-`app/core/database_postgres.py` fournit `DatabasePostgres` : moteur SQLAlchemy/psycopg 3,
-transactions d'écriture et de lecture, table `schema_version` et application des scripts
-`database/migrations_postgres/NNN_*.sql`. Le schéma PostgreSQL (`database/schema_postgres.sql`)
-et le basculement de l'application arrivent au module M2 ; l'application utilise encore
-SQLite en attendant.
-
-- Tests sans serveur : `tests/unit/test_database_postgres.py`.
-- Intégration sur une base **jetable** :
-
-```bash
-FINTRACK_TEST_DATABASE_URL=postgresql+psycopg://... .venv/Scripts/python -m pytest -m integration
+```powershell
+$env:FINTRACK_TEST_DATABASE_URL = 'postgresql+psycopg://fintrack:fintrack@localhost:5432/fintrack_test'
+.\.venv\Scripts\python.exe -m pytest -m integration
 ```
 
 ## Lancement (développement)
@@ -45,7 +49,7 @@ FINTRACK_TEST_DATABASE_URL=postgresql+psycopg://... .venv/Scripts/python -m pyte
 ```
 
 - Données : `data/` par défaut (ignoré par Git), ou le dossier de `FINTRACK_DATA_DIR`.
-- En attendant M1, la base locale est encore créée depuis `database/schema.sql` (SQLite, `PRAGMA user_version`).
+- Sans URL PostgreSQL, la base locale est créée depuis `database/schema.sql` et migrée avec `PRAGMA user_version`.
 - Pour charger `.env` : ajouter `--env-file .env` à la commande uvicorn.
 - Documentation vivante : http://127.0.0.1:8000/docs
 

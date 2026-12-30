@@ -31,6 +31,7 @@ CODES_HTTP: dict[str, int] = {
     "REQUETE_REFUSEE": 403,
     "SECURITE_ECHEC": 500,
     "INTERNE": 500,
+    "FONCTION_INDISPONIBLE": 503,
 }
 
 

@@ -15,14 +15,14 @@ class NotificationsRepository:
         )).mappings().first()
         return None if r is None else dict(r)
 
-    def enregistrer_config(self, canal: str | None, actif: bool, destination: str | None) -> None:
+    def enregistrer_config(self, canal: str | None, actif: bool, destination: str | None, maintenant: str) -> None:
         self.s.execute(text(
-            "INSERT INTO notification_externe_config (id, canal, actif, destination) "
-            "VALUES (1, :canal, :actif, :destination) "
+            "INSERT INTO notification_externe_config (id, canal, actif, destination, modifie_le) "
+            "VALUES (1, :canal, :actif, :destination, :maintenant) "
             "ON CONFLICT(id) DO UPDATE SET canal=excluded.canal, actif=excluded.actif, "
             "destination=excluded.destination, "
-            "modifie_le=strftime('%Y-%m-%dT%H:%M:%SZ', 'now')"
-        ), {"canal": canal, "actif": 1 if actif else 0, "destination": destination})
+            "modifie_le=excluded.modifie_le"
+        ), {"canal": canal, "actif": 1 if actif else 0, "destination": destination, "maintenant": maintenant})
 
     def existe_notification(self, alerte_id: int) -> bool:
         r = self.s.execute(text(
@@ -35,12 +35,12 @@ class NotificationsRepository:
     ) -> int:
         r = self.s.execute(text(
             "INSERT INTO notification_externe (alerte_id, canal, destination, statut, raison) "
-            "VALUES (:alerte, :canal, :destination, :statut, :raison)"
+            "VALUES (:alerte, :canal, :destination, :statut, :raison) RETURNING id"
         ), {
             "alerte": alerte_id, "canal": canal, "destination": destination,
             "statut": statut, "raison": raison,
         })
-        return int(r.lastrowid)
+        return int(r.scalar_one())
 
     def dernieres(self, limite: int) -> list[dict]:
         return [dict(r) for r in self.s.execute(text(

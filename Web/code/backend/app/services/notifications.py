@@ -13,7 +13,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import validation
 from app.repositories.notifications import NotificationsRepository
 from app.schemas.alertes import (
@@ -21,6 +21,8 @@ from app.schemas.alertes import (
     NotificationExterneSortie,
     NotificationExterneVue,
 )
+
+from app.utils.temps import iso_utc
 
 RAISON_SANS_CONNECTEUR = "Envoi externe non configuré dans cette installation."
 LIMITE_JOURNAL = 20
@@ -39,7 +41,7 @@ def _vers_sortie(ligne: dict) -> NotificationExterneSortie:
 
 
 class ServiceNotifications:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 
@@ -70,7 +72,7 @@ class ServiceNotifications:
                 "destination",
             )
         with self.db.ecriture() as s:
-            NotificationsRepository(s).enregistrer_config(entree.canal, entree.actif, destination)
+            NotificationsRepository(s).enregistrer_config(entree.canal, entree.actif, destination, iso_utc(self.horloge()))
             return self._vue(s)
 
     def notifier_nouvelle_alerte(self, s: Session, alerte: dict) -> None:

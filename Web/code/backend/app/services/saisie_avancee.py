@@ -12,7 +12,7 @@ from datetime import date, datetime
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.database import Database
+from app.core.database import BaseDonnees
 from app.core.errors import ErreurMetier, non_trouve, validation
 from app.core.money import ecrire_montant, lire_montant, lire_taux
 from app.core.pagination import decoder_curseur, page, verifier_limite
@@ -39,7 +39,7 @@ TYPE_API_A_QUALIFIER = "A_QUALIFIER"
 
 
 class ServiceSaisieAvancee:
-    def __init__(self, db: Database, horloge: Callable[[], datetime]) -> None:
+    def __init__(self, db: BaseDonnees, horloge: Callable[[], datetime]) -> None:
         self.db = db
         self.horloge = horloge
 
@@ -74,12 +74,12 @@ class ServiceSaisieAvancee:
             "(operation_id, devise_source, montant_source_mineur, devise_cible, "
             "montant_cible_mineur, devise_base_taux, taux_x10000, origine_taux, taux_change_id) "
             "VALUES (:operation, :source, :montant_source, :cible, :montant_cible, "
-            ":base, :taux, :origine, :taux_id)"
+            ":base, :taux, :origine, :taux_id) RETURNING id"
         ), {"operation": operation_id, "source": source, "montant_source": montant_source,
             "cible": cible, "montant_cible": montant_cible,
             "base": "USD", "taux": taux_x,
             "origine": "SAISI" if ponctuel is not None else "COURANT",
-            "taux_id": None if taux_obj is None else taux_obj.id}).lastrowid)
+            "taux_id": None if taux_obj is None else taux_obj.id}).scalar_one())
 
     def _montant_dict(self, s: Session, montant_mineur: int, devise: str) -> dict:
         return {"montant": ecrire_montant(montant_mineur, DeviseRepository(s).toutes()[devise].decimales),
@@ -108,7 +108,7 @@ class ServiceSaisieAvancee:
             infos = saisie._devise_tenue(s, compte_id, entree.devise)
             montant_paye = lire_montant(entree.montant, infos["decimales"])
             deja_regle = int(s.execute(text(
-                "SELECT COALESCE(SUM(montant_mineur), 0) FROM paiement WHERE depense_id = :id"
+                "SELECT COALESCE(CAST(SUM(montant_mineur) AS BIGINT), 0) FROM paiement WHERE depense_id = :id"
             ), {"id": depense_id}).scalar_one())
             restant = int(ligne["montant_mineur"]) - deja_regle
             solde = SaisieRepository(s).solde(compte_id, entree.devise)
@@ -177,9 +177,9 @@ class ServiceSaisieAvancee:
             operation_id = int(s.execute(text(
                 "INSERT INTO operation "
                 "(type_operation, date_operation, description, montant_mineur, devise_code) "
-                "VALUES ('REMBOURSEMENT_DEPENSE', :date, :description, :montant, :devise)"
+                "VALUES ('REMBOURSEMENT_DEPENSE', :date, :description, :montant, :devise) RETURNING id"
             ), {"date": date_operation, "description": entree.description,
-                "montant": montant_recu, "devise": entree.devise}).lastrowid)
+                "montant": montant_recu, "devise": entree.devise}).scalar_one())
             conversion_id = None
             if entree.devise != devise_depense:
                 conversion_id = self._inserer_conversion(
@@ -205,9 +205,9 @@ class ServiceSaisieAvancee:
                 inconnu_id = int(s.execute(text(
                     "INSERT INTO operation "
                     "(type_operation, date_operation, description, montant_mineur, devise_code) "
-                    "VALUES ('INCONNU', :date, 'Excédent de remboursement à qualifier', :montant, :devise)"
+                    "VALUES ('INCONNU', :date, 'Excédent de remboursement à qualifier', :montant, :devise) RETURNING id"
                 ), {"date": date_operation, "montant": montant_inconnu,
-                    "devise": entree.devise}).lastrowid)
+                    "devise": entree.devise}).scalar_one())
                 s.execute(text(
                     "INSERT INTO mouvement_compte "
                     "(operation_id, compte_id, montant_mineur, devise_code, date_valeur) "
@@ -244,10 +244,10 @@ class ServiceSaisieAvancee:
             signe = montant if entree.sens == "ENTREE" else -montant
             resultat = s.execute(text(
                 "INSERT INTO operation (type_operation, date_operation, description, note, montant_mineur, devise_code) "
-                "VALUES ('INCONNU', :date, :description, :note, :montant, :devise)"
+                "VALUES ('INCONNU', :date, :description, :note, :montant, :devise) RETURNING id"
             ), {"date": date, "description": entree.description, "note": entree.note,
                 "montant": montant, "devise": entree.devise})
-            operation_id = int(resultat.lastrowid)
+            operation_id = int(resultat.scalar_one())
             s.execute(text(
                 "INSERT INTO mouvement_compte (operation_id, compte_id, montant_mineur, devise_code, date_valeur) "
                 "VALUES (:operation, :compte, :montant, :devise, :date)"

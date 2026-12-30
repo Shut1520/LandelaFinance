@@ -46,7 +46,7 @@ def verifier_ligable(s: Session, prevision_id: int) -> dict:
 
 def montant_paye(s: Session, prevision_id: int) -> int:
     r = s.execute(text(
-        "SELECT COALESCE(SUM(montant_applique_mineur), 0) FROM prevision_reglement "
+        "SELECT COALESCE(CAST(SUM(montant_applique_mineur) AS BIGINT), 0) FROM prevision_reglement "
         "WHERE prevision_id = :id"
     ), {"id": prevision_id}).scalar_one()
     return int(r)
@@ -71,12 +71,12 @@ def appliquer_reglement(
             "(operation_id, devise_source, montant_source_mineur, devise_cible, "
             "montant_cible_mineur, devise_base_taux, taux_x10000, origine_taux, taux_change_id) "
             "VALUES (:operation, :source, :montant_source, :cible, :montant_cible, "
-            ":base, :taux, :origine, :taux_id)"
+            ":base, :taux, :origine, :taux_id) RETURNING id"
         ), {"operation": depense_id, "source": devise_imputee,
             "montant_source": montant_impute, "cible": prevision["devise_code"],
             "montant_cible": applique, "base": "USD", "taux": conversion.taux_x10000,
             "origine": "SAISI" if ponctuel is not None else "COURANT",
-            "taux_id": None if conversion.taux is None else conversion.taux.id}).lastrowid)
+            "taux_id": None if conversion.taux is None else conversion.taux.id}).scalar_one())
     s.execute(text(
         "INSERT INTO prevision_reglement "
         "(prevision_id, paiement_id, depense_id, montant_applique_mineur, conversion_id) "

@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -36,11 +36,15 @@ jobs:
         working-directory: Web/code/backend
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends postgresql-client gnupg
+          # pg_restore must generate SQL compatible with the PostgreSQL 16 service.
+          sudo apt-get install -y --no-install-recommends postgresql-client-16 gnupg
       - run: python -m pytest
         working-directory: Web/code/backend
         env:
           FINTRACK_TEST_DATABASE_URL: postgresql+psycopg://fintrack_test:fintrack_test@127.0.0.1:5432/fintrack_test
+          FINTRACK_PG_DUMP: /usr/lib/postgresql/16/bin/pg_dump
+          FINTRACK_PG_RESTORE: /usr/lib/postgresql/16/bin/pg_restore
+          FINTRACK_PSQL: /usr/lib/postgresql/16/bin/psql
 
   frontend:
     runs-on: ubuntu-latest

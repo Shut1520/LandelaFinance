@@ -89,6 +89,59 @@ Les tests d’isolation créent deux bases et rôles jetables. Pour les exécute
 `FINTRACK_TEST_DATABASE_URL` doit viser un serveur de test dédié avec les
 droits `CREATEDB` et `CREATEROLE`.
 
+## Sauvegarder et restaurer PostgreSQL
+
+Les sauvegardes PostgreSQL se font depuis une machine d’administration, avec
+le rôle dédié du testeur, un accès direct à PostgreSQL et les outils
+`pg_dump`, `pg_restore`, `psql` et `gpg`. Utiliser des outils PostgreSQL
+de même version majeure que le serveur source et vérifier leur compatibilité
+avec le serveur de reprise. Si les outils sont hors du PATH, renseigner
+`FINTRACK_PG_DUMP`, `FINTRACK_PG_RESTORE`, `FINTRACK_PSQL` et `FINTRACK_GPG`.
+
+Une sauvegarde contient le schéma, les opérations, les budgets, l’historique
+et les accès du testeur. Les sessions sont exclues du dump. L’archive OpenPGP
+est chiffrée et porte l’identifiant du testeur. Utiliser une phrase secrète
+aléatoire propre à chaque testeur et la conserver séparément des archives.
+Utiliser un volume temporaire chiffré pour la machine de recette, car les
+fichiers intermédiaires sont traités en clair puis retirés. La destination
+doit se trouver sur un système de fichiers qui accepte les liens physiques.
+La commande ne remplace aucune archive existante.
+
+### Créer une archive
+
+Renseigner les trois variables de l’instance source, puis lancer la commande
+en indiquant un fichier par sauvegarde. La phrase secrète est lue sans écho.
+Un lancement planifié peut utiliser `--phrase-fichier` avec un secret monté
+par le gestionnaire de secrets. Copier ensuite le fichier chiffré hors de
+l’hébergement de l’application.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.sauvegarder_postgres sauvegarder D:\Sauvegardes\alice-2026-12-30.gpg
+```
+
+### Restaurer et valider avant basculement
+
+1. Sur un autre serveur ou projet PostgreSQL, provisionner une base vide et
+   son rôle avec la commande `scripts.provisionner_testeur base` et le même
+   `FINTRACK_BETA_ID`. Ne pas démarrer l’application ni provisionner un accès
+   dans cette base avant l’import. Préserver la base source.
+2. Pointer `FINTRACK_DATABASE_URL` vers cette cible et restaurer l’archive.
+   La commande vérifie le testeur et la version du schéma. Les contrôles
+   et l’import sont exécutés dans une seule transaction. Une base déjà
+   initialisée est refusée.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.sauvegarder_postgres restaurer D:\Sauvegardes\alice-2026-12-30.gpg
+```
+
+3. Démarrer une instance de recette sur la base restaurée. Reconnecter le
+   testeur, contrôler les soldes, le dernier budget et l’historique avant
+   d’affecter l’adresse de la bêta à la cible. Pour un basculement planifié,
+   suspendre les écritures à la source avant la dernière sauvegarde.
+
+Avant d’ouvrir la bêta, planifier une sauvegarde quotidienne indépendante du
+serveur web et répéter cette restauration sur le fournisseur retenu.
+
 ## Lancement (développement)
 
 ```bash

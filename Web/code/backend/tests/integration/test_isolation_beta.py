@@ -1,11 +1,7 @@
 """Deux testeurs fictifs utilisent des instances et des bases réellement séparées."""
 from __future__ import annotations
 
-import os
-from collections.abc import Iterator
 from contextlib import ExitStack
-from pathlib import Path
-from uuid import uuid4
 
 import psycopg
 import pytest
@@ -13,45 +9,13 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 from sqlalchemy.engine import make_url
 
-from app.core.config import Config, InstanceBeta, _url_postgres
+from app.core.config import Config
 from app.main import create_app
-from scripts.provisionner_testeur import provisionner_acces, provisionner_base
+from scripts.provisionner_testeur import provisionner_acces
 
 pytestmark = pytest.mark.integration
 
 API = "/api/v1"
-
-
-@pytest.fixture
-def instances_beta(tmp_path: Path) -> Iterator[tuple[str, list[Config]]]:
-    url = _url_postgres(os.environ.get("FINTRACK_TEST_DATABASE_URL"))
-    if url is None:
-        pytest.skip("FINTRACK_TEST_DATABASE_URL absent")
-    admin = url.replace("postgresql+psycopg://", "postgresql://", 1)
-    configurations = []
-    with psycopg.connect(admin, autocommit=True) as conn:
-        droits = conn.execute("SELECT rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname=current_user").fetchone()
-        if not all(droits):
-            pytest.skip("Le rôle PostgreSQL de test doit avoir CREATEDB et CREATEROLE.")
-        try:
-            for suffixe in ("a", "b"):
-                identifiant = f"recette_{suffixe}_{uuid4().hex[:12]}"
-                beta = InstanceBeta(identifiant, f"https://{identifiant.replace('_', '-')}.beta.example")
-                mot_de_passe = uuid4().hex
-                provisionner_base(url, beta, mot_de_passe)
-                cible = make_url(url).set(database=beta.nom_postgres, username=beta.nom_postgres, password=mot_de_passe)
-                configurations.append(Config(
-                    data_dir=tmp_path,
-                    database_url=cible.render_as_string(hide_password=False),
-                    beta=beta,
-                    cookie_secure=True,
-                ))
-            yield admin, configurations
-        finally:
-            for config in configurations:
-                nom = sql.Identifier(config.beta.nom_postgres)
-                conn.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(nom))
-                conn.execute(sql.SQL("DROP ROLE {}").format(nom))
 
 
 def test_isolation_des_acces_budgets_et_exports(instances_beta: tuple[str, list[Config]]) -> None:

@@ -139,8 +139,9 @@ l’hébergement de l’application.
    d’affecter l’adresse de la bêta à la cible. Pour un basculement planifié,
    suspendre les écritures à la source avant la dernière sauvegarde.
 
-Avant d’ouvrir la bêta, planifier une sauvegarde quotidienne indépendante du
-serveur web et répéter cette restauration sur le fournisseur retenu.
+Le [guide de déploiement de la bêta](DEPLOIEMENT-BETA.md) décrit la configuration
+Render et Neon, l’activation des sauvegardes quotidiennes hors serveur web et
+la recette de restauration hébergée.
 
 ## Lancement (développement)
 

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: landelafinance-beta
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: BD
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: FINTRACK_BETA_ID
+        sync: false
+      - key: FINTRACK_BETA_ORIGIN
+        sync: false
+      - key: FINTRACK_DATABASE_URL
+        sync: false
+      - key: FORWARDED_ALLOW_IPS
+        value: '*'

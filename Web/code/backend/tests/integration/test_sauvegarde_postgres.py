@@ -15,7 +15,7 @@ from app.core.config import Config
 from app.core.database_postgres import DatabasePostgres
 from app.main import create_app
 from scripts import sauvegarder_postgres as sauvegardes
-from scripts.provisionner_testeur import provisionner_acces
+from scripts.provisionner_testeur import administrer_base, creer_base_privee, provisionner_acces
 
 pytestmark = pytest.mark.integration
 API = "/api/v1"
@@ -95,12 +95,10 @@ def test_reprise_chiffree_et_atomique(
     # Le serveur jetable simule la perte du service source et un nouveau volume.
     nom = sql.Identifier(config.beta.nom_postgres)
     source_preservee = sql.Identifier(config.beta.nom_postgres + "_source")
-    with psycopg.connect(admin, autocommit=True) as conn:
+    with psycopg.connect(admin, autocommit=True) as conn, administrer_base(conn, nom):
         conn.execute(sql.SQL("ALTER DATABASE {} RENAME TO {}").format(nom, source_preservee))
         try:
-            conn.execute(sql.SQL("CREATE DATABASE {} OWNER {} ALLOW_CONNECTIONS false").format(nom, nom))
-            conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(nom))
-            conn.execute(sql.SQL("ALTER DATABASE {} ALLOW_CONNECTIONS true").format(nom))
+            creer_base_privee(conn, nom)
 
             executer = sauvegardes._executer
 
@@ -139,4 +137,8 @@ def test_reprise_chiffree_et_atomique(
             with pytest.raises(RuntimeError, match="psql a échoué"):
                 sauvegardes.restaurer(config, archive, phrase)
         finally:
-            conn.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(source_preservee))
+            conn.execute(sql.SQL("SET ROLE {}").format(nom))
+            try:
+                conn.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(source_preservee))
+            finally:
+                conn.execute("RESET ROLE")

@@ -12,7 +12,7 @@ from psycopg import sql
 from sqlalchemy import create_engine, make_url
 
 from app.core.config import Config, InstanceBeta, _url_postgres
-from scripts.provisionner_testeur import provisionner_base
+from scripts.provisionner_testeur import administrer_base, provisionner_base
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def instances_beta(tmp_path: Path) -> Iterator[tuple[str, list[Config]]]:
                 identifiant = f"recette_{suffixe}_{uuid4().hex[:12]}"
                 beta = InstanceBeta(identifiant, f"https://{identifiant.replace('_', '-')}.beta.example")
                 mot_de_passe = uuid4().hex
-                provisionner_base(url, beta, mot_de_passe)
+                provisionner_base(url, beta, mot_de_passe, neon=os.environ.get("FINTRACK_TEST_NEON") == "1")
                 cible = make_url(url).set(database=beta.nom_postgres, username=beta.nom_postgres, password=mot_de_passe)
                 configurations.append(Config(
                     data_dir=tmp_path,
@@ -62,5 +62,10 @@ def instances_beta(tmp_path: Path) -> Iterator[tuple[str, list[Config]]]:
         finally:
             for config in configurations:
                 nom = sql.Identifier(config.beta.nom_postgres)
-                conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(nom))
+                with administrer_base(conn, nom):
+                    conn.execute(sql.SQL("SET ROLE {}").format(nom))
+                    try:
+                        conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(nom))
+                    finally:
+                        conn.execute("RESET ROLE")
                 conn.execute(sql.SQL("DROP ROLE {}").format(nom))

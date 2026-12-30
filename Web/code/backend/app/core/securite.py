@@ -1,6 +1,6 @@
 """Protection des requêtes et journal des requêtes (architecture §9, AR-03, AR-16).
 
-- Hôte : seuls 127.0.0.1 et localhost sont servis. Un autre nom (DNS rebinding : une
+- Hôte : le profil local accepte 127.0.0.1 et localhost, le profil bêta son hôte HTTPS. Un autre nom (DNS rebinding : une
   page hostile fait pointer son domaine vers 127.0.0.1) est refusé, lectures comprises.
 - Origine : une requête modifiante dont l'en-tête Origin n'est pas celui de l'application
   est refusée. Un navigateur envoie toujours Origin sur ces requêtes ; son absence
@@ -15,7 +15,7 @@ import time
 from fastapi import FastAPI, Request
 from starlette.responses import Response
 
-from app.core.config import HOTES_LOCAUX
+from app.core.config import HOTES_LOCAUX, Config
 from app.core.gestion_erreurs import reponse_erreur, reponse_interne
 from app.core.logging import journal
 
@@ -33,14 +33,20 @@ def _hote(request: Request) -> str:
     return hote.rsplit(":", 1)[0] if not hote.startswith("[") else hote
 
 
-def _refus(request: Request, autorisees: frozenset[str]) -> Response | None:
+def _refus(request: Request, config: Config) -> Response | None:
+    origine = request.headers.get("origin")
+    if config.beta:
+        hote = request.headers.get("host", "").lower()
+        if request.url.scheme != "https" or hote not in (config.beta.hote, f"{config.beta.hote}:443"):
+            return reponse_erreur("REQUETE_REFUSEE", "Hôte HTTPS de l’instance bêta requis.", 403)
+        if request.method in METHODES_MODIFIANTES and origine != config.beta.origine:
+            return reponse_erreur("REQUETE_REFUSEE", "Origine de l’instance bêta requise.", 403)
+        return None
     if _hote(request) not in HOTES_LOCAUX:
         return reponse_erreur("REQUETE_REFUSEE", "Requête refusée : hôte non autorisé.", 403)
-    origine = request.headers.get("origin")
-    if request.method in METHODES_MODIFIANTES and origine is not None and origine not in autorisees:
+    if request.method in METHODES_MODIFIANTES and origine is not None and origine not in config.origines_autorisees:
         return reponse_erreur("REQUETE_REFUSEE", "Requête refusée : origine non autorisée.", 403)
     return None
-
 
 def _ajouter_en_tetes(request: Request, reponse: Response) -> None:
     for nom, valeur in EN_TETES_SECURITE.items():
@@ -52,13 +58,11 @@ def _ajouter_en_tetes(request: Request, reponse: Response) -> None:
         reponse.headers.setdefault("Cache-Control", "no-store")  # données financières : jamais en cache
 
 
-def installer_securite(app: FastAPI, origines_autorisees: tuple[str, ...]) -> None:
-    autorisees = frozenset(origines_autorisees)
-
+def installer_securite(app: FastAPI, config: Config) -> None:
     @app.middleware("http")
     async def _proteger(request: Request, call_next):  # noqa: ANN001, ANN202
         debut = time.perf_counter()
-        reponse = _refus(request, autorisees)
+        reponse = _refus(request, config)
         if reponse is None:
             try:
                 reponse = await call_next(request)

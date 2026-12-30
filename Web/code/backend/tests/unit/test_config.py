@@ -12,6 +12,8 @@ VARIABLES = (
     "FINTRACK_DEV",
     "FINTRACK_FRONTEND_DIR",
     "FINTRACK_DATABASE_URL",
+    "FINTRACK_BETA_ID",
+    "FINTRACK_BETA_ORIGIN",
 )
 
 
@@ -60,3 +62,38 @@ def test_url_postgresql_charge_le_dialecte_psycopg(monkeypatch: pytest.MonkeyPat
         assert moteur.dialect.driver == "psycopg"
     finally:
         moteur.dispose()
+
+
+
+@pytest.fixture
+def environnement_beta(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FINTRACK_BETA_ID", "alice")
+    monkeypatch.setenv("FINTRACK_BETA_ORIGIN", "https://alice.beta.example")
+    monkeypatch.setenv(
+        "FINTRACK_DATABASE_URL", "postgresql://fintrack_beta_alice:p@localhost/fintrack_beta_alice"
+    )
+
+
+def test_profil_beta_charge_une_origine_et_un_cookie_dedies(environnement_beta: None) -> None:
+    config = charger_config()
+    assert config.origines_autorisees == ("https://alice.beta.example",)
+    assert config.cookie_secure
+    assert config.nom_cookie == "__Host-fintrack_session"
+
+
+@pytest.mark.parametrize(("nom", "valeur"), [
+    ("FINTRACK_BETA_ORIGIN", "http://alice.beta.example"),
+    ("FINTRACK_BETA_ORIGIN", "https://alice.beta.example/"),
+    ("FINTRACK_BETA_ORIGIN", "https://alice.beta.example.attacker@alice.beta.example"),
+    ("FINTRACK_BETA_ORIGIN", "https://127.0.0.1"),
+    ("FINTRACK_BETA_ID", "bob"),
+    ("FINTRACK_DATABASE_URL", ""),
+    ("FINTRACK_DATABASE_URL", "postgresql://admin:p@localhost/fintrack_beta_alice"),
+    ("FINTRACK_DEV", "1"),
+])
+def test_profil_beta_refuse_les_configurations_ambigues(
+    environnement_beta: None, monkeypatch: pytest.MonkeyPatch, nom: str, valeur: str,
+) -> None:
+    monkeypatch.setenv(nom, valeur)
+    with pytest.raises(ValueError):
+        charger_config()

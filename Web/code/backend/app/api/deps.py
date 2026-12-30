@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from fastapi import Request
 
-from app.core.auth import NOM_COOKIE
 from app.core.config import Config
 from app.core.database import BaseDonnees
 from app.core.idempotence import MagasinIdempotence
@@ -28,6 +27,6 @@ def get_service_auth(request: Request) -> ServiceAuth:
 
 def exiger_session(request: Request) -> SessionCourante:
     """EF-AU-002 : toute route non publique exige une session valide (sinon NON_AUTHENTIFIE)."""
-    courante = get_service_auth(request).verifier(request.cookies.get(NOM_COOKIE))
+    courante = get_service_auth(request).verifier(request.cookies.get(get_config(request).nom_cookie))
     request.state.session = courante
     return courante

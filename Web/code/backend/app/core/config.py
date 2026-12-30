@@ -6,8 +6,15 @@ adaptés au développement local. Aucune donnée n'est stockée dans le dépôt.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+from app.core.auth import NOM_COOKIE
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = BACKEND_DIR / "database" / "schema.sql"
@@ -54,6 +61,48 @@ def _origines_autorisees(port: int, dev: bool = False) -> tuple[str, ...]:
 
 
 @dataclass(frozen=True)
+class InstanceBeta:
+    """Identité d’une instance privée, identique dans le service et dans PostgreSQL."""
+
+    identifiant: str
+    origine: str
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", self.identifiant):
+            raise ValueError("FINTRACK_BETA_ID doit être un identifiant PostgreSQL court en minuscules.")
+        url = urlsplit(self.origine)
+        hote = url.hostname or ""
+        if (
+            self.origine != f"https://{hote}"
+            or len(hote) > 253
+            or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?", hote)
+        ):
+            raise ValueError("FINTRACK_BETA_ORIGIN doit être une origine HTTPS avec un nom DNS, sans chemin.")
+
+    @property
+    def hote(self) -> str:
+        return self.origine.removeprefix("https://")
+
+    @property
+    def nom_postgres(self) -> str:
+        return f"fintrack_beta_{self.identifiant}"
+
+    def verifier_url(self, url: str | None) -> None:
+        if not url:
+            raise ValueError("Une instance bêta exige FINTRACK_DATABASE_URL.")
+        try:
+            cible = make_url(url)
+        except ArgumentError:
+            raise ValueError("URL PostgreSQL de l’instance bêta invalide.") from None
+        if (
+            cible.drivername != "postgresql+psycopg"
+            or cible.database != self.nom_postgres
+            or cible.username != self.nom_postgres
+        ):
+            raise ValueError("La base et le rôle PostgreSQL doivent correspondre à FINTRACK_BETA_ID.")
+
+
+@dataclass(frozen=True)
 class Config:
     data_dir: Path
     # Version web : PostgreSQL uniquement (M0). repr=False : l'URL peut contenir un mot de passe.
@@ -62,6 +111,17 @@ class Config:
     origines_autorisees: tuple[str, ...] = field(default_factory=tuple)
     cookie_secure: bool = False  # HTTP local : le cookie ne peut pas exiger HTTPS
     frontend_dir: Path | None = None  # frontend construit servi par FastAPI (AR-02)
+    beta: InstanceBeta | None = None
+
+    def __post_init__(self) -> None:
+        if self.beta:
+            self.beta.verifier_url(self.database_url)
+            if not self.cookie_secure:
+                raise ValueError("Une instance bêta exige des cookies Secure.")
+
+    @property
+    def nom_cookie(self) -> str:
+        return f"__Host-{NOM_COOKIE}" if self.beta else NOM_COOKIE
 
     @property
     def db_path(self) -> Path:
@@ -74,7 +134,8 @@ class Config:
 
     @property
     def logs_dir(self) -> Path:
-        return self.data_dir / "journaux"
+        dossier = self.data_dir / self.beta.nom_postgres if self.beta else self.data_dir
+        return dossier / "journaux"
 
     @property
     def sauvegardes_dir(self) -> Path:
@@ -87,10 +148,19 @@ def charger_config() -> Config:
     port = int(os.environ.get("FINTRACK_PORT", PORT_DEFAUT))
     dev = os.environ.get("FINTRACK_DEV") == "1"
     frontend_dir = Path(os.environ.get("FINTRACK_FRONTEND_DIR", FRONTEND_DIST_DEFAUT)).resolve()
+    identifiant = os.environ.get("FINTRACK_BETA_ID")
+    origine = os.environ.get("FINTRACK_BETA_ORIGIN")
+    beta = None
+    if identifiant is not None or origine is not None:
+        if dev:
+            raise ValueError("Le mode développement est incompatible avec une instance bêta.")
+        beta = InstanceBeta(identifiant or "", origine or "")
     return Config(
         data_dir=data_dir,
         database_url=database_url,
         port=port,
-        origines_autorisees=_origines_autorisees(port, dev),
+        origines_autorisees=(beta.origine,) if beta else _origines_autorisees(port, dev),
+        cookie_secure=beta is not None,
         frontend_dir=frontend_dir,
+        beta=beta,
     )

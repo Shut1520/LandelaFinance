@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.v1.router import api_router
+from app.core.beta import verifier_base_beta
 from app.core.config import Config, charger_config
 from app.core.database import Database
 from app.core.database_postgres import DatabasePostgres
@@ -18,6 +19,7 @@ from app.core.gestion_erreurs import installer_gestion_erreurs
 from app.core.idempotence import MagasinIdempotence
 from app.core.logging import configurer_journaux
 from app.core.securite import installer_securite
+from app.services.auth import ServiceAuth
 from app.services.planificateur import Planificateur
 from app.utils.temps import maintenant_utc
 
@@ -33,7 +35,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         configurer_journaux(config.logs_dir)
         db = Database(config.db_path) if config.database_url is None else DatabasePostgres(config.database_url)
         try:
+            if isinstance(db, DatabasePostgres) and config.beta:
+                verifier_base_beta(db, config.beta)
             db.initialiser()
+            if config.beta and not ServiceAuth(db).etat(None).acces_existant:
+                raise RuntimeError("Le compte bêta doit être provisionné avant le démarrage.")
             app.state.db = db
             # S-06 : les échéances dépassées passent en retard dès le démarrage (PRV-11).
             Planificateur(db, app.state.horloge).executer_sans_echo()
@@ -46,7 +52,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.state.idempotence = MagasinIdempotence()
     app.state.horloge = maintenant_utc  # remplaçable dans les tests (inactivité, délais)
     installer_gestion_erreurs(app)
-    installer_securite(app, config.origines_autorisees)
+    installer_securite(app, config)
     app.include_router(api_router)
     installer_frontend(app, config.frontend_dir)  # en dernier : ne masque aucune route de l'API
     return app

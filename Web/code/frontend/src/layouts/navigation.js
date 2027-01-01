@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ArrowLeftRight, ListFilter, Copy, Wallet, RefreshCw, Tags, PiggyBank,
-  House, Plus, Ellipsis, SlidersHorizontal, HandCoins, ChartPie, CalendarDays, Bell, ChartColumn, FileText, HardDrive, Settings,
+  House, Plus, Ellipsis, SlidersHorizontal, HandCoins, ChartPie, CalendarDays, Bell, ChartColumn, FileText, HardDrive, Settings, BookOpen,
 } from 'lucide-react'
 
 export const GROUPES_NAVIGATION = [
@@ -48,6 +48,7 @@ export const GROUPES_NAVIGATION = [
     liens: [
       { chemin: '/sauvegardes', libelle: 'Sauvegardes', icone: HardDrive },
       { chemin: '/parametres', libelle: 'Paramètres', icone: Settings },
+      { chemin: '/tutoriel', libelle: 'Tutoriel', icone: BookOpen },
     ],
   },
 ]
@@ -71,7 +72,7 @@ export const GROUPES_PLUS = [
   { titre: 'Organiser', chemins: ['/a-qualifier', '/doublons', '/categories', '/taux-de-change'] },
   { titre: 'Planifier', chemins: ['/epargne', '/dettes', '/budgets', '/previsions'] },
   { titre: 'Comprendre', chemins: ['/alertes', '/analyses', '/analyses/habitudes', '/rapports/mensuel'] },
-  { titre: 'Système', chemins: ['/sauvegardes', '/parametres'] },
+  { titre: 'Système', chemins: ['/sauvegardes', '/parametres', '/tutoriel'] },
 ].map(({ titre, chemins }) => ({
   titre,
   liens: chemins.map(chemin => liensComplementaires.get(chemin)).filter(Boolean),

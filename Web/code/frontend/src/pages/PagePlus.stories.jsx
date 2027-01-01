@@ -56,7 +56,7 @@ export const Mobile = meta.story({
       '/a-qualifier', '/doublons', '/categories', '/taux-de-change',
       '/epargne', '/dettes', '/budgets', '/previsions',
       '/alertes', '/analyses', '/analyses/habitudes', '/rapports/mensuel',
-      '/sauvegardes', '/parametres',
+      '/sauvegardes', '/parametres', '/tutoriel',
     ])
     await expect(navigation).not.toContainElement(canvas.getByRole('button', { name: 'Se déconnecter' }))
   },

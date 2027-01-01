@@ -1,0 +1,53 @@
+.tutoriel {
+  max-inline-size: 1120px;
+  margin-inline: auto;
+}
+
+.tutoriel__grille,
+.tutoriel__chapitres {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lf-space-16);
+}
+
+.tutoriel__grille { align-items: start; }
+.tutoriel__sommaire h2,
+.tutoriel__chapitre h2 {
+  margin-block: 0 var(--lf-space-12);
+  font: var(--lf-font-heading-2);
+}
+
+.tutoriel__chapitre h2 {
+  scroll-margin-block-start: var(--lf-space-64);
+}
+
+.tutoriel__sommaire ul,
+.tutoriel__chapitre :is(ul, ol) {
+  display: grid;
+  gap: var(--lf-space-8);
+  margin-block: 0;
+  padding-inline-start: var(--lf-space-24);
+}
+
+.tutoriel__chapitre p { margin-block: var(--lf-space-12); }
+
+.tutoriel a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: var(--lf-text-primary);
+  text-underline-offset: 0.2em;
+}
+
+.tutoriel__chapitre .tutoriel__liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-space-4) var(--lf-space-16);
+  padding: 0;
+  margin-block-start: var(--lf-space-16);
+  list-style: none;
+}
+
+@media (min-width: 1100px) {
+  .tutoriel__grille { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
+}

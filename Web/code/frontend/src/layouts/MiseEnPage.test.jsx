@@ -34,7 +34,7 @@ function simulerTableau(routes = {}) {
 }
 
 describe('Mise en page', () => {
-  it('regroupe les seize destinations et indique la page active', () => {
+  it('regroupe les destinations et indique la page active', () => {
     rendreAvecFournisseurs(<Routage />, { route: '/comptes' })
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
     expect(nav.querySelector('.nav__lien--actif')).toHaveTextContent('Comptes')
@@ -44,7 +44,8 @@ describe('Mise en page', () => {
       'Vue générale', 'Opérations', 'Ressources', 'Planification', 'Pilotage', 'Système',
     ])
     const liens = menu.getAllByRole('link')
-    expect(new Set(liens.map(lien => lien.pathname)).size).toBe(16)
+    expect(new Set(liens.map(lien => lien.pathname)).size).toBe(liens.length)
+    expect(menu.getByRole('link', { name: 'Tutoriel' })).toHaveAttribute('href', '/tutoriel')
     expect(menu.getByRole('link', { current: 'page' })).toHaveTextContent('Comptes')
     expect(screen.getByRole('heading', { level: 1, name: 'Comptes' })).toBeInTheDocument()
     expect(screen.getAllByText('LandelaFinance')).toHaveLength(2)

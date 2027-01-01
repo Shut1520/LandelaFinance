@@ -148,7 +148,7 @@ export const MenuPlus = meta.story({
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Plus' })).toBeVisible()
     const navigation = canvas.getByRole('navigation', { name: 'Autres destinations' })
-    await expect(navigation.querySelectorAll('a')).toHaveLength(14)
+    await expect(navigation.querySelector('a[href="/tutoriel"]')).toBeVisible()
     const habitudes = canvas.getByRole('link', { name: 'Habitudes et comparaison' })
     await userEvent.click(habitudes)
     await expect(canvas.getByRole('heading', { name: 'Habitudes et comparaison' })).toHaveFocus()

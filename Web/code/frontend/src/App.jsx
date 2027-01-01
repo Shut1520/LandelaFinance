@@ -29,6 +29,7 @@ import PageAQualifier from './pages/aqualifier/PageAQualifier.jsx'
 import PageDoublons from './pages/doublons/PageDoublons.jsx'
 import PagePrevisions from './pages/previsions/PagePrevisions.jsx'
 import PagePrevision from './pages/previsions/PagePrevision.jsx'
+import PageTutoriel from './pages/tutoriel/PageTutoriel.jsx'
 import { creerClientRequetes } from './services/requetes.js'
 
 export function Routage() {
@@ -61,6 +62,7 @@ export function Routage() {
         <Route path="rapports/annuel" element={<PageSyntheseAnnuelle />} />
         <Route path="sauvegardes" element={<PageSauvegardes />} />
         <Route path="parametres" element={<PageParametres />} />
+        <Route path="tutoriel" element={<PageTutoriel />} />
         <Route path="plus" element={<PagePlus />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

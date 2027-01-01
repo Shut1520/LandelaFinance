@@ -5,6 +5,7 @@ export const CLES = {
   comptes: ['comptes'],
   selectionPrevisions: ['comptes', 'selection-previsions'],
   liste: (filtre) => ['comptes', 'liste', filtre],
+  listePaginee: (filtre) => ['comptes', 'liste-paginee', filtre],
   compte: (id) => ['comptes', 'detail', id],
   mouvements: (id, filtres) => ['comptes', 'mouvements', id, filtres],
   sources: (id, filtres) => ['sources', id, filtres],

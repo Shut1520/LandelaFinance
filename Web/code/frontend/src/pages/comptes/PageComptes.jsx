@@ -14,7 +14,7 @@ export default function PageComptes() {
   const filtresRef = useRef(null)
   const [aDesactiver, setADesactiver] = useState(null)
   const comptes = useInfiniteQuery({
-    queryKey: CLES.liste(etat),
+    queryKey: CLES.listePaginee(etat),
     queryFn: ({ pageParam }) => listerComptes({ etat, curseur: pageParam }),
     initialPageParam: undefined,
     getNextPageParam: page => page.curseur_suivant ?? undefined,

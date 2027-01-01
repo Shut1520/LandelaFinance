@@ -1,8 +1,10 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Link, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rendreAvecFournisseurs, simulerApi } from '../../test/outils.jsx'
 import PageNouvelleOperation from './PageNouvelleOperation.jsx'
+import PageComptes from '../comptes/PageComptes.jsx'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -17,6 +19,30 @@ const COMPTE = {
 }
 
 describe('Saisie des opérations (OPE-01 à OPE-04)', () => {
+  it('ouvre la saisie après avoir consulté le registre des comptes', async () => {
+    simulerApi({
+      'GET /comptes': () => [200, { elements: [COMPTE] }],
+      'GET /devises': () => [200, [{ code: 'USD', nom: 'Dollar américain', symbole: '$', decimales: 2, active: true }]],
+      'GET /patrimoine': () => [200, { par_devise: [] }],
+      'GET /categories': () => [200, []],
+    })
+    const utilisateur = userEvent.setup()
+    rendreAvecFournisseurs(
+      <>
+        <Link to="/operations/nouvelle">Saisir</Link>
+        <Routes>
+          <Route path="/comptes" element={<PageComptes />} />
+          <Route path="/operations/nouvelle" element={<PageNouvelleOperation />} />
+        </Routes>
+      </>,
+      { route: '/comptes' },
+    )
+
+    await screen.findAllByText(COMPTE.nom)
+    await utilisateur.click(screen.getByRole('link', { name: 'Saisir' }))
+    expect(await screen.findByRole('option', { name: COMPTE.nom })).toBeInTheDocument()
+  })
+
   it('affiche les onglets et permet une saisie de dépense', async () => {
     let depenseCreée = false
     let corpsDepense
